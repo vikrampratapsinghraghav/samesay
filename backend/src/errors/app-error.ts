@@ -53,6 +53,12 @@ export class NotFoundError extends AppError {
   }
 }
 
+export class PayloadTooLargeError extends AppError {
+  constructor(message = "Request body too large") {
+    super(413, "PAYLOAD_TOO_LARGE", message);
+  }
+}
+
 export class RateLimitedError extends AppError {
   constructor(message = "Too many requests, try again later") {
     super(429, "RATE_LIMITED", message);

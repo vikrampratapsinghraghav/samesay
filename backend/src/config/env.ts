@@ -8,7 +8,11 @@ const envSchema = z
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
-    BODY_LIMIT_BYTES: z.coerce.number().int().positive().default(64 * 1024),
+    BODY_LIMIT_BYTES: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(64 * 1024),
     READINESS_TIMEOUT_MS: z.coerce.number().int().min(100).max(10_000).default(2000),
 
     // Secrets: optional in development, required in production (see superRefine)
@@ -26,7 +30,8 @@ const envSchema = z
       require("SUPABASE_SECRET_KEY", "required in production");
     }
     if (env.SUPABASE_URL !== undefined) require("SUPABASE_SECRET_KEY", "set with SUPABASE_URL");
-    if (env.SUPABASE_SECRET_KEY !== undefined) require("SUPABASE_URL", "set with SUPABASE_SECRET_KEY");
+    if (env.SUPABASE_SECRET_KEY !== undefined)
+      require("SUPABASE_URL", "set with SUPABASE_SECRET_KEY");
   });
 
 export type Env = z.infer<typeof envSchema>;

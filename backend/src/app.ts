@@ -1,18 +1,50 @@
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
+import { PayloadTooLargeError } from "./errors/app-error.js";
+import type { Logger } from "./lib/logger.js";
+import type { AppEnv } from "./middleware/context.js";
+import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
+import { requestLogger } from "./middleware/request-logger.js";
 import { health } from "./routes/health.js";
 
-export function createApp() {
-  const app = new Hono();
+export interface AppDeps {
+  logger: Logger;
+  bodyLimitBytes: number;
+}
 
-  app.use(secureHeaders());
+/**
+ * Builds the app. No side effects: everything external comes in through `deps`.
+ * Middleware order matters and is fixed here:
+ *   1. requestId     every later step (logs, errors) can use the id
+ *   2. requestLogger wraps the rest, so it sees the final status, including errors
+ *   3. secureHeaders applied to every response, including 404 and 500
+ *   4. bodyLimit     rejects oversized bodies before any route reads them
+ */
+export function createApp({ logger, bodyLimitBytes }: AppDeps) {
+  const app = new Hono<AppEnv>();
+
+  app.use(requestId());
+  app.use(requestLogger(logger));
+  app.use(
+    secureHeaders({
+      contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+    }),
+  );
+  app.use(
+    bodyLimit({
+      maxSize: bodyLimitBytes,
+      onError: () => {
+        throw new PayloadTooLargeError();
+      },
+    }),
+  );
+
   app.route("/api/health", health);
 
-  app.notFound((c) => c.json({ error: "Not found" }, 404));
-  app.onError((err, c) => {
-    console.error(err);
-    return c.json({ error: "Something went wrong" }, 500);
-  });
+  app.notFound(notFoundHandler);
+  app.onError(errorHandler(logger));
 
   return app;
 }

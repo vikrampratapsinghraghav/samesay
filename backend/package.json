@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "knip": "knip",
-    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm knip"
+    "verify": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm knip",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@hono/node-server": "2.1.11",

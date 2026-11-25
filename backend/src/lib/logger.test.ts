@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { createLogger } from "./logger.js";
+
+function capture(level: "debug" | "info" | "warn" | "error" = "info") {
+  const lines: Record<string, unknown>[] = [];
+  const logger = createLogger({
+    level,
+    write: (line) => lines.push(JSON.parse(line) as Record<string, unknown>),
+  });
+  return { logger, lines };
+}
+
+describe("createLogger", () => {
+  it("writes one JSON line with level, message and fields", () => {
+    const { logger, lines } = capture();
+    logger.info("hello", { requestId: "r1" });
+    expect(lines).toEqual([
+      expect.objectContaining({ level: "info", msg: "hello", requestId: "r1" }),
+    ]);
+    expect(typeof lines[0]?.time).toBe("string");
+  });
+
+  it("drops messages below the configured level", () => {
+    const { logger, lines } = capture("warn");
+    logger.info("skip");
+    logger.warn("keep");
+    expect(lines.map((l) => l.msg)).toEqual(["keep"]);
+  });
+
+  it("redacts secret-looking keys at any depth", () => {
+    const { logger, lines } = capture();
+    logger.info("x", {
+      authorization: "Bearer abc",
+      nested: { apiKey: "k", password: "p", safe: 1 },
+    });
+    expect(lines[0]).toMatchObject({
+      authorization: "[redacted]",
+      nested: { apiKey: "[redacted]", password: "[redacted]", safe: 1 },
+    });
+  });
+
+  it("serialises errors with their cause", () => {
+    const { logger, lines } = capture();
+    logger.error("failed", { err: new Error("outer", { cause: new Error("inner") }) });
+    expect(lines[0]).toMatchObject({
+      err: { name: "Error", message: "outer", cause: { message: "inner" } },
+    });
+  });
+});
