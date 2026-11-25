@@ -1,0 +1,111 @@
+import { Hono } from "hono";
+import { requestId } from "hono/request-id";
+import { describe, expect, it } from "vitest";
+import {
+  denyAllVerifier,
+  unavailableQuotaStore,
+  type AuthVerifier,
+  type QuotaStore,
+} from "../domain/guards.js";
+import type { Principal } from "../domain/principal.js";
+import { errorEnvelopeSchema } from "../errors/envelope.js";
+import { createLogger } from "../lib/logger.js";
+import { requireAuth } from "./auth-guard.js";
+import type { AppEnv } from "./context.js";
+import { errorHandler } from "./error-handler.js";
+import { requireQuota } from "./quota-guard.js";
+
+const user: Principal = { userId: "u1", kind: "user" };
+const okVerifier: AuthVerifier = { verify: () => Promise.resolve(user) };
+const allowAll: QuotaStore = { consume: () => Promise.resolve({ allowed: true, remaining: 9 }) };
+const never = <T>() => new Promise<T>(() => undefined);
+const TIMEOUT = 20;
+
+function guarded(verifier: AuthVerifier, quota: QuotaStore = allowAll) {
+  const app = new Hono<AppEnv>();
+  app.use(requestId());
+  app.onError(errorHandler(createLogger({ level: "error", write: () => undefined })));
+  app.get(
+    "/x",
+    requireAuth(verifier, { timeoutMs: TIMEOUT }),
+    requireQuota(quota, { cost: 1, timeoutMs: TIMEOUT }),
+    (c) => c.json({ userId: c.get("principal")?.userId }),
+  );
+  app.get("/quota-only", requireQuota(allowAll, { cost: 1, timeoutMs: TIMEOUT }), (c) =>
+    c.json({}),
+  );
+  return app;
+}
+
+async function call(app: Hono<AppEnv>, path = "/x", auth: string | null = "Bearer t0k3n") {
+  const res = await app.request(path, auth === null ? {} : { headers: { authorization: auth } });
+  const body: unknown = await res.json();
+  return { status: res.status, body };
+}
+
+const codeOf = (body: unknown) => errorEnvelopeSchema.parse(body).error.code;
+
+describe("requireAuth (fail closed)", () => {
+  it("lets a verified principal through", async () => {
+    const { status, body } = await call(guarded(okVerifier));
+    expect(status).toBe(200);
+    expect(body).toEqual({ userId: "u1" });
+  });
+
+  it.each([
+    ["missing header", null],
+    ["wrong scheme", "Basic abc"],
+    ["empty token", "Bearer "],
+    ["oversized token", `Bearer ${"a".repeat(5000)}`],
+  ])("401 on %s", async (_name, auth) => {
+    const { status, body } = await call(guarded(okVerifier), "/x", auth);
+    expect(status).toBe(401);
+    expect(codeOf(body)).toBe("UNAUTHORIZED");
+  });
+
+  it("denies by default with the deny-all verifier", async () => {
+    expect((await call(guarded(denyAllVerifier))).status).toBe(401);
+  });
+
+  it("401 when the verifier rejects the token", async () => {
+    expect((await call(guarded({ verify: () => Promise.resolve(null) }))).status).toBe(401);
+  });
+
+  it.each([
+    ["throws", { verify: () => Promise.reject(new Error("down")) }],
+    ["hangs past the timeout", { verify: () => never<Principal>() }],
+    [
+      "returns a malformed principal",
+      { verify: () => Promise.resolve({ userId: "" } as Principal) },
+    ],
+  ])("503 when the verifier %s", async (_name, verifier: AuthVerifier) => {
+    const { status, body } = await call(guarded(verifier));
+    expect(status).toBe(503);
+    expect(codeOf(body)).toBe("SERVICE_UNAVAILABLE");
+  });
+});
+
+describe("requireQuota (fail closed)", () => {
+  it("401 when no principal was set (guard used without requireAuth)", async () => {
+    expect((await call(guarded(okVerifier), "/quota-only")).status).toBe(401);
+  });
+
+  it("429 when the quota is used up", async () => {
+    const spent: QuotaStore = { consume: () => Promise.resolve({ allowed: false }) };
+    const { status, body } = await call(guarded(okVerifier, spent));
+    expect(status).toBe(429);
+    expect(codeOf(body)).toBe("RATE_LIMITED");
+  });
+
+  it("denies by default with the unavailable store", async () => {
+    expect((await call(guarded(okVerifier, unavailableQuotaStore))).status).toBe(503);
+  });
+
+  it.each([
+    ["throws", { consume: () => Promise.reject(new Error("db down")) }],
+    ["hangs past the timeout", { consume: () => never<never>() }],
+    ["returns an ambiguous result", { consume: () => Promise.resolve({ allowed: "yes" }) }],
+  ])("503 when the store %s", async (_name, store) => {
+    expect((await call(guarded(okVerifier, store as unknown as QuotaStore))).status).toBe(503);
+  });
+});

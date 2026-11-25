@@ -1,6 +1,7 @@
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 import { loadEnv, type Env } from "./config/env.js";
+import { databaseProbe } from "./features/database-probe.js";
 import { createLogger } from "./lib/logger.js";
 
 function loadEnvOrExit(): Env {
@@ -14,7 +15,13 @@ function loadEnvOrExit(): Env {
 
 const env = loadEnvOrExit();
 const logger = createLogger({ level: env.LOG_LEVEL });
-const app = createApp({ logger, bodyLimitBytes: env.BODY_LIMIT_BYTES });
+// Phase 2 passes the Supabase health client here; until then /api/ready reports "not configured".
+const app = createApp({
+  logger,
+  bodyLimitBytes: env.BODY_LIMIT_BYTES,
+  readinessProbes: [databaseProbe(undefined)],
+  readinessTimeoutMs: env.READINESS_TIMEOUT_MS,
+});
 
 serve({ fetch: app.fetch, port: env.PORT }, (info) => {
   logger.info("server started", { port: info.port, nodeEnv: env.NODE_ENV });

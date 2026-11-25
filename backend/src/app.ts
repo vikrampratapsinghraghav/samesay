@@ -3,15 +3,20 @@ import { bodyLimit } from "hono/body-limit";
 import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
 import { PayloadTooLargeError } from "./errors/app-error.js";
+import type { DependencyProbe } from "./domain/readiness.js";
+import { checkReadiness } from "./features/readiness.js";
 import type { Logger } from "./lib/logger.js";
 import type { AppEnv } from "./middleware/context.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { requestLogger } from "./middleware/request-logger.js";
 import { health } from "./routes/health.js";
+import { readyRoute } from "./routes/ready.js";
 
 export interface AppDeps {
   logger: Logger;
   bodyLimitBytes: number;
+  readinessProbes: readonly DependencyProbe[];
+  readinessTimeoutMs: number;
 }
 
 /**
@@ -22,7 +27,12 @@ export interface AppDeps {
  *   3. secureHeaders applied to every response, including 404 and 500
  *   4. bodyLimit     rejects oversized bodies before any route reads them
  */
-export function createApp({ logger, bodyLimitBytes }: AppDeps) {
+export function createApp({
+  logger,
+  bodyLimitBytes,
+  readinessProbes,
+  readinessTimeoutMs,
+}: AppDeps) {
   const app = new Hono<AppEnv>();
 
   app.use(requestId());
@@ -42,6 +52,10 @@ export function createApp({ logger, bodyLimitBytes }: AppDeps) {
   );
 
   app.route("/api/health", health);
+  app.route(
+    "/api/ready",
+    readyRoute(() => checkReadiness(readinessProbes, readinessTimeoutMs)),
+  );
 
   app.notFound(notFoundHandler);
   app.onError(errorHandler(logger));

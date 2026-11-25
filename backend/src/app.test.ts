@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createApp, type AppDeps } from "./app.js";
+import { readinessReportSchema } from "./domain/readiness.js";
 import { RateLimitedError } from "./errors/app-error.js";
 import { errorEnvelopeSchema } from "./errors/envelope.js";
 import { createLogger } from "./lib/logger.js";
@@ -10,7 +11,13 @@ function setup(overrides: Partial<AppDeps> = {}) {
     level: "debug",
     write: (line) => logs.push(JSON.parse(line) as Record<string, unknown>),
   });
-  const app = createApp({ logger, bodyLimitBytes: 1024, ...overrides });
+  const app = createApp({
+    logger,
+    bodyLimitBytes: 1024,
+    readinessProbes: [],
+    readinessTimeoutMs: 50,
+    ...overrides,
+  });
   app.get("/test/boom", () => {
     throw new Error("secret internal detail");
   });
@@ -26,6 +33,22 @@ describe("app", () => {
     const res = await setup().app.request("/api/health");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "ok" });
+  });
+
+  it("GET /api/ready is 503 by default (no dependency confirmed)", async () => {
+    const res = await setup().app.request("/api/ready");
+    expect(res.status).toBe(503);
+    expect(readinessReportSchema.parse(await res.json()).status).toBe("not_ready");
+  });
+
+  it("GET /api/ready is 200 when every probe passes", async () => {
+    const readinessProbes = [{ name: "db", check: () => Promise.resolve({ ok: true }) }];
+    const res = await setup({ readinessProbes }).app.request("/api/ready");
+    expect(res.status).toBe(200);
+    expect(readinessReportSchema.parse(await res.json())).toEqual({
+      status: "ready",
+      checks: { db: { ok: true } },
+    });
   });
 
   it("unknown routes return the JSON error envelope", async () => {
