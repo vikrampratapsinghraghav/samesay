@@ -15,10 +15,10 @@ const CODE_BY_STATUS: Partial<Record<number, ErrorCode>> = {
   503: "SERVICE_UNAVAILABLE",
 };
 
-/** Hono's own HTTPExceptions keep their 4xx status but get our code and a generic message. */
+/** HTTPExceptions keep their status (4xx and 503) with our code and a generic message; others are 500. */
 function normalize(err: unknown): AppError {
   if (err instanceof HTTPException) {
-    const code = CODE_BY_STATUS[err.status];
+    const code = CODE_BY_STATUS[err.status] ?? (err.status < 500 ? "REQUEST_FAILED" : undefined);
     if (code) return new AppError(err.status, code, "Request failed", undefined, { cause: err });
   }
   return toAppError(err);

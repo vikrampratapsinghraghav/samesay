@@ -36,10 +36,12 @@ const envSchema = z
 
 export type Env = z.infer<typeof envSchema>;
 
-/** Drops empty values so `KEY=` in a .env file means "unset", not "empty string". */
+/** Trims values and drops blank ones, so `KEY=` or `KEY="   "` means "unset". */
 function withoutEmpty(source: NodeJS.ProcessEnv): Record<string, string> {
   return Object.fromEntries(
-    Object.entries(source).filter((entry): entry is [string, string] => Boolean(entry[1])),
+    Object.entries(source)
+      .map(([key, value]) => [key, value?.trim()] as const)
+      .filter((entry): entry is readonly [string, string] => Boolean(entry[1])),
   );
 }
 

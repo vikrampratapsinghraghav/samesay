@@ -5,7 +5,8 @@ import { ServiceUnavailableError, UnauthorizedError } from "../errors/app-error.
 import { withTimeout } from "../lib/timeout.js";
 import type { AppEnv } from "./context.js";
 
-const BEARER = /^Bearer ([A-Za-z0-9\-._~+/]{1,4096}=*)$/;
+// The scheme is case-insensitive (RFC 7235); the token charset is case-insensitive anyway.
+const BEARER = /^Bearer ([A-Za-z0-9\-._~+/]{1,4096}=*)$/i;
 
 async function verifyOrFail(verifier: AuthVerifier, token: string, timeoutMs: number) {
   try {

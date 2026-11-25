@@ -13,7 +13,11 @@ export const quotaDecisionSchema = z.discriminatedUnion("allowed", [
 
 type QuotaDecision = z.infer<typeof quotaDecisionSchema>;
 
-/** Spends `cost` units of a principal's budget. Rejects when the budget cannot be checked. */
+/**
+ * Spends `cost` units of a principal's budget. Rejects when the budget cannot be checked.
+ * The guard gives up after its timeout, but a slow call may still commit: implementations
+ * must be atomic and either finish fast or refund work that lands after the timeout.
+ */
 export interface QuotaStore {
   consume(principal: Principal, cost: number): Promise<QuotaDecision>;
 }

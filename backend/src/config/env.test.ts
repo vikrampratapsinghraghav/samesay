@@ -19,6 +19,12 @@ describe("loadEnv", () => {
     expect(loadEnv({ PORT: "", SESSION_SECRET: "" }).PORT).toBe(3000);
   });
 
+  it("treats whitespace-only values as unset", () => {
+    expect(() =>
+      loadEnv({ NODE_ENV: "production", SESSION_SECRET: " ".repeat(40), ...supabase }),
+    ).toThrow(/SESSION_SECRET/);
+  });
+
   it("rejects an invalid port", () => {
     expect(() => loadEnv({ PORT: "abc" })).toThrow(/Invalid environment/);
   });

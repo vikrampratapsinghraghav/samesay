@@ -39,6 +39,23 @@ describe("createLogger", () => {
     });
   });
 
+  it("does not let fields overwrite time, level or msg", () => {
+    const { logger, lines } = capture();
+    logger.error("real", { level: "debug", msg: "fake", time: "never" });
+    expect(lines[0]).toMatchObject({ level: "error", msg: "real" });
+    expect(lines[0]?.time).not.toBe("never");
+  });
+
+  it("keeps an error's own properties (redacted) and stringifies dates", () => {
+    const { logger, lines } = capture();
+    const err = Object.assign(new Error("e"), { code: "X", status: 503, token: "t" });
+    logger.error("failed", { err, at: new Date("2026-01-01T00:00:00Z") });
+    expect(lines[0]).toMatchObject({
+      err: { code: "X", status: 503, token: "[redacted]" },
+      at: "2026-01-01T00:00:00.000Z",
+    });
+  });
+
   it("serialises errors with their cause", () => {
     const { logger, lines } = capture();
     logger.error("failed", { err: new Error("outer", { cause: new Error("inner") }) });

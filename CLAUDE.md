@@ -11,7 +11,7 @@ English ⇄ Uzbek chat and calls, each person heard in their own language and vo
 
 ## Commands
 - `pnpm --filter @samesay/backend dev`: run locally
-- `pnpm verify`: lint + typecheck + tests + knip (pre-commit hook and CI run it)
+- `pnpm verify`: lint + format check + typecheck + tests + knip (pre-commit hook and CI run it)
 
 ## Rules
 - TypeScript strict; no `any`. Validate every request body and external response with zod.

@@ -1,3 +1,4 @@
+import { HTTPException } from "hono/http-exception";
 import { describe, expect, it } from "vitest";
 import { createApp, type AppDeps } from "./app.js";
 import { readinessReportSchema } from "./domain/readiness.js";
@@ -23,6 +24,9 @@ function setup(overrides: Partial<AppDeps> = {}) {
   });
   app.get("/test/limited", () => {
     throw new RateLimitedError();
+  });
+  app.get("/test/unprocessable", () => {
+    throw new HTTPException(422);
   });
   app.post("/test/echo", async (c) => c.json({ size: (await c.req.text()).length }));
   return { app, logs };
@@ -75,6 +79,14 @@ describe("app", () => {
     const res = await setup().app.request("/test/limited");
     expect(res.status).toBe(429);
     expect(errorEnvelopeSchema.parse(await res.json()).error.code).toBe("RATE_LIMITED");
+  });
+
+  it("keeps the status of any 4xx HTTPException and does not log it as an error", async () => {
+    const { app, logs } = setup();
+    const res = await app.request("/test/unprocessable");
+    expect(res.status).toBe(422);
+    expect(errorEnvelopeSchema.parse(await res.json()).error.code).toBe("REQUEST_FAILED");
+    expect(logs.filter((l) => l.msg === "unhandled error")).toEqual([]);
   });
 
   it("rejects bodies over the limit with 413", async () => {

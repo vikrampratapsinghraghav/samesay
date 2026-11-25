@@ -4,7 +4,7 @@ import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
 import { PayloadTooLargeError } from "./errors/app-error.js";
 import type { DependencyProbe } from "./domain/readiness.js";
-import { checkReadiness } from "./features/readiness.js";
+import { createReadinessCheck } from "./features/readiness.js";
 import type { Logger } from "./lib/logger.js";
 import type { AppEnv } from "./middleware/context.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
@@ -52,10 +52,7 @@ export function createApp({
   );
 
   app.route("/api/health", health);
-  app.route(
-    "/api/ready",
-    readyRoute(() => checkReadiness(readinessProbes, readinessTimeoutMs)),
-  );
+  app.route("/api/ready", readyRoute(createReadinessCheck(readinessProbes, readinessTimeoutMs)));
 
   app.notFound(notFoundHandler);
   app.onError(errorHandler(logger));

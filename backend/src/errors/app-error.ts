@@ -13,6 +13,7 @@ export type ErrorCode =
   | "PAYLOAD_TOO_LARGE"
   | "RATE_LIMITED"
   | "SERVICE_UNAVAILABLE"
+  | "REQUEST_FAILED"
   | "INTERNAL";
 
 /** Base for every error a client may see. `message` must be safe to show to users. */

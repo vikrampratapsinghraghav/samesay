@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { DependencyProbe } from "../domain/readiness.js";
-import { checkReadiness } from "./readiness.js";
+import { createReadinessCheck } from "./readiness.js";
+
+const checkReadiness = (probes: DependencyProbe[], timeoutMs: number) =>
+  createReadinessCheck(probes, timeoutMs)();
 
 const probe = (name: string, check: DependencyProbe["check"]): DependencyProbe => ({ name, check });
 const ok = probe("db", () => Promise.resolve({ ok: true }));
@@ -34,6 +37,10 @@ describe("checkReadiness (fail closed)", () => {
   it("treats a hanging probe as a timeout", async () => {
     const hang = probe("db", () => new Promise(() => undefined));
     expect((await checkReadiness([hang], 20)).checks.db).toEqual({ ok: false, detail: "timeout" });
+  });
+
+  it("refuses duplicate probe names at construction", () => {
+    expect(() => createReadinessCheck([ok, ok], 50)).toThrow(/Duplicate readiness probe: db/);
   });
 
   it("treats an ambiguous result as not ready", async () => {

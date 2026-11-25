@@ -63,6 +63,10 @@ describe("requireAuth (fail closed)", () => {
     expect(codeOf(body)).toBe("UNAUTHORIZED");
   });
 
+  it("accepts the bearer scheme in any case (RFC 7235)", async () => {
+    expect((await call(guarded(okVerifier), "/x", "bearer t0k3n")).status).toBe(200);
+  });
+
   it("denies by default with the deny-all verifier", async () => {
     expect((await call(guarded(denyAllVerifier))).status).toBe(401);
   });

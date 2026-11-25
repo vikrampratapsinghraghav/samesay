@@ -7,9 +7,9 @@ import tseslint from "typescript-eslint";
  */
 const APP_LEVEL = ["routes", "features", "middleware", "app"];
 const LAYERS = {
-  routes: ["data", "services", "app"],
-  middleware: ["routes", "features", "data", "services", "app"],
-  features: ["routes", "middleware", "app"],
+  routes: ["data", "services", "config", "app"],
+  middleware: ["routes", "features", "data", "services", "config", "app"],
+  features: ["routes", "middleware", "config", "app"],
   domain: [...APP_LEVEL, "data", "services", "config", "errors"],
   data: [...APP_LEVEL, "domain", "services"],
   services: [...APP_LEVEL, "domain", "data"],
