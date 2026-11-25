@@ -1,0 +1,15 @@
+{
+  "name": "samesay",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "verify": "pnpm -r verify",
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "lefthook": "2.2.2"
+  }
+}

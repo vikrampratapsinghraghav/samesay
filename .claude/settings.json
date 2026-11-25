@@ -1,0 +1,20 @@
+{
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      }
+    },
+    "project-forge": {
+      "source": {
+        "source": "github",
+        "repo": "vikrampratapsinghraghav/project-forge"
+      },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "project-forge@project-forge": true
+  }
+}

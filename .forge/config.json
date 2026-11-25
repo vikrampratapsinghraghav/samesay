@@ -1,0 +1,17 @@
+{
+  "verifyCommand": "pnpm verify",
+  "verifyTimeoutSec": 600,
+  "aliases": {},
+  "layers": {
+    "ui": ["backend/src/routes"],
+    "logic": ["backend/src/features", "backend/src/domain"],
+    "network": ["backend/src/services"],
+    "data": ["backend/src/data"]
+  },
+  "forbidden": {
+    "ui": ["data"],
+    "logic": ["ui"],
+    "network": ["ui", "logic"],
+    "data": ["ui", "logic", "network"]
+  }
+}

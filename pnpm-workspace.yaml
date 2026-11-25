@@ -1,0 +1,7 @@
+packages:
+  - backend
+minimumReleaseAgeExclude:
+  - hono@4.13.22
+allowBuilds:
+  lefthook: true
+  esbuild: true

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+.DS_Store
+.vercel/
+# Old app, kept as a read-only reference (has its own git repo)
+voice-bridge/
