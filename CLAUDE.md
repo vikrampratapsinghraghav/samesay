@@ -4,9 +4,10 @@ English ⇄ Uzbek chat and calls, each person heard in their own language and vo
 
 ## Layout
 - pnpm workspace. `backend/`: Hono + TypeScript API on Node 24.
-- Backend layers (imports only go downward): `src/routes` → `src/features` / `src/domain` → `src/services` (external APIs) / `src/data` (Supabase).
-- `src/app.ts` builds the app (`createApp`) with no side effects; `src/index.ts` is the Node entry.
+- Backend layers, pipeline, error contract and fail-closed rules: `backend/ARCHITECTURE.md`. ESLint enforces the layer rules.
+- `src/app.ts` builds the app (`createApp(deps)`) with no side effects; `src/index.ts` is the only boot/env/wiring place.
 - Env vars are read only through `src/config/env.ts` (zod, fails fast).
+- Client errors always use the envelope in `src/errors/envelope.ts`; guards deny when unsure.
 
 ## Commands
 - `pnpm --filter @samesay/backend dev`: run locally

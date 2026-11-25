@@ -9,9 +9,9 @@
     "data": ["backend/src/data"]
   },
   "forbidden": {
-    "ui": ["data"],
+    "ui": ["data", "network"],
     "logic": ["ui"],
-    "network": ["ui", "logic"],
+    "network": ["ui", "logic", "data"],
     "data": ["ui", "logic", "network"]
   }
 }
