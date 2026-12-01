@@ -15,7 +15,8 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 - [x] **One LiveKit identity per person.** A second device replaces the first instead of adding to it
 - [x] **Timeouts everywhere.** Database 5 s, LiveKit 5 s, ringing capped at 4 s, Claude 8 s with one retry; the answer stops ringing before starting the translator
 - [x] **Real SQL tests.** 16 pgTAP tests (`supabase/tests/calls_test.sql`): start_call (ring, merge, busy, stranger, stale ring, limit), profiles, budget, rate limit, RLS and grants. Passed on samesay-dev (rolled back); CI runs them on a fresh database
-- [ ] **Conversations API.** Start a chat, find someone by username, list chats and calls. This blocks app phase 2.
+- [x] **Conversations API.** Start a chat, find someone by username, list chats and calls, send translated messages, ticks.
+- [ ] **Message push notifications.** A new message for an offline phone needs a regular alert push (APNs alert topic, FCM notification), not the VoIP ringing push; needs device kinds in `devices`.
 
 ## Medium
 

@@ -12,10 +12,12 @@ import type { AppEnv } from "./middleware/context.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { requestLogger } from "./middleware/request-logger.js";
 import { callsRoute, type CallsRouteDeps } from "./routes/calls.js";
+import { conversationsRoute, type ConversationsRouteDeps } from "./routes/conversations.js";
 import { devicesRoute, type DevicesRouteDeps } from "./routes/devices.js";
 import type { LiveKitEvents } from "./features/calls/livekit-events.js";
 import { livekitRoute } from "./routes/livekit.js";
 import { health } from "./routes/health.js";
+import { peopleRoute, type PeopleRouteDeps } from "./routes/people.js";
 import { readyRoute } from "./routes/ready.js";
 
 export interface AppDeps {
@@ -29,6 +31,10 @@ export interface AppDeps {
   calls?: CallsRouteDeps;
   /** Phones registering for ringing; left out when the database isn't configured. */
   devices?: DevicesRouteDeps;
+  /** Finding people by username; left out when the database isn't configured. */
+  people?: PeopleRouteDeps;
+  /** Chats and messages; left out when the database isn't configured. */
+  conversations?: ConversationsRouteDeps;
   /** LiveKit webhooks (room finished); left out when LiveKit isn't configured. */
   livekitEvents?: LiveKitEvents;
 }
@@ -50,6 +56,8 @@ export function createApp({
   allowedOrigins,
   calls,
   devices,
+  people,
+  conversations,
   livekitEvents,
 }: AppDeps) {
   const app = new Hono<AppEnv>();
@@ -85,6 +93,8 @@ export function createApp({
   app.route("/api/ready", readyRoute(createReadinessCheck(readinessProbes, readinessTimeoutMs)));
   if (calls) app.route("/api/calls", callsRoute(calls));
   if (devices) app.route("/api/devices", devicesRoute(devices));
+  if (people) app.route("/api/people", peopleRoute(people));
+  if (conversations) app.route("/api/conversations", conversationsRoute(conversations));
   if (livekitEvents) app.route("/api/livekit", livekitRoute(livekitEvents));
 
   app.notFound(notFoundHandler);

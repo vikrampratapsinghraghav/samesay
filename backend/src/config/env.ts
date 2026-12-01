@@ -66,6 +66,8 @@ const envSchema = z
     FCM_PROJECT_ID: z.string().min(1).optional(),
     FCM_CLIENT_EMAIL: z.email().optional(),
     FCM_PRIVATE_KEY: pem.optional(),
+    // Chat translation. Without it, messages between languages arrive untranslated.
+    ANTHROPIC_API_KEY: secret(20).optional(),
   })
   .superRefine((env, ctx) => {
     const require = (key: keyof typeof env, why: string) => {

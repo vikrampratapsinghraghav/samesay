@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { createClaudeChatTranslator } from "./chat-translate.js";
+
+function claude(reply: unknown) {
+  const sent: Record<string, unknown>[] = [];
+  const translator = createClaudeChatTranslator({
+    apiKey: "your-api-key",
+    fetch: (_url, init) => {
+      sent.push(
+        JSON.parse(typeof init?.body === "string" ? init.body : "{}") as Record<string, unknown>,
+      );
+      return Promise.resolve(
+        new Response(JSON.stringify(reply), { headers: { "content-type": "application/json" } }),
+      );
+    },
+  });
+  return { translator, sent };
+}
+
+const message = (content: unknown[], stopReason = "end_turn") => ({
+  id: "msg_1",
+  type: "message",
+  role: "assistant",
+  model: "claude-sonnet-5-5",
+  content,
+  stop_reason: stopReason,
+  stop_sequence: null,
+  usage: { input_tokens: 10, output_tokens: 5 },
+});
+
+const INPUT = { text: "See you at 7", from: "en", to: "uz", history: ["Hi"] };
+
+describe("Claude chat translator", () => {
+  it("translates between the named languages, with earlier messages as context", async () => {
+    const { translator, sent } = claude(
+      message([{ type: "text", text: " Soat 7 da ko'rishamiz " }]),
+    );
+    await expect(translator.translate(INPUT)).resolves.toBe("Soat 7 da ko'rishamiz");
+    const body = sent[0] ?? {};
+    expect(body["model"]).toBe("claude-sonnet-5-5");
+    expect(String(body["system"])).toContain(
+      "Translate the English message into natural, conversational Uzbek",
+    );
+    expect(JSON.stringify(body["messages"])).toContain("- Hi");
+  });
+
+  it("a refusal or an empty answer is an error, never a blank translation", async () => {
+    await expect(claude(message([], "refusal")).translator.translate(INPUT)).rejects.toThrow(
+      /declined/,
+    );
+    await expect(
+      claude(message([{ type: "text", text: " " }])).translator.translate(INPUT),
+    ).rejects.toThrow(/empty/);
+  });
+});
