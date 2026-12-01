@@ -75,6 +75,7 @@ export type Database = {
           created_at: string;
           display_name: string;
           id: string;
+          is_guest: boolean;
           lang: string;
           username: string;
           voice_id: string | null;
@@ -83,6 +84,7 @@ export type Database = {
           created_at?: string;
           display_name: string;
           id: string;
+          is_guest?: boolean;
           lang?: string;
           username: string;
           voice_id?: string | null;
@@ -91,6 +93,7 @@ export type Database = {
           created_at?: string;
           display_name?: string;
           id?: string;
+          is_guest?: boolean;
           lang?: string;
           username?: string;
           voice_id?: string | null;
@@ -102,6 +105,7 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       rls_on_all_tables: { Args: Record<PropertyKey, never>; Returns: boolean };
+      translated_seconds_today: { Args: { p_user: string }; Returns: number };
       start_call: {
         Args: {
           p_caller: string;
@@ -133,5 +137,6 @@ type CallRow = {
   ring_expires_at: string;
   seconds: number | null;
   state: string;
+  translated: boolean;
   type: string;
 };

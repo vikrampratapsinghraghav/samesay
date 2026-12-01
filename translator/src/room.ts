@@ -22,6 +22,8 @@ import { createUtteranceDetector } from "./utterance-detector.js";
 /** Apps subscribe to `translation:<their user id>` and the "captions" data topic. */
 export const translationTrackName = (listenerId: string): string => `translation:${listenerId}`;
 export const CAPTIONS_TOPIC = "captions";
+/** `{ "state": "limit-reached" }` when today's translation budget for this call is used up. */
+export const STATUS_TOPIC = "translation-status";
 
 export interface RoomServices {
   translate: InterpreterDeps["translate"];
@@ -60,6 +62,23 @@ export async function interpretRoom(room: Room, plan: CallPlan, services: RoomSe
     });
   };
 
+  // When the budget runs out, interpreting stops; the call itself carries on untranslated.
+  const budget = new AbortController();
+  const timer = setTimeout(() => {
+    budget.abort();
+    void local
+      .publishData(new TextEncoder().encode(JSON.stringify({ state: "limit-reached" })), {
+        reliable: true,
+        topic: STATUS_TOPIC,
+      })
+      .catch(() => undefined);
+  }, plan.limitSeconds * 1000);
+  room.on(RoomEvent.Disconnected, () => {
+    clearTimeout(timer);
+  });
+
+  // One pipeline per person: a second device of the same person isn't interpreted twice
+  // (each pipeline costs a speech-to-text stream and paid translations).
   const listening = new Set<string>();
   const onTrack = (
     track: Track,
@@ -75,12 +94,18 @@ export async function interpretRoom(room: Room, plan: CallPlan, services: RoomSe
     const speaker = plan.people.get(userIdOf(participant.identity));
     const listener = speaker && plan.listenerOf(speaker.userId);
     const output = listener && outputs.get(listener.userId);
-    const sid = publication.sid ?? participant.identity;
-    if (!speaker || !listener || !output || listening.has(sid)) return;
-    listening.add(sid);
-    void interpretSpeaker({ track, speaker, listener, output, caption, services }).finally(() =>
-      listening.delete(sid),
-    );
+    if (!speaker || !listener || !output || budget.signal.aborted) return;
+    if (listening.has(speaker.userId)) return;
+    listening.add(speaker.userId);
+    void interpretSpeaker({
+      track,
+      speaker,
+      listener,
+      output,
+      caption,
+      services,
+      signal: budget.signal,
+    }).finally(() => listening.delete(speaker.userId));
   };
 
   room.on(RoomEvent.TrackSubscribed, onTrack);
@@ -99,6 +124,7 @@ async function interpretSpeaker({
   output,
   caption,
   services,
+  signal,
 }: {
   track: Track;
   speaker: Person;
@@ -106,6 +132,7 @@ async function interpretSpeaker({
   output: AudioSource;
   caption: (c: Caption) => Promise<void>;
   services: RoomServices;
+  signal: AbortSignal;
 }) {
   const interpreter = createInterpreter({
     speaker,
@@ -130,6 +157,7 @@ async function interpretSpeaker({
   try {
     const stream = new AudioStream(track, { sampleRate: LISTEN_SAMPLE_RATE, numChannels: 1 });
     for await (const frame of stream) {
+      if (signal.aborted) break;
       stt.push(frame.data);
       if (detector.push(frame.data) === "end") stt.endSentence();
     }

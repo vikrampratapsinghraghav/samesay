@@ -6,6 +6,7 @@ const META = JSON.stringify({
     { userId: "vikram", lang: "en", voiceId: "voice-v" },
     { userId: "anna", lang: "uz", voiceId: null },
   ],
+  limitSeconds: 1200,
 });
 
 describe("call plan", () => {
@@ -13,6 +14,7 @@ describe("call plan", () => {
     const plan = parseCallPlan(META);
     expect(plan?.people.get("vikram")).toEqual({ userId: "vikram", lang: "en", voice: "voice-v" });
     expect(plan?.people.get("anna")).toEqual({ userId: "anna", lang: "uz", voice: STANDARD_VOICE });
+    expect(plan?.limitSeconds).toBe(1200);
   });
 
   it("each person's listener is the other one", () => {
@@ -28,6 +30,7 @@ describe("call plan", () => {
         { userId: "a", lang: "en", voiceId: null },
         { userId: "b", lang: "en", voiceId: null },
       ],
+      limitSeconds: 1200,
     });
     expect(parseCallPlan(same)).toBeNull();
   });
@@ -38,6 +41,12 @@ describe("call plan", () => {
     expect(
       parseCallPlan(JSON.stringify({ participants: [{ userId: "a", lang: "en" }] })),
     ).toBeNull();
+  });
+
+  it("refuses a dispatch without a translation budget", () => {
+    const noLimit = JSON.parse(META) as Record<string, unknown>;
+    delete noLimit["limitSeconds"];
+    expect(parseCallPlan(JSON.stringify(noLimit))).toBeNull();
   });
 
   it("finds the user behind a LiveKit identity (user:device)", () => {

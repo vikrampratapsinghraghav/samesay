@@ -2,18 +2,30 @@ import { z } from "zod";
 import { ServiceUnavailableError } from "../errors/app-error.js";
 import type { SupabaseAdmin } from "./supabase-client.js";
 
+export interface CallPerson {
+  userId: string;
+  lang: string;
+  voiceId: string | null;
+  isGuest: boolean;
+}
+
 export interface ProfileStore {
   /** The name shown on the other person's ringing screen; null when there's no profile. */
   displayName(userId: string): Promise<string | null>;
-  /** Language and cloned voice of the people in a call (server only: voice ids never reach apps). */
-  languages(
-    userIds: readonly string[],
-  ): Promise<{ userId: string; lang: string; voiceId: string | null }[]>;
+  /** Language, cloned voice and guest flag of the people in a call (server only). */
+  languages(userIds: readonly string[]): Promise<CallPerson[]>;
+  /** Seconds of translated calls since midnight UTC (finished, plus any still going). */
+  translatedSecondsToday(userId: string): Promise<number>;
 }
 
 const nameRows = z.array(z.object({ display_name: z.string() }));
 const languageRows = z.array(
-  z.object({ id: z.string(), lang: z.string(), voice_id: z.string().nullable() }),
+  z.object({
+    id: z.string(),
+    lang: z.string(),
+    voice_id: z.string().nullable(),
+    is_guest: z.boolean(),
+  }),
 );
 
 export function createSupabaseProfileStore(db: SupabaseAdmin): ProfileStore {
@@ -33,12 +45,25 @@ export function createSupabaseProfileStore(db: SupabaseAdmin): ProfileStore {
     async languages(userIds) {
       const { data, error } = await db
         .from("profiles")
-        .select("id, lang, voice_id")
+        .select("id, lang, voice_id, is_guest")
         .in("id", [...userIds]);
       if (error) throw new ServiceUnavailableError(undefined, { cause: error });
       const parsed = languageRows.safeParse(data);
       if (!parsed.success) throw new ServiceUnavailableError(undefined, { cause: parsed.error });
-      return parsed.data.map((r) => ({ userId: r.id, lang: r.lang, voiceId: r.voice_id }));
+      return parsed.data.map((r) => ({
+        userId: r.id,
+        lang: r.lang,
+        voiceId: r.voice_id,
+        isGuest: r.is_guest,
+      }));
+    },
+
+    async translatedSecondsToday(userId) {
+      const { data, error } = await db.rpc("translated_seconds_today", { p_user: userId });
+      if (error) throw new ServiceUnavailableError(undefined, { cause: error });
+      const parsed = z.number().int().nonnegative().safeParse(data);
+      if (!parsed.success) throw new ServiceUnavailableError(undefined, { cause: parsed.error });
+      return parsed.data;
     },
   };
 }

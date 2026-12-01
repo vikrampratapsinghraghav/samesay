@@ -12,6 +12,8 @@ export interface Person {
 
 export interface CallPlan {
   people: ReadonlyMap<string, Person>;
+  /** Translation stops after this many seconds (the smaller of the two daily budgets left). */
+  limitSeconds: number;
   /** The person who hears `userId` translated. */
   listenerOf(userId: string): Person | undefined;
 }
@@ -27,6 +29,7 @@ const metadataSchema = z.object({
       }),
     )
     .length(2),
+  limitSeconds: z.number().int().min(60).max(86_400),
 });
 
 /** The plan for one call, or null when there's nothing to translate or the metadata is broken. */
@@ -51,6 +54,7 @@ export function parseCallPlan(metadata: string): CallPlan | null {
   ]);
   return {
     people,
+    limitSeconds: parsed.data.limitSeconds,
     listenerOf: (userId) => (userId === a.userId ? b : userId === b.userId ? a : undefined),
   };
 }

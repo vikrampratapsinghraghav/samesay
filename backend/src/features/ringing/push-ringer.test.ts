@@ -49,7 +49,11 @@ function setup({
   };
   const ringer = createPushRinger({
     devices,
-    names: { displayName: () => Promise.resolve("Vikram"), languages: () => Promise.resolve([]) },
+    names: {
+      displayName: () => Promise.resolve("Vikram"),
+      languages: () => Promise.resolve([]),
+      translatedSecondsToday: () => Promise.resolve(0),
+    },
     apns: {
       send: (push) => {
         apnsSent.push(push);

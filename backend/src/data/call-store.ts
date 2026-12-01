@@ -57,6 +57,8 @@ export interface CallChanges {
   calleeJoinedAt?: Date;
   endedAt?: Date;
   seconds?: number;
+  /** The translator was sent into the call (counts toward the daily translation budget). */
+  translated?: boolean;
 }
 
 export interface CallStore {
@@ -87,6 +89,7 @@ function toColumns(c: CallChanges): CallUpdate {
   if (c.calleeJoinedAt) row.callee_joined_at = c.calleeJoinedAt.toISOString();
   if (c.endedAt) row.ended_at = c.endedAt.toISOString();
   if (c.seconds !== undefined) row.seconds = c.seconds;
+  if (c.translated !== undefined) row.translated = c.translated;
   return row;
 }
 

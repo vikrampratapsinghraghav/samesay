@@ -32,12 +32,17 @@ describe("Supabase profile store", () => {
 
   it("reads the call's languages and voices", async () => {
     const rows = [
-      { id: "a", lang: "en", voice_id: "v1" },
-      { id: "b", lang: "uz", voice_id: null },
+      { id: "a", lang: "en", voice_id: "v1", is_guest: false },
+      { id: "b", lang: "uz", voice_id: null, is_guest: true },
     ];
     await expect(store(200, rows).languages(["a", "b"])).resolves.toEqual([
-      { userId: "a", lang: "en", voiceId: "v1" },
-      { userId: "b", lang: "uz", voiceId: null },
+      { userId: "a", lang: "en", voiceId: "v1", isGuest: false },
+      { userId: "b", lang: "uz", voiceId: null, isGuest: true },
     ]);
+  });
+
+  it("reads today's translated seconds, and refuses a nonsense answer", async () => {
+    await expect(store(200, 300).translatedSecondsToday("a")).resolves.toBe(300);
+    await expect(store(200, -5).translatedSecondsToday("a")).rejects.toThrow();
   });
 });

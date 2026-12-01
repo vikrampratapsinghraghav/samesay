@@ -91,6 +91,7 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
   );
   const devices = createSupabaseDeviceStore(db);
   const profiles = createSupabaseProfileStore(db);
+  const callStore = createSupabaseCallStore(db);
   const ringer = createPushRinger({
     devices,
     names: profiles,
@@ -101,12 +102,21 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
   return {
     calls: {
       ...createCalls({
-        store: createSupabaseCallStore(db),
+        store: callStore,
         ringer,
         tokens,
         logger: log,
         ...(translator
-          ? { onAccepted: createStartTranslator({ profiles, dispatch: translator, logger: log }) }
+          ? {
+              onAccepted: createStartTranslator({
+                profiles,
+                markTranslated: async (callId) => {
+                  await callStore.updateIfState(callId, "accepted", { translated: true });
+                },
+                dispatch: translator,
+                logger: log,
+              }),
+            }
           : {}),
       }),
       auth,

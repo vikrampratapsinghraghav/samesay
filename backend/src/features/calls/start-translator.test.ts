@@ -1,24 +1,41 @@
 import { describe, expect, it } from "vitest";
-import type { StoredCall } from "../../data/call-store.js";
+import type { CallPerson } from "../../data/profile-store.js";
 import { createLogger } from "../../lib/logger.js";
 import { createStartTranslator } from "./start-translator.js";
 
-const CALL = { code: "c-abcdefghjkmn", callerId: "vikram", calleeId: "anna" } as const;
+const CALL = { id: "call-1", code: "c-abcdefghjkmn", callerId: "vikram", calleeId: "anna" };
 
-function setup(langs: Record<string, string>, failDispatch = false) {
+interface Setup {
+  people?: Record<string, { lang: string; isGuest: boolean }>;
+  usedToday?: Record<string, number>;
+  failDispatch?: boolean;
+}
+
+function setup({
+  people = { vikram: { lang: "en", isGuest: false }, anna: { lang: "uz", isGuest: false } },
+  usedToday = {},
+  failDispatch = false,
+}: Setup = {}) {
   const dispatched: { room: string; metadata: unknown }[] = [];
+  const marked: string[] = [];
   const logs: Record<string, unknown>[] = [];
   const start = createStartTranslator({
     profiles: {
       displayName: () => Promise.resolve(null),
       languages: (ids) =>
         Promise.resolve(
-          ids.map((userId) => ({
+          ids.map((userId): CallPerson => ({
             userId,
-            lang: langs[userId] ?? "en",
+            lang: people[userId]?.lang ?? "en",
+            isGuest: people[userId]?.isGuest ?? false,
             voiceId: userId === "vikram" ? "voice-v" : null,
           })),
         ),
+      translatedSecondsToday: (id) => Promise.resolve(usedToday[id] ?? 0),
+    },
+    markTranslated: (callId) => {
+      marked.push(callId);
+      return Promise.resolve();
     },
     dispatch: {
       start: (room, metadata) => {
@@ -32,17 +49,13 @@ function setup(langs: Record<string, string>, failDispatch = false) {
       write: (l) => logs.push(JSON.parse(l) as Record<string, unknown>),
     }),
   });
-  return {
-    start: (c: Pick<StoredCall, "code" | "callerId" | "calleeId">) => start(c),
-    dispatched,
-    logs,
-  };
+  return { start: () => start(CALL), dispatched, marked, logs };
 }
 
 describe("start the translator", () => {
-  it("sends the translator into the call with each person's language and voice", async () => {
-    const { start, dispatched } = setup({ vikram: "en", anna: "uz" });
-    await start(CALL);
+  it("sends it in with each person's language and voice and what's left of today's budget", async () => {
+    const { start, dispatched, marked } = setup({ usedToday: { vikram: 600 } });
+    await start();
     expect(dispatched).toEqual([
       {
         room: "c-abcdefghjkmn",
@@ -51,20 +64,41 @@ describe("start the translator", () => {
             { userId: "vikram", lang: "en", voiceId: "voice-v" },
             { userId: "anna", lang: "uz", voiceId: null },
           ],
+          limitSeconds: 7200 - 600,
         },
       },
     ]);
+    expect(marked).toEqual(["call-1"]);
+  });
+
+  it("a guest in the call means the smaller guest budget (20 minutes a day)", async () => {
+    const { start, dispatched } = setup({
+      people: { vikram: { lang: "en", isGuest: false }, anna: { lang: "uz", isGuest: true } },
+    });
+    await start();
+    expect(dispatched[0]?.metadata).toMatchObject({ limitSeconds: 1200 });
+  });
+
+  it("no translator when either person has less than a minute left today", async () => {
+    const { start, dispatched, marked, logs } = setup({ usedToday: { anna: 7150 } });
+    await start();
+    expect(dispatched).toEqual([]);
+    expect(marked).toEqual([]);
+    expect(logs.some((l) => l["msg"] === "translation budget used up")).toBe(true);
   });
 
   it("does nothing when both speak the same language", async () => {
-    const { start, dispatched } = setup({ vikram: "en", anna: "en" });
-    await start(CALL);
+    const { start, dispatched } = setup({
+      people: { vikram: { lang: "en", isGuest: false }, anna: { lang: "en", isGuest: false } },
+    });
+    await start();
     expect(dispatched).toEqual([]);
   });
 
   it("never fails the call: a dispatch error is logged and the call goes on untranslated", async () => {
-    const { start, logs } = setup({ vikram: "en", anna: "uz" }, true);
-    await expect(start(CALL)).resolves.toBeUndefined();
+    const { start, logs, marked } = setup({ failDispatch: true });
+    await expect(start()).resolves.toBeUndefined();
     expect(logs.some((l) => l["level"] === "error")).toBe(true);
+    expect(marked).toEqual([]);
   });
 });
