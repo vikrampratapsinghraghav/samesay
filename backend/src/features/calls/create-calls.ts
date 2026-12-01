@@ -1,4 +1,4 @@
-import type { CallStore } from "../../data/call-store.js";
+import type { CallStore, StoredCall } from "../../data/call-store.js";
 import { createMemoryCallStore } from "../../data/memory-call-store.js";
 import type { CallTokens } from "../../services/livekit-token.js";
 import { realtimeOnlyRinger, type Ringer } from "../../services/ringer.js";
@@ -13,14 +13,17 @@ export function createCalls({
   store,
   ringer,
   tokens,
+  onAccepted,
   now = () => new Date(),
 }: {
   store: CallStore;
   ringer: Ringer;
   tokens: CallTokens | undefined;
+  /** Starts the translator for an answered call; never rejects. */
+  onAccepted?: (call: StoredCall) => Promise<void>;
   now?: () => Date;
 }) {
-  const act = createActOnCall({ store, ringer, now });
+  const act = createActOnCall({ store, ringer, now, ...(onAccepted ? { onAccepted } : {}) });
   return {
     start: createStartCall({ store, ringer }),
     act,

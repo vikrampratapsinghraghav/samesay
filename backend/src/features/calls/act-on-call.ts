@@ -23,10 +23,13 @@ export function createActOnCall({
   store,
   ringer,
   now,
+  onAccepted = () => Promise.resolve(),
 }: {
   store: CallStore;
   ringer: Ringer;
   now: () => Date;
+  /** Runs once a call is answered (starts the translator); must never reject. */
+  onAccepted?: (call: StoredCall) => Promise<void>;
 }) {
   async function act({ actorId, callId, action, device }: CallActionInput): Promise<StoredCall> {
     const call = await store.find(callId);
@@ -51,6 +54,7 @@ export function createActOnCall({
           : "This call just changed. Check it again",
       );
     }
+    if (saved.state === "accepted" && call.state === "ringing") await onAccepted(saved);
     if (call.state === "ringing" && saved.state !== "ringing") {
       await ringer.stop(
         ringTarget(saved),

@@ -53,6 +53,32 @@ describe("act on a call", () => {
     expect(stops[0]?.exceptDevice).toBe("iphone");
   });
 
+  it("answering starts the translator once", async () => {
+    let clock = T0;
+    const started: string[] = [];
+    const store = createMemoryCallStore({ members: { ab: ["a", "b"] }, now: () => clock });
+    const act = createActOnCall({
+      store,
+      ringer: { ring: () => Promise.resolve(), stop: () => Promise.resolve() },
+      now: () => clock,
+      onAccepted: (call) => {
+        started.push(call.id);
+        return Promise.resolve();
+      },
+    });
+    const call = await store.start({
+      callerId: "a",
+      conversationId: "ab",
+      type: "audio",
+      code: "c-aaaaaaaaaaaa",
+      ringSeconds: 45,
+    });
+    clock = new Date(T0.getTime() + 5000);
+    await act({ actorId: "b", callId: call.id, action: "answer", device: "iphone" });
+    await act({ actorId: "a", callId: call.id, action: "end" });
+    expect(started).toEqual([call.id]);
+  });
+
   it("a second device answering gets 409 and the first answer stands", async () => {
     const { act, ring, store } = setup();
     const call = await ring();

@@ -29,4 +29,15 @@ describe("Supabase profile store", () => {
   it("a database error rejects", async () => {
     await expect(store(500, { message: "boom" }).displayName("u")).rejects.toThrow();
   });
+
+  it("reads the call's languages and voices", async () => {
+    const rows = [
+      { id: "a", lang: "en", voice_id: "v1" },
+      { id: "b", lang: "uz", voice_id: null },
+    ];
+    await expect(store(200, rows).languages(["a", "b"])).resolves.toEqual([
+      { userId: "a", lang: "en", voiceId: "v1" },
+      { userId: "b", lang: "uz", voiceId: null },
+    ]);
+  });
 });

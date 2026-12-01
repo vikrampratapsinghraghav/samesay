@@ -1,0 +1,64 @@
+import { z } from "zod";
+
+/** ElevenLabs standard voice for people who haven't recorded their own yet. */
+export const STANDARD_VOICE = "EXAVITQu4vr4xnSDxMaL";
+
+export interface Person {
+  userId: string;
+  lang: string;
+  /** Their cloned voice, or the standard one. */
+  voice: string;
+}
+
+export interface CallPlan {
+  people: ReadonlyMap<string, Person>;
+  /** The person who hears `userId` translated. */
+  listenerOf(userId: string): Person | undefined;
+}
+
+/** Sent by the backend when it dispatches the translator to an accepted call. */
+const metadataSchema = z.object({
+  participants: z
+    .array(
+      z.object({
+        userId: z.string().min(1),
+        lang: z.string().regex(/^[a-z]{2,3}$/),
+        voiceId: z.string().min(1).nullable(),
+      }),
+    )
+    .length(2),
+});
+
+/** The plan for one call, or null when there's nothing to translate or the metadata is broken. */
+export function parseCallPlan(metadata: string): CallPlan | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(metadata);
+  } catch {
+    return null;
+  }
+  const parsed = metadataSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const [a, b] = parsed.data.participants.map((p): Person => ({
+    userId: p.userId,
+    lang: p.lang,
+    voice: p.voiceId ?? STANDARD_VOICE,
+  }));
+  if (!a || !b || a.lang === b.lang) return null;
+  const people = new Map([
+    [a.userId, a],
+    [b.userId, b],
+  ]);
+  return {
+    people,
+    listenerOf: (userId) => (userId === a.userId ? b : userId === b.userId ? a : undefined),
+  };
+}
+
+/** LiveKit identities are "userId:device"; the translator itself has no colon. */
+export const userIdOf = (identity: string): string => identity.split(":")[0] ?? identity;
+
+const NAMES = new Intl.DisplayNames(["en"], { type: "language" });
+
+/** "uz" → "Uzbek", for the translation prompt. */
+export const languageName = (code: string): string => NAMES.of(code) ?? code;

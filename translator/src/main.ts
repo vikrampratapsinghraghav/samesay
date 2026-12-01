@@ -1,0 +1,51 @@
+import { fileURLToPath } from "node:url";
+import Anthropic from "@anthropic-ai/sdk";
+import {
+  AutoSubscribe,
+  ServerOptions,
+  cli,
+  defineAgent,
+  log,
+  type JobContext,
+} from "@livekit/agents";
+import WebSocket from "ws";
+import { parseCallPlan } from "./call-plan.js";
+import { AGENT_NAME, loadEnv } from "./config.js";
+import { interpretRoom } from "./room.js";
+import { createClaudeTranslator } from "./services/claude-translate.js";
+import { createLiveListener } from "./services/elevenlabs-listen.js";
+import { createElevenLabsSpeech } from "./services/elevenlabs-speech.js";
+
+/**
+ * Entry for each call the backend dispatches: read who speaks what from the job metadata, join
+ * the room (audio only) and interpret until the call ends. Same-language calls need nothing.
+ */
+export default defineAgent({
+  entry: async (ctx: JobContext) => {
+    const logger = log();
+    const plan = parseCallPlan(ctx.job.metadata);
+    if (!plan) {
+      logger.info({ room: ctx.job.room?.name }, "nothing to translate in this call");
+      return;
+    }
+    const env = loadEnv();
+    await ctx.connect(undefined, AutoSubscribe.AUDIO_ONLY);
+    await interpretRoom(ctx.room, plan, {
+      translate: createClaudeTranslator(new Anthropic({ apiKey: env.ANTHROPIC_API_KEY })),
+      speak: createElevenLabsSpeech({ apiKey: env.ELEVENLABS_API_KEY }),
+      listen: (language, onSentence) =>
+        createLiveListener({
+          apiKey: env.ELEVENLABS_API_KEY,
+          language,
+          onSentence,
+          onError: (err) => {
+            logger.warn({ error: err.message, language }, "live listening error");
+          },
+          open: (url, headers) => new WebSocket(url, { headers }),
+        }),
+      log: logger,
+    });
+  },
+});
+
+cli.runApp(new ServerOptions({ agent: fileURLToPath(import.meta.url), agentName: AGENT_NAME }));

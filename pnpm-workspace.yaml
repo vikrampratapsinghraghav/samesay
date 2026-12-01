@@ -1,7 +1,10 @@
 packages:
   - backend
+  - translator
 minimumReleaseAgeExclude:
   - hono@4.13.22
 allowBuilds:
+  # Local model downloads for LiveKit turn detection; the translator doesn't use it.
+  "@livekit/local-inference": false
   lefthook: true
   esbuild: true

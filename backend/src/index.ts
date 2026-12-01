@@ -7,6 +7,7 @@ import { createSupabaseProfileStore } from "./data/profile-store.js";
 import { createSupabaseAdmin, type SupabaseAdmin } from "./data/supabase-client.js";
 import { createSupabaseDatabaseHealth } from "./data/supabase-database-health.js";
 import { createCalls } from "./features/calls/create-calls.js";
+import { createStartTranslator } from "./features/calls/start-translator.js";
 import { createDevices } from "./features/devices/devices.js";
 import { databaseProbe } from "./features/readiness/database-probe.js";
 import { createPushRinger } from "./features/ringing/push-ringer.js";
@@ -17,6 +18,7 @@ import { createApnsSender } from "./services/apns.js";
 import { createFcmSender } from "./services/fcm.js";
 import { createLiveKitTokens } from "./services/livekit-token.js";
 import { createSupabaseTokenVerifier, supabaseSigningKeys } from "./services/supabase-token.js";
+import { createTranslatorDispatch } from "./services/translator-dispatch.js";
 
 /** How long a sign-in check may take before the request is answered 503. */
 const AUTH_TIMEOUT_MS = 3000;
@@ -37,6 +39,16 @@ const logger = createLogger({ level: env.LOG_LEVEL });
 const tokens =
   env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
     ? createLiveKitTokens({
+        url: env.LIVEKIT_URL,
+        apiKey: env.LIVEKIT_API_KEY,
+        apiSecret: env.LIVEKIT_API_SECRET,
+      })
+    : undefined;
+
+// The translator runs on LiveKit too, so it's available whenever LiveKit is set up.
+const translator =
+  env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
+    ? createTranslatorDispatch({
         url: env.LIVEKIT_URL,
         apiKey: env.LIVEKIT_API_KEY,
         apiSecret: env.LIVEKIT_API_SECRET,
@@ -78,16 +90,24 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
     { timeoutMs: AUTH_TIMEOUT_MS },
   );
   const devices = createSupabaseDeviceStore(db);
+  const profiles = createSupabaseProfileStore(db);
   const ringer = createPushRinger({
     devices,
-    names: createSupabaseProfileStore(db),
+    names: profiles,
     logger: log,
     ...(apns ? { apns } : {}),
     ...(fcm ? { fcm } : {}),
   });
   return {
     calls: {
-      ...createCalls({ store: createSupabaseCallStore(db), ringer, tokens }),
+      ...createCalls({
+        store: createSupabaseCallStore(db),
+        ringer,
+        tokens,
+        ...(translator
+          ? { onAccepted: createStartTranslator({ profiles, dispatch: translator, logger: log }) }
+          : {}),
+      }),
       auth,
       sweepSecret: env.SWEEP_SECRET,
     },

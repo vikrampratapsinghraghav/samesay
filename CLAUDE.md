@@ -3,7 +3,7 @@
 English ⇄ Uzbek chat and calls, each person heard in their own language and voice. This repo is a clean rebuild; `voice-bridge/` is the old app, kept read-only as a reference (git-ignored, own repo).
 
 ## Layout
-- pnpm workspace. `backend/`: Hono + TypeScript API on Node 24.
+- pnpm workspace. `backend/`: Hono + TypeScript API on Node 24. `translator/`: LiveKit agent that interprets each call (speech to text → Claude → voice), dispatched by the backend when a call is answered.
 - Read `backend/ARCHITECTURE.md` before any backend change: layers, features, shared code, naming, enforcement, pipeline, error contract, fail-closed rules.
 - Structure rules live in `backend/architecture.js` (single source of truth); ESLint and `check:architecture` read it.
 - `src/app.ts` builds the app (`createApp(deps)`) with no side effects; `src/index.ts` is the only boot/env/wiring place.
@@ -11,6 +11,7 @@ English ⇄ Uzbek chat and calls, each person heard in their own language and vo
 
 ## Commands
 - `pnpm --filter @samesay/backend dev`: run locally
+- `pnpm --filter @samesay/translator dev`: run the translator against LiveKit Cloud (needs `translator/.env`)
 - `pnpm --filter @samesay/backend new:feature <kebab-name>`: scaffold a feature (always use it; never hand-make feature folders)
 - `pnpm verify`: architecture check + lint (0 warnings) + format + typecheck + tests + knip. Pre-commit, pre-push and CI run it.
 
