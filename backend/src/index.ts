@@ -1,6 +1,8 @@
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 import { loadEnv, type Env } from "./config/env.js";
+import { createSupabaseAdmin } from "./data/supabase-client.js";
+import { createSupabaseDatabaseHealth } from "./data/supabase-database-health.js";
 import { databaseProbe } from "./features/readiness/database-probe.js";
 import { createLogger } from "./lib/logger.js";
 
@@ -15,11 +17,15 @@ function loadEnvOrExit(): Env {
 
 const env = loadEnvOrExit();
 const logger = createLogger({ level: env.LOG_LEVEL });
-// Phase 2 passes the Supabase health client here; until then /api/ready reports "not configured".
+// Without Supabase settings (local dev before .env is filled in) /api/ready reports "not configured".
+const db =
+  env.SUPABASE_URL && env.SUPABASE_SECRET_KEY
+    ? createSupabaseAdmin({ url: env.SUPABASE_URL, secretKey: env.SUPABASE_SECRET_KEY })
+    : undefined;
 const app = createApp({
   logger,
   bodyLimitBytes: env.BODY_LIMIT_BYTES,
-  readinessProbes: [databaseProbe(undefined)],
+  readinessProbes: [databaseProbe(db && createSupabaseDatabaseHealth(db))],
   readinessTimeoutMs: env.READINESS_TIMEOUT_MS,
 });
 

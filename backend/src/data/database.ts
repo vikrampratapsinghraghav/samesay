@@ -1,6 +1,6 @@
 /**
- * What the data layer must offer for health checks. The Supabase implementation arrives in
- * Phase 2; until then no database is configured and readiness stays "not_ready".
+ * What the data layer must offer for health checks. Implemented by `supabase-database-health.ts`;
+ * without Supabase settings no database is configured and readiness stays "not_ready".
  */
 export interface DatabaseHealth {
   /** Resolves when the database answers a trivial query; rejects otherwise. */
