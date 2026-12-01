@@ -16,7 +16,7 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 - [x] **Timeouts everywhere.** Database 5 s, LiveKit 5 s, ringing capped at 4 s, Claude 8 s with one retry; the answer stops ringing before starting the translator
 - [x] **Real SQL tests.** 16 pgTAP tests (`supabase/tests/calls_test.sql`): start_call (ring, merge, busy, stranger, stale ring, limit), profiles, budget, rate limit, RLS and grants. Passed on samesay-dev (rolled back); CI runs them on a fresh database
 - [x] **Conversations API.** Start a chat, find someone by username, list chats and calls, send translated messages, ticks.
-- [ ] **Message push notifications.** A new message for an offline phone needs a regular alert push (APNs alert topic, FCM notification), not the VoIP ringing push; needs device kinds in `devices`.
+- [x] **Message push notifications.** iPhones register a second, notification token (`purpose: "messages"`); a new message notifies the reader in their language (APNs alert, FCM notification). 21 pgTAP tests pass on samesay-dev
 
 ## Medium
 

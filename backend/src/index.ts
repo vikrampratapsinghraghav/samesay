@@ -14,6 +14,7 @@ import { createLiveKitEvents } from "./features/calls/livekit-events.js";
 import { createStartTranslator } from "./features/calls/start-translator.js";
 import { createChats } from "./features/conversations/create-chats.js";
 import { createDevices } from "./features/devices/devices.js";
+import { createMessagePush } from "./features/message-push/message-push.js";
 import { databaseProbe } from "./features/readiness/database-probe.js";
 import { createRateLimit } from "./features/rate-limit/rate-limit.js";
 import { createPushRinger } from "./features/ringing/push-ringer.js";
@@ -144,6 +145,13 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
     calls: callStore,
     budget: rateLimits,
     translator: chatTranslator,
+    onSent: createMessagePush({
+      devices,
+      names: profiles,
+      logger: log,
+      ...(apns ? { apns } : {}),
+      ...(fcm ? { fcm } : {}),
+    }),
     logger: log,
   });
   return {

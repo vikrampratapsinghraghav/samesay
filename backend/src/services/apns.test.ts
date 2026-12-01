@@ -49,6 +49,17 @@ describe("Apple VoIP push", () => {
     expect(JSON.parse(req?.body ?? "")).toEqual({ event: "ring", callId: "c1" });
   });
 
+  it("a notification goes to the app's own topic as an alert push", async () => {
+    const { apns, sent } = sender({ status: 200 });
+    const payload = { aps: { alert: { title: "Vikram", body: "Hi" } } };
+    await expect(apns.send({ ...PUSH, kind: "alert", payload })).resolves.toBe("sent");
+    expect(sent[0]?.headers).toMatchObject({
+      "apns-topic": "com.samesay.app",
+      "apns-push-type": "alert",
+    });
+    expect(JSON.parse(sent[0]?.body ?? "")).toEqual(payload);
+  });
+
   it("signs with the team's key (ES256, key id, team as issuer)", async () => {
     const { apns, sent } = sender({ status: 200 });
     await apns.send(PUSH);

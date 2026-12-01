@@ -39,7 +39,7 @@ Someone who isn't in the chat gets 404 everywhere, the same as for calls.
 | WhatsApp-style | Samesay |
 |---|---|
 | One socket stays open between app and server | Supabase Realtime (a WebSocket per app): new rows in `messages` and changes to read state reach the other phone instantly, filtered by RLS |
-| Offline phone gets a push notification | The same push service as calls (APNs, FCM): "Vikram: See you at 7" in the reader's language |
+| Offline phone gets a push notification | The same push services as calls (APNs, FCM): "Vikram: See you at 7" in the reader's language. iPhones register a second token for this (`purpose: "messages"`), because the VoIP token may only ring calls. The app hides it while that chat is open |
 | On reconnect the app catches up | `GET /messages?after=<last id>` fills the gap; the socket then takes over again |
 | Ticks: sent ✓, delivered ✓✓, read (blue) | `sent` = saved; `delivered_at` when the other phone receives it (socket or catch-up); `read_at` from `/read` |
 | "Typing…" isn't stored | Realtime broadcast on the chat's channel, never saved |

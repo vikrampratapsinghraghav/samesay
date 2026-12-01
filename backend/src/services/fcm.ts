@@ -10,11 +10,15 @@ export interface FcmConfig {
 }
 
 export interface FcmSender {
-  /** A high-priority data message; Android drops it after `ttlSeconds`. Data values are strings. */
+  /**
+   * A high-priority data message; Android drops it after `ttlSeconds`. Data values are strings.
+   * With `notification`, Android also shows it, replacing an earlier one with the same tag.
+   */
   send(push: {
     token: string;
     data: Record<string, string>;
     ttlSeconds: number;
+    notification?: { title: string; body: string; tag: string };
   }): Promise<PushResult>;
 }
 
@@ -70,7 +74,8 @@ export function createFcmSender({
   }
 
   return {
-    async send({ token, data, ttlSeconds }) {
+    async send({ token, data, ttlSeconds, notification }) {
+      const android = { priority: "HIGH", ttl: `${String(ttlSeconds)}s` };
       const res = await fetch(
         `https://fcm.googleapis.com/v1/projects/${config.projectId}/messages:send`,
         {
@@ -80,7 +85,14 @@ export function createFcmSender({
             "content-type": "application/json",
           },
           body: JSON.stringify({
-            message: { token, data, android: { priority: "HIGH", ttl: `${String(ttlSeconds)}s` } },
+            message: notification
+              ? {
+                  token,
+                  data,
+                  notification: { title: notification.title, body: notification.body },
+                  android: { ...android, notification: { tag: notification.tag } },
+                }
+              : { token, data, android },
           }),
           signal: AbortSignal.timeout(8000),
         },

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMemoryChatStores } from "../../data/memory-chat-stores.js";
+import type { StoredMessage } from "../../data/message-store.js";
 import type { RateLimitStore } from "../../data/rate-limit-store.js";
 import type { ChatTranslator } from "../../services/chat-translate.js";
 import { createSendMessage } from "./send-message.js";
@@ -35,6 +36,7 @@ function setup({
   configured = true,
   left = 100,
 }: { translator?: ChatTranslator; configured?: boolean; left?: number } = {}) {
+  const notified: { recipientId: string; message: StoredMessage }[] = [];
   let t = Date.parse("2026-12-01T12:00:00Z");
   const stores = createMemoryChatStores({
     people: [VIKRAM, ANNA, SAM, EVE],
@@ -58,8 +60,12 @@ function setup({
     ...stores,
     budget,
     translator: configured ? (translator ?? fake) : undefined,
+    onSent: (sent) => {
+      notified.push(sent);
+      return Promise.resolve();
+    },
   });
-  return { send, stores, asked, takes };
+  return { send, stores, asked, takes, notified };
 }
 
 describe("send a message", () => {
@@ -127,6 +133,16 @@ describe("send a message", () => {
     });
     expect(again).toEqual({ message: first.message, created: false });
     expect(asked).toHaveLength(1);
+  });
+
+  it("the reader is notified once, with the translated message", async () => {
+    const { send, stores, notified } = setup();
+    const chat = await stores.conversations.open(VIKRAM.id, ANNA.id);
+    const input = { senderId: VIKRAM.id, conversationId: chat, text: "Hi", clientId: id(1) };
+    await send(input);
+    await send(input);
+    expect(notified).toHaveLength(1);
+    expect(notified[0]).toMatchObject({ recipientId: ANNA.id, message: { translation: "uz:Hi" } });
   });
 
   it("two people who speak the same language skip translation", async () => {

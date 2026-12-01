@@ -77,6 +77,20 @@ describe("Google push (FCM)", () => {
     });
   });
 
+  it("a notification shows a title and text, grouped by its tag", async () => {
+    const { fcm, seen } = sender({ status: 200, json: { name: "projects/x/messages/2" } });
+    const notification = { title: "Vikram", body: "Hi", tag: "chat-1" };
+    await expect(fcm.send({ ...PUSH, notification })).resolves.toBe("sent");
+    expect(JSON.parse(seen[1]?.body ?? "")).toEqual({
+      message: {
+        token: "fcm-token",
+        data: { event: "ring", callId: "c1" },
+        notification: { title: "Vikram", body: "Hi" },
+        android: { priority: "HIGH", ttl: "45s", notification: { tag: "chat-1" } },
+      },
+    });
+  });
+
   it("reuses the access token until it's nearly expired", async () => {
     const { fcm, seen } = sender({ status: 200, json: {} });
     await fcm.send(PUSH);

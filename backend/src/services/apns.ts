@@ -8,7 +8,7 @@ export interface ApnsConfig {
   keyPem: string;
   keyId: string;
   teamId: string;
-  /** App bundle id + ".voip". */
+  /** App bundle id + ".voip". Notifications go to the bundle id itself. */
   topic: string;
 }
 
@@ -29,6 +29,8 @@ export interface ApnsSender {
     payload: Record<string, unknown>;
     /** Apple drops the push if it can't be delivered by then. */
     expiresAt: Date;
+    /** "voip" (default) rings a call through PushKit; "alert" shows a notification. */
+    kind?: "voip" | "alert";
   }): Promise<PushResult>;
 }
 
@@ -65,14 +67,14 @@ export function createApnsSender({
   }
 
   return {
-    async send({ token, environment, payload, expiresAt }) {
+    async send({ token, environment, payload, expiresAt, kind = "voip" }) {
       const { status, reason } = await transport({
         host: HOSTS[environment],
         path: `/3/device/${token}`,
         headers: {
           authorization: `bearer ${await authToken()}`,
-          "apns-topic": config.topic,
-          "apns-push-type": "voip",
+          "apns-topic": kind === "voip" ? config.topic : config.topic.replace(/\.voip$/, ""),
+          "apns-push-type": kind,
           "apns-priority": "10",
           "apns-expiration": String(Math.floor(expiresAt.getTime() / 1000)),
         },

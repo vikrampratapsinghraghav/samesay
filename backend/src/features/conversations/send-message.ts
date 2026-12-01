@@ -46,6 +46,7 @@ export function createSendMessage({
   profiles,
   budget,
   translator,
+  onSent = () => Promise.resolve(),
   logger,
 }: {
   conversations: ConversationStore;
@@ -55,6 +56,8 @@ export function createSendMessage({
   budget: RateLimitStore;
   /** Left out when Claude isn't configured: messages between languages arrive untranslated. */
   translator: ChatTranslator | undefined;
+  /** Runs once for each new message, after translation (notifies the reader); must never reject. */
+  onSent?: (sent: { recipientId: string; message: StoredMessage }) => Promise<void>;
   logger?: Logger;
 }) {
   async function translate(message: StoredMessage, to: string, isGuest: boolean) {
@@ -108,10 +111,13 @@ export function createSendMessage({
       lang: sender.lang,
       translationStatus: sender.lang === reader.lang ? "none" : "pending",
     });
+    let message = saved.message;
     // Also picks up a resend whose first try stopped before translating.
-    if (saved.message.translationStatus !== "pending") return saved;
-    const outcome = await translate(saved.message, reader.lang, sender.isGuest);
-    const message = (await messages.setTranslation(saved.message.id, outcome)) ?? saved.message;
+    if (message.translationStatus === "pending") {
+      const outcome = await translate(message, reader.lang, sender.isGuest);
+      message = (await messages.setTranslation(message.id, outcome)) ?? message;
+    }
+    if (saved.created) await onSent({ recipientId: otherId, message });
     return { message, created: saved.created };
   };
 }

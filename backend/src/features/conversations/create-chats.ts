@@ -2,7 +2,7 @@ import type { CallStore } from "../../data/call-store.js";
 import type { ConversationStore, ConversationSummary } from "../../data/conversation-store.js";
 import { createMemoryCallStore } from "../../data/memory-call-store.js";
 import { createMemoryChatStores, type MemoryPerson } from "../../data/memory-chat-stores.js";
-import type { MessageStore } from "../../data/message-store.js";
+import type { MessageStore, StoredMessage } from "../../data/message-store.js";
 import type { ProfileStore } from "../../data/profile-store.js";
 import type { RateLimitStore } from "../../data/rate-limit-store.js";
 import type { Logger } from "../../lib/logger.js";
@@ -20,6 +20,7 @@ export function createChats({
   calls,
   budget,
   translator,
+  onSent,
   logger,
   now = () => new Date(),
 }: {
@@ -29,6 +30,8 @@ export function createChats({
   calls: Pick<CallStore, "listByConversation">;
   budget: RateLimitStore;
   translator: ChatTranslator | undefined;
+  /** Notifies the reader of a new message; must never reject. */
+  onSent?: (sent: { recipientId: string; message: StoredMessage }) => Promise<void>;
   logger?: Logger;
   now?: () => Date;
 }) {
@@ -43,6 +46,7 @@ export function createChats({
       profiles,
       budget,
       translator,
+      ...(onSent ? { onSent } : {}),
       ...(logger ? { logger } : {}),
     }),
     markSeen: createMarkSeen({ conversations, now }),
