@@ -9,3 +9,7 @@ allowBuilds:
   "@livekit/local-inference": false
   lefthook: true
   esbuild: true
+overrides:
+  # GHSA-qxr8-q827-836c (and minimatch under it). Only the transformer's CLI uses glob, which
+  # the translator never runs; pinned past the fix until @livekit/agents updates it.
+  "@livekit/throws-transformer>glob": "14.0.6"

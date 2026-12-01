@@ -39,4 +39,4 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 - [x] Remove the unused `SESSION_SECRET` (sign-in uses Supabase tokens)
 - [x] In-memory calls and chats helpers moved out of feature code into the tests that use them
 - [x] Tests for untested branches: join retry, get race and outage, sweep skips settled calls, FCM sign-in failure, missing profile, 200 on merge
-- [ ] `glob` moderate advisory via `@livekit/agents` (watch for an update)
+- [x] `glob` advisory via `@livekit/agents`: pinned to 14.0.6 for the transformer (only its unused CLI loads glob); `pnpm audit` is clean. Drop the override when `@livekit/agents` updates
