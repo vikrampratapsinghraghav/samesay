@@ -9,6 +9,8 @@ import { body, me } from "./request.js";
 
 export interface CallsRouteDeps extends Calls {
   auth: MiddlewareHandler<AppEnv>;
+  /** Per-person request limit; runs after `auth`. */
+  limit: MiddlewareHandler<AppEnv>;
   /** Shared with the scheduler; without it the sweep endpoint refuses (503). */
   sweepSecret: string | undefined;
 }
@@ -34,6 +36,7 @@ function sameSecret(given: string, expected: string): boolean {
 export function callsRoute(deps: CallsRouteDeps) {
   const people = new Hono<AppEnv>()
     .use(deps.auth)
+    .use(deps.limit)
     .post("/", async (c) => {
       const input = await body(c, startSchema);
       const { call, created } = await deps.start({ callerId: me(c), ...input });

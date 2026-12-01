@@ -19,6 +19,7 @@ function setup() {
       type: "audio",
       code: "c-aaaaaaaaaaaa",
       ringSeconds: 45,
+      ringLimit: 5,
     });
   return { get, ring, at: (s: number) => (clock = new Date(T0.getTime() + s * 1000)) };
 }

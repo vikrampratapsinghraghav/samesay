@@ -6,6 +6,8 @@ import { body, me } from "./request.js";
 
 export interface DevicesRouteDeps extends Devices {
   auth: MiddlewareHandler<AppEnv>;
+  /** Per-person request limit; runs after `auth`. */
+  limit: MiddlewareHandler<AppEnv>;
 }
 
 // APNs tokens are hex; FCM tokens use letters, digits and - _ :
@@ -21,6 +23,7 @@ const registerSchema = z.strictObject({
 export function devicesRoute(deps: DevicesRouteDeps) {
   return new Hono<AppEnv>()
     .use(deps.auth)
+    .use(deps.limit)
     .post("/", async (c) => {
       await deps.register({ userId: me(c), ...(await body(c, registerSchema)) });
       return c.body(null, 204);

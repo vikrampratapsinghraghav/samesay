@@ -21,7 +21,6 @@ const callRowSchema = z
     created_at: date,
     ring_expires_at: date,
     answered_at: nullableDate,
-    answered_device: z.string().nullable(),
     caller_joined_at: nullableDate,
     callee_joined_at: nullableDate,
     ended_at: nullableDate,
@@ -38,7 +37,6 @@ const callRowSchema = z
     createdAt: r.created_at,
     ringExpiresAt: r.ring_expires_at,
     answeredAt: r.answered_at,
-    answeredDevice: r.answered_device,
     callerJoinedAt: r.caller_joined_at,
     calleeJoinedAt: r.callee_joined_at,
     endedAt: r.ended_at,
@@ -52,7 +50,6 @@ export type StoredCall = z.output<typeof callRowSchema>;
 export interface CallChanges {
   state?: StoredState;
   answeredAt?: Date;
-  answeredDevice?: string;
   callerJoinedAt?: Date;
   calleeJoinedAt?: Date;
   endedAt?: Date;
@@ -69,6 +66,7 @@ export interface CallStore {
     type: "audio" | "video";
     code: string;
     ringSeconds: number;
+    ringLimit: number;
   }): Promise<StoredCall>;
   find(id: string): Promise<StoredCall | null>;
   /** Applies `changes` only if the call is still `from`; null when another writer got there first. */
@@ -92,7 +90,6 @@ function toColumns(c: CallChanges): CallUpdate {
   const row: CallUpdate = {};
   if (c.state) row.state = c.state;
   if (c.answeredAt) row.answered_at = c.answeredAt.toISOString();
-  if (c.answeredDevice) row.answered_device = c.answeredDevice;
   if (c.callerJoinedAt) row.caller_joined_at = c.callerJoinedAt.toISOString();
   if (c.calleeJoinedAt) row.callee_joined_at = c.calleeJoinedAt.toISOString();
   if (c.endedAt) row.ended_at = c.endedAt.toISOString();
@@ -117,13 +114,14 @@ const first = (result: PostgrestResult): StoredCall | null => rows(result)[0] ??
 
 export function createSupabaseCallStore(db: SupabaseAdmin): CallStore {
   return {
-    async start({ callerId, conversationId, type, code, ringSeconds }) {
+    async start({ callerId, conversationId, type, code, ringSeconds, ringLimit }) {
       const result = await db.rpc("start_call", {
         p_caller: callerId,
         p_conversation: conversationId,
         p_type: type,
         p_code: code,
         p_ring_seconds: ringSeconds,
+        p_ring_limit: ringLimit,
       });
       if (result.error?.message === "NOT_A_MEMBER") {
         throw new ForbiddenError("You can only call people you chat with");

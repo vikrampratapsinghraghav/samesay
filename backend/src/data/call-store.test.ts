@@ -48,7 +48,6 @@ const ROW = {
   created_at: "2026-12-01T12:00:00+00:00",
   ring_expires_at: "2026-12-01T12:00:45+00:00",
   answered_at: null,
-  answered_device: null,
   caller_joined_at: null,
   callee_joined_at: null,
   ended_at: null,
@@ -61,6 +60,7 @@ const START = {
   type: "audio" as const,
   code: ROW.code,
   ringSeconds: 45,
+  ringLimit: 5,
 };
 
 describe("Supabase call store", () => {
@@ -74,6 +74,7 @@ describe("Supabase call store", () => {
       p_type: "audio",
       p_code: ROW.code,
       p_ring_seconds: 45,
+      p_ring_limit: 5,
     });
     expect(call).toMatchObject({ id: ROW.id, state: "ringing", calleeId: ROW.callee_id });
     expect(call.ringExpiresAt).toEqual(new Date("2026-12-01T12:00:45Z"));
@@ -111,7 +112,6 @@ describe("Supabase call store", () => {
     const call = await store.updateIfState(ROW.id, "ringing", {
       state: "accepted",
       answeredAt: new Date("2026-12-01T12:00:06Z"),
-      answeredDevice: "iPhone",
     });
     expect(seen[0]).toMatchObject({ method: "PATCH", path: "/rest/v1/calls" });
     expect(seen[0]?.search.get("id")).toBe(`eq.${ROW.id}`);
@@ -119,7 +119,6 @@ describe("Supabase call store", () => {
     expect(seen[0]?.body).toEqual({
       state: "accepted",
       answered_at: "2026-12-01T12:00:06.000Z",
-      answered_device: "iPhone",
     });
     expect(call?.state).toBe("accepted");
   });

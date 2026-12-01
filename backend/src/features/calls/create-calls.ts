@@ -45,7 +45,7 @@ export function createCalls({
     act,
     join: createJoinCall({ store, tokens, now, ...log }),
     get: createGetCall({ store, act, now }),
-    sweep: createSweepCalls({ store, act, now }),
+    sweep: createSweepCalls({ store, act, now, ...log }),
     roomEnded: createRoomEnded({ store, act }),
   };
 }

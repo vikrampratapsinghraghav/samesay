@@ -29,6 +29,7 @@ function setup() {
       type: "audio",
       code: "c-aaaaaaaaaaaa",
       ringSeconds: 45,
+      ringLimit: 5,
     });
   const at = (seconds: number) => {
     clock = new Date(T0.getTime() + seconds * 1000);
@@ -47,7 +48,7 @@ describe("act on a call", () => {
       action: "answer",
       device: "iphone",
     });
-    expect(answered).toMatchObject({ state: "accepted", answeredDevice: "iphone" });
+    expect(answered).toMatchObject({ state: "accepted" });
     expect(answered.answeredAt).toEqual(new Date("2026-12-01T12:00:05Z"));
     expect(stops).toHaveLength(1);
     expect(stops[0]?.call.callId).toBe(call.id);
@@ -73,6 +74,7 @@ describe("act on a call", () => {
       type: "audio",
       code: "c-aaaaaaaaaaaa",
       ringSeconds: 45,
+      ringLimit: 5,
     });
     clock = new Date(T0.getTime() + 5000);
     await act({ actorId: "b", callId: call.id, action: "answer", device: "iphone" });
@@ -99,6 +101,7 @@ describe("act on a call", () => {
       type: "audio",
       code: "c-aaaaaaaaaaaa",
       ringSeconds: 45,
+      ringLimit: 5,
     });
     await act({ actorId: "b", callId: call.id, action: "answer", device: "iphone" });
     clock = new Date(T0.getTime() + 61_000);
@@ -136,11 +139,44 @@ describe("act on a call", () => {
       type: "audio",
       code: "c-aaaaaaaaaaaa",
       ringSeconds: 45,
+      ringLimit: 5,
     });
     await act({ actorId: "b", callId: call.id, action: "answer", device: "iphone" });
     expect(closed).toEqual([]);
     await act({ actorId: "a", callId: call.id, action: "end" });
     expect(closed).toEqual(["c-aaaaaaaaaaaa"]);
+  });
+
+  it("an answer that loses to the caller's cancel is told the call ended (410), not 'answered elsewhere'", async () => {
+    const real = createMemoryCallStore({ members: { ab: ["a", "b"] }, now: () => T0 });
+    const call = await real.start({
+      callerId: "a",
+      conversationId: "ab",
+      type: "audio",
+      code: "c-aaaaaaaaaaaa",
+      ringSeconds: 45,
+      ringLimit: 5,
+    });
+    // The caller cancels between the answer reading the call and saving it.
+    const racing = {
+      ...real,
+      updateIfState: async (...args: Parameters<typeof real.updateIfState>) => {
+        await real.updateIfState(call.id, "ringing", {
+          state: "cancelled",
+          endedAt: T0,
+          seconds: 0,
+        });
+        return real.updateIfState(...args);
+      },
+    };
+    const act = createActOnCall({
+      store: racing,
+      ringer: { ring: () => Promise.resolve(), stop: () => Promise.resolve() },
+      now: () => T0,
+    });
+    await expect(
+      act({ actorId: "b", callId: call.id, action: "answer", device: "iphone" }),
+    ).rejects.toBeInstanceOf(GoneError);
   });
 
   it("a second device answering gets 409 and the first answer stands", async () => {
@@ -150,7 +186,7 @@ describe("act on a call", () => {
     await expect(
       act({ actorId: "b", callId: call.id, action: "answer", device: "ipad" }),
     ).rejects.toBeInstanceOf(ConflictError);
-    expect((await store.find(call.id))?.answeredDevice).toBe("iphone");
+    expect((await store.find(call.id))?.state).toBe("accepted");
   });
 
   it("two devices answering at the same instant: exactly one wins", async () => {

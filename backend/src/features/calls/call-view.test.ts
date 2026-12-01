@@ -21,7 +21,6 @@ const CALL: StoredCall = {
   createdAt: T,
   ringExpiresAt: new Date("2026-12-01T12:00:45Z"),
   answeredAt: T,
-  answeredDevice: "iphone",
   callerJoinedAt: null,
   calleeJoinedAt: null,
   endedAt: null,
@@ -41,7 +40,7 @@ describe("call view", () => {
     });
   });
 
-  it("shows apps dates as ISO strings and never the answering device", () => {
+  it("shows apps dates as ISO strings", () => {
     const view = toPublicCall(CALL);
     expect(view).toMatchObject({
       id: "id1",
@@ -51,7 +50,6 @@ describe("call view", () => {
       answeredAt: "2026-12-01T12:00:00.000Z",
       endedAt: null,
     });
-    expect(view).not.toHaveProperty("answeredDevice");
   });
 
   it("knows who is in the call", () => {

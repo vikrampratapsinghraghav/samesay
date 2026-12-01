@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import type { CallStore, StoredCall } from "../../data/call-store.js";
-import { RING_MS } from "../../domain/call-state.js";
+import { RING_LIMIT_PER_HOUR, RING_MS } from "../../domain/call-state.js";
 import type { Logger } from "../../lib/logger.js";
 import type { Ringer } from "../../services/ringer.js";
 import { ringTarget } from "./call-view.js";
@@ -34,7 +34,12 @@ export function createStartCall({
     type: "audio" | "video";
   }): Promise<{ call: StoredCall; created: boolean }> => {
     const code = newCode();
-    const call = await store.start({ ...input, code, ringSeconds: RING_MS / 1000 });
+    const call = await store.start({
+      ...input,
+      code,
+      ringSeconds: RING_MS / 1000,
+      ringLimit: RING_LIMIT_PER_HOUR,
+    });
     const created = call.code === code;
     logger?.info(created ? "call started" : "call merged", {
       callId: call.id,

@@ -22,6 +22,7 @@ function setup() {
       type: "audio",
       code: "c-aaaaaaaaaaaa",
       ringSeconds: 45,
+      ringLimit: 5,
     });
   return {
     store,

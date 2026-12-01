@@ -15,7 +15,7 @@ describe("calls wired together", () => {
       url: "wss://lk",
     });
     expect((await calls.act({ actorId: "a", callId: call.id, action: "end" })).state).toBe("ended");
-    expect(await calls.sweep()).toEqual({ expired: 0 });
+    expect(await calls.sweep()).toEqual({ expired: 0, failed: 0 });
   });
 
   it("without LiveKit tokens, joining is refused (503)", async () => {

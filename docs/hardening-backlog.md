@@ -19,14 +19,14 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 
 ## Medium
 
-- [ ] Rate limit per person on `/api/calls` and `/api/devices`, tighter for guests
-- [ ] Busy calls count toward the ring limit; `start_call` ignores rang-out rows the sweep hasn't reached yet
-- [ ] Only "already changed" and "ended" errors are swallowed; outages are logged and the sweep keeps going
-- [ ] A losing answer gets the true reason (cancelled or ended), not always "answered elsewhere"
+- [x] Rate limit per person on `/api/calls` and `/api/devices`: 120 a minute, 30 for guests, counted in the database
+- [x] Busy calls count toward the ring limit (now passed in from the server); `start_call` ignores rang-out rows the sweep hasn't reached yet
+- [x] Only "already changed" and "ended" errors are swallowed; outages are logged and the sweep keeps going
+- [x] A losing answer gets the true reason (cancelled or ended), not always "answered elsewhere"
 - [ ] Logs carry the request id; push failures log the call id and Apple's or Google's reason
 - [ ] Phone registration as one atomic database function
 - [ ] Shared contract package: agent name, translator metadata, LiveKit identity
-- [ ] One `publicCall` schema for the API and Realtime; apps can't read `answered_device`
+- [ ] One `publicCall` schema for the API and Realtime (`answered_device` removed from the table: nothing needed it)
 - [ ] Translator robustness: bad socket messages can't crash it; backoff and a capped buffer on reconnect; Claude timeout; settings checked at startup; tests for the room wiring
 - [x] LiveKit tokens: apps can publish only microphone and camera, no data. Still to do in the app: accept translations and captions only from the translator
 

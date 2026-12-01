@@ -4,6 +4,7 @@ import { loadEnv, type Env } from "./config/env.js";
 import { createSupabaseCallStore } from "./data/call-store.js";
 import { createSupabaseDeviceStore } from "./data/device-store.js";
 import { createSupabaseProfileStore } from "./data/profile-store.js";
+import { createSupabaseRateLimitStore } from "./data/rate-limit-store.js";
 import { createSupabaseAdmin, type SupabaseAdmin } from "./data/supabase-client.js";
 import { createSupabaseDatabaseHealth } from "./data/supabase-database-health.js";
 import { createCalls } from "./features/calls/create-calls.js";
@@ -11,10 +12,12 @@ import { createLiveKitEvents } from "./features/calls/livekit-events.js";
 import { createStartTranslator } from "./features/calls/start-translator.js";
 import { createDevices } from "./features/devices/devices.js";
 import { databaseProbe } from "./features/readiness/database-probe.js";
+import { createRateLimit } from "./features/rate-limit/rate-limit.js";
 import { createPushRinger } from "./features/ringing/push-ringer.js";
 import { createSignInCheck } from "./features/sign-in-check/sign-in-check.js";
 import { createLogger, type Logger } from "./lib/logger.js";
 import { requireAuth } from "./middleware/auth-guard.js";
+import { requireQuota } from "./middleware/quota-guard.js";
 import { createApnsSender } from "./services/apns.js";
 import { createFcmSender } from "./services/fcm.js";
 import { createCallRooms, createRoomWebhooks } from "./services/livekit-rooms.js";
@@ -84,6 +87,10 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
     ),
     { timeoutMs: AUTH_TIMEOUT_MS },
   );
+  const limit = requireQuota(createRateLimit({ store: createSupabaseRateLimitStore(db) }), {
+    cost: 1,
+    timeoutMs: AUTH_TIMEOUT_MS,
+  });
   const devices = createSupabaseDeviceStore(db);
   const profiles = createSupabaseProfileStore(db);
   const callStore = createSupabaseCallStore(db);
@@ -125,9 +132,10 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
     calls: {
       ...calls,
       auth,
+      limit,
       sweepSecret: env.SWEEP_SECRET,
     },
-    devices: { ...createDevices({ store: devices }), auth },
+    devices: { ...createDevices({ store: devices }), auth, limit },
     ...(livekit
       ? {
           livekitEvents: createLiveKitEvents({

@@ -28,6 +28,7 @@ function setup(withTokens = true) {
       type: "audio",
       code: "c-aaaaaaaaaaaa",
       ringSeconds: 45,
+      ringLimit: 5,
     });
   return { join, store, ring, issued };
 }

@@ -1,6 +1,6 @@
 import type { CallStore, StoredCall } from "../../data/call-store.js";
 import { isTerminal, transition } from "../../domain/call-state.js";
-import { AppError, ConflictError, NotFoundError } from "../../errors/app-error.js";
+import { ConflictError, GoneError, NotFoundError, type AppError } from "../../errors/app-error.js";
 import type { Logger } from "../../lib/logger.js";
 import type { Ringer } from "../../services/ringer.js";
 import { isParticipant, refusalError, ringTarget, toCallRecord } from "./call-view.js";
@@ -48,19 +48,11 @@ export function createActOnCall({
       if (result.reason === "RING_EXPIRED") await expireQuietly(callId);
       throw refusalError(result.reason);
     }
-    const answeredDevice = action === "answer" && device ? { answeredDevice: device } : {};
     const saved = await store.updateIfState(call.id, call.state, {
       state: result.state,
       ...result.patch,
-      ...answeredDevice,
     });
-    if (!saved) {
-      throw new ConflictError(
-        action === "answer"
-          ? "This call was answered on another device"
-          : "This call just changed. Check it again",
-      );
-    }
+    if (!saved) throw await whyItChanged(call.id, action);
     logger?.info("call state changed", {
       callId: saved.id,
       action,
@@ -80,12 +72,22 @@ export function createActOnCall({
     return saved;
   }
 
+  // Lost the race: say what actually happened (ended, or answered elsewhere), not a guess.
+  async function whyItChanged(callId: string, action: CallActionName): Promise<AppError> {
+    const latest = await store.find(callId);
+    if (!latest || isTerminal(latest.state)) return refusalError("CALL_ENDED");
+    if (action === "answer" && latest.state === "accepted") {
+      return new ConflictError("This call was answered on another device");
+    }
+    return new ConflictError("This call just changed. Check it again");
+  }
+
   // A late answer still records the missed call; if someone else already did, that's fine.
   async function expireQuietly(callId: string) {
     try {
       await act({ actorId: null, callId, action: "expire" });
     } catch (err) {
-      if (!(err instanceof AppError)) throw err;
+      if (!(err instanceof ConflictError) && !(err instanceof GoneError)) throw err;
     }
   }
 

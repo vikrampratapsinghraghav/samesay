@@ -9,6 +9,10 @@ import { createInMemoryCalls } from "./features/calls/create-calls.js";
 import { createDevices } from "./features/devices/devices.js";
 import { createLogger } from "./lib/logger.js";
 import { requireAuth } from "./middleware/auth-guard.js";
+import { requireQuota } from "./middleware/quota-guard.js";
+import type { QuotaStore } from "./domain/guards.js";
+
+const allowAll: QuotaStore = { consume: () => Promise.resolve({ allowed: true, remaining: 99 }) };
 
 function setup(overrides: Partial<AppDeps> = {}) {
   const logs: Record<string, unknown>[] = [];
@@ -159,7 +163,7 @@ describe("call API (/api/calls)", () => {
   const CONV = "cccccccc-0000-4000-8000-000000000003";
   const SWEEP = "sweep-secret-that-is-at-least-32-chars";
 
-  function callApi() {
+  function callApi(quota: QuotaStore = allowAll) {
     // For the test only: the bearer token is the user id.
     const verifier: AuthVerifier = {
       verify: (token) =>
@@ -170,7 +174,12 @@ describe("call API (/api/calls)", () => {
       tokens: { forCall: () => Promise.resolve({ token: "lk", url: "wss://lk" }) },
     });
     const { app } = setup({
-      calls: { ...calls, auth: requireAuth(verifier, { timeoutMs: 100 }), sweepSecret: SWEEP },
+      calls: {
+        ...calls,
+        auth: requireAuth(verifier, { timeoutMs: 100 }),
+        limit: requireQuota(quota, { cost: 1, timeoutMs: 100 }),
+        sweepSecret: SWEEP,
+      },
     });
     return (
       as: string | null,
@@ -256,6 +265,13 @@ describe("call API (/api/calls)", () => {
     expect((await api(B, "POST", `/${id}/answer`, { device: "<script>" })).status).toBe(400);
   });
 
+  it("over the per-person limit is 429 RATE_LIMITED", async () => {
+    const api = callApi({ consume: () => Promise.resolve({ allowed: false }) });
+    const res = await api(A, "POST", "", { conversationId: CONV, type: "audio" });
+    expect(res.status).toBe(429);
+    expect(await res.json()).toMatchObject({ error: { code: "RATE_LIMITED" } });
+  });
+
   it("the sweep needs its secret, not a sign-in", async () => {
     const api = callApi();
     expect((await api(null, "POST", "/sweep")).status).toBe(401);
@@ -263,7 +279,7 @@ describe("call API (/api/calls)", () => {
     expect(wrong.status).toBe(401);
     const ok = await api(null, "POST", "/sweep", undefined, { "x-sweep-secret": SWEEP });
     expect(ok.status).toBe(200);
-    expect(await ok.json()).toEqual({ expired: 0 });
+    expect(await ok.json()).toEqual({ expired: 0, failed: 0 });
   });
 });
 
@@ -290,7 +306,11 @@ describe("device registration (/api/devices)", () => {
       verify: (t) => Promise.resolve(t === U ? { userId: U, kind: "user" } : null),
     };
     const { app } = setup({
-      devices: { ...devices, auth: requireAuth(verifier, { timeoutMs: 100 }) },
+      devices: {
+        ...devices,
+        auth: requireAuth(verifier, { timeoutMs: 100 }),
+        limit: requireQuota(allowAll, { cost: 1, timeoutMs: 100 }),
+      },
     });
     const send = (as: string | null, method: string, json: unknown) =>
       app.request("/api/devices", {

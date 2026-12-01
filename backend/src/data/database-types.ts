@@ -106,11 +106,16 @@ export type Database = {
     Functions: {
       rls_on_all_tables: { Args: Record<PropertyKey, never>; Returns: boolean };
       translated_seconds_today: { Args: { p_user: string }; Returns: number };
+      take_rate_limit: {
+        Args: { p_key: string; p_max: number; p_window_seconds: number };
+        Returns: number;
+      };
       start_call: {
         Args: {
           p_caller: string;
           p_code: string;
           p_conversation: string;
+          p_ring_limit: number;
           p_ring_seconds: number;
           p_type: string;
         };
@@ -124,7 +129,6 @@ export type Database = {
 
 type CallRow = {
   answered_at: string | null;
-  answered_device: string | null;
   callee_id: string;
   callee_joined_at: string | null;
   caller_id: string;

@@ -2,6 +2,8 @@
 export const RING_MS = 45_000;
 /** How long an accepted call waits for both people to join before it counts as missed. */
 export const CONNECT_MS = 30_000;
+/** Calls one person may start to the same person per hour (busy ones included). */
+export const RING_LIMIT_PER_HOUR = 5;
 /** Longest a call may run; past it the sweep ends it (apps that died without hanging up). */
 export const MAX_CALL_MS = 4 * 60 * 60 * 1000;
 

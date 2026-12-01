@@ -33,7 +33,7 @@ export const ringTarget = (c: StoredCall): RingTarget => ({
 
 const iso = (d: Date | null): string | null => d?.toISOString() ?? null;
 
-/** What apps see of a call. Which device answered stays on the server. */
+/** What apps see of a call. */
 export function toPublicCall(c: StoredCall) {
   return {
     id: c.id,

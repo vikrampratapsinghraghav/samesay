@@ -1,6 +1,6 @@
 import type { CallStore, StoredCall } from "../../data/call-store.js";
 import { transition } from "../../domain/call-state.js";
-import { AppError, NotFoundError } from "../../errors/app-error.js";
+import { ConflictError, GoneError, NotFoundError } from "../../errors/app-error.js";
 import type { CallActionInput } from "./act-on-call.js";
 import { isParticipant, toCallRecord } from "./call-view.js";
 
@@ -22,7 +22,7 @@ export function createGetCall({
       return await act({ actorId: null, callId, action: "expire" });
     } catch (err) {
       // Someone else settled it first: show what's there now.
-      if (!(err instanceof AppError)) throw err;
+      if (!(err instanceof ConflictError) && !(err instanceof GoneError)) throw err;
       return (await store.find(callId)) ?? call;
     }
   };

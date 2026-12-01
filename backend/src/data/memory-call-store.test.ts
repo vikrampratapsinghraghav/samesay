@@ -13,7 +13,7 @@ const start = (
   callerId: string,
   conversationId: string,
   code: string,
-) => s.start({ callerId, conversationId, type: "audio", code, ringSeconds: 45 });
+) => s.start({ callerId, conversationId, type: "audio", code, ringSeconds: 45, ringLimit: 5 });
 
 describe("memory call store (same rules as the database)", () => {
   it("rings the other member for 45 seconds", async () => {
@@ -56,6 +56,26 @@ describe("memory call store (same rules as the database)", () => {
     const call = await start(s, "a", "ab", "c-aaaaaaaaaaaa");
     expect((await s.findByCode("c-aaaaaaaaaaaa"))?.id).toBe(call.id);
     expect(await s.findByCode("c-zzzzzzzzzzzz")).toBeNull();
+  });
+
+  it("a stale ring the sweep hasn't reached doesn't block a new call", async () => {
+    let clock = T0;
+    const s = createMemoryCallStore({ members: { ab: ["a", "b"] }, now: () => clock });
+    const first = await start(s, "a", "ab", "c-aaaaaaaaaaaa");
+    clock = new Date(T0.getTime() + 60_000);
+    const second = await start(s, "a", "ab", "c-bbbbbbbbbbbb");
+    expect(second.id).not.toBe(first.id);
+    expect(second.state).toBe("ringing");
+  });
+
+  it("busy calls count toward the hourly limit too", async () => {
+    const s = store();
+    await start(s, "a", "ab", "c-aaaaaaaaaaaa");
+    for (let i = 0; i < 5; i++) {
+      const busy = await start(s, "c", "cb", `c-${String(i).repeat(12)}`);
+      expect(busy.state).toBe("busy");
+    }
+    await expect(start(s, "c", "cb", "c-zzzzzzzzzzzz")).rejects.toBeInstanceOf(RateLimitedError);
   });
 
   it("first writer wins", async () => {

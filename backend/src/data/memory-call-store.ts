@@ -2,12 +2,10 @@ import { randomUUID } from "node:crypto";
 import { ForbiddenError, RateLimitedError } from "../errors/app-error.js";
 import type { CallChanges, CallStore, StoredCall } from "./call-store.js";
 
-const OPEN = new Set(["ringing", "accepted"]);
-
 /**
  * In-memory `CallStore` with the same rules as `start_call()` and `updateIfState()` in the
- * database: same-moment calls merge, a busy person gives a busy record, at most 5 rings an
- * hour to the same person, first writer wins.
+ * database: same-moment calls merge, a busy person gives a busy record, at most `ringLimit`
+ * calls an hour to the same person (busy ones included), first writer wins.
  * For tests and local runs without Supabase.
  */
 export function createMemoryCallStore({
@@ -19,10 +17,15 @@ export function createMemoryCallStore({
   now: () => Date;
 }): CallStore {
   const calls = new Map<string, StoredCall>();
-  const open = () => [...calls.values()].filter((c) => OPEN.has(c.state));
+  // "Open" = accepted, or still ringing within its ring time (a stale ring the sweep hasn't
+  // reached yet doesn't count).
+  const open = () =>
+    [...calls.values()].filter(
+      (c) => c.state === "accepted" || (c.state === "ringing" && c.ringExpiresAt > now()),
+    );
 
   return {
-    start({ callerId, conversationId, type, code, ringSeconds }) {
+    start({ callerId, conversationId, type, code, ringSeconds, ringLimit }) {
       const pair = members[conversationId];
       if (!pair?.includes(callerId)) {
         return Promise.reject(new ForbiddenError("You can only call people you chat with"));
@@ -38,12 +41,9 @@ export function createMemoryCallStore({
       const hourAgo = t.getTime() - 3_600_000;
       const rangLastHour = [...calls.values()].filter(
         (c) =>
-          c.callerId === callerId &&
-          c.calleeId === calleeId &&
-          c.state !== "busy" &&
-          c.createdAt.getTime() > hourAgo,
+          c.callerId === callerId && c.calleeId === calleeId && c.createdAt.getTime() > hourAgo,
       ).length;
-      if (rangLastHour >= 5) {
+      if (rangLastHour >= ringLimit) {
         return Promise.reject(
           new RateLimitedError("You've called them a lot this hour. Try again later"),
         );
@@ -62,7 +62,6 @@ export function createMemoryCallStore({
         createdAt: t,
         ringExpiresAt: busy ? t : new Date(t.getTime() + ringSeconds * 1000),
         answeredAt: null,
-        answeredDevice: null,
         callerJoinedAt: null,
         calleeJoinedAt: null,
         endedAt: busy ? t : null,
