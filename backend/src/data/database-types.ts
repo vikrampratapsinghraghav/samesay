@@ -106,6 +106,17 @@ export type Database = {
     Functions: {
       rls_on_all_tables: { Args: Record<PropertyKey, never>; Returns: boolean };
       translated_seconds_today: { Args: { p_user: string }; Returns: number };
+      register_device: {
+        Args: {
+          p_user: string;
+          p_token: string;
+          p_device_id: string;
+          p_platform: string;
+          p_kind: string;
+          p_environment: string;
+        };
+        Returns: undefined;
+      };
       take_rate_limit: {
         Args: { p_key: string; p_max: number; p_window_seconds: number };
         Returns: number;

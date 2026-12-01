@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(16);
+select plan(20);
 
 -- People: Vikram and Anna chat; Carl chats with Anna and with Vikram; Eve is a stranger.
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, is_anonymous, created_at, updated_at) values
@@ -60,6 +60,20 @@ select is(translated_seconds_today('a0000000-0000-4000-8000-000000000001'), 300,
 select results_eq(
   $$ select take_rate_limit('test:key', 2, 60) from generate_series(1, 3) $$,
   $$ values (1), (0), (-1) $$, 'the rate limit counts down and goes negative past the limit');
+
+-- Phone registration
+select register_device('a0000000-0000-4000-8000-000000000001', repeat('a', 64), 'iphone-1', 'ios', 'voip', 'production');
+select throws_ok(
+  $$ select register_device('c0000000-0000-4000-8000-000000000001', repeat('a', 64), 'other-phone', 'ios', 'voip', 'production') $$,
+  'TOKEN_TAKEN', 'another install cannot take a registered push token');
+select register_device('c0000000-0000-4000-8000-000000000001', repeat('a', 64), 'iphone-1', 'ios', 'voip', 'production');
+select is((select user_id from device_tokens where token = repeat('a', 64)), 'c0000000-0000-4000-8000-000000000001'::uuid,
+  'the same install signing in to another account takes its token along');
+select register_device('c0000000-0000-4000-8000-000000000001', repeat('b', 64), 'iphone-1', 'ios', 'voip', 'production');
+select is((select count(*) from device_tokens where device_id = 'iphone-1')::int, 1, 'a new token for the same install replaces the old one');
+select register_device('c0000000-0000-4000-8000-000000000001', repeat(n::text, 64), 'phone-' || n, 'android', 'fcm', 'production')
+from generate_series(1, 6) n;
+select is((select count(*) from device_tokens where user_id = 'c0000000-0000-4000-8000-000000000001')::int, 5, 'each person keeps their 5 most recent phones');
 
 -- A call Anna is not part of.
 insert into calls (code, conversation_id, caller_id, callee_id, type, state, ring_expires_at, answered_at, ended_at, seconds) values
