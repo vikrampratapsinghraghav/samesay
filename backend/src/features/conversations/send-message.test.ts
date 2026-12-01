@@ -93,6 +93,23 @@ describe("send a message", () => {
     expect(asked[2]?.history).toEqual(["one", "two"]);
   });
 
+  it("context is capped at 1,000 characters, newest kept, so uncharged text stays small", async () => {
+    const { send, stores, asked } = setup();
+    const chat = await stores.conversations.open(VIKRAM.id, ANNA.id);
+    for (const n of [1, 2, 3]) {
+      await send({
+        senderId: VIKRAM.id,
+        conversationId: chat,
+        text: String(n).repeat(600),
+        clientId: id(n),
+      });
+    }
+    await send({ senderId: VIKRAM.id, conversationId: chat, text: "Hi", clientId: id(4) });
+    const history = asked[3]?.history ?? [];
+    expect(history.join("").length).toBeLessThanOrEqual(1000);
+    expect(history.at(-1)).toBe("3".repeat(600));
+  });
+
   it("the same client id again returns the first message and translates nothing more", async () => {
     const { send, stores, asked } = setup();
     const chat = await stores.conversations.open(VIKRAM.id, ANNA.id);

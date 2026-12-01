@@ -7,9 +7,25 @@ import { NotFoundError, ServiceUnavailableError } from "../../errors/app-error.j
 import type { Logger } from "../../lib/logger.js";
 import type { ChatTranslator } from "../../services/chat-translate.js";
 
-/** Earlier messages sent to the translator as context. */
+/** Earlier messages sent to the translator as context: at most this many, and this many characters. */
 const HISTORY = 6;
+const HISTORY_CHARS = 1000;
 const DAY_SECONDS = 24 * 60 * 60;
+
+/**
+ * Earlier bodies, oldest first, newest kept, within HISTORY_CHARS. Context isn't charged to the
+ * budget, so it must stay small.
+ */
+function recentContext(newestFirst: readonly StoredMessage[]): string[] {
+  const kept: string[] = [];
+  let total = 0;
+  for (const { body } of newestFirst) {
+    if (total + body.length > HISTORY_CHARS) break;
+    kept.unshift(body);
+    total += body.length;
+  }
+  return kept;
+}
 
 export interface SendMessageInput {
   senderId: string;
@@ -52,11 +68,9 @@ export function createSendMessage({
         message.body.length,
       );
       if (left < 0) throw new Error("chat translation budget used up");
-      const history = (
-        await messages.page(message.conversationId, { before: message.createdAt, limit: HISTORY })
-      )
-        .reverse()
-        .map((m) => m.body);
+      const history = recentContext(
+        await messages.page(message.conversationId, { before: message.createdAt, limit: HISTORY }),
+      );
       const translation = await translator.translate({
         text: message.body,
         from: message.lang,
