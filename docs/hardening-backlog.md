@@ -29,7 +29,7 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 - [x] Shared contract package `@samesay/contracts`: agent name, translator metadata, LiveKit identity, data topics, caption shape
 - [x] One `publicCall` schema in `@samesay/contracts`, returned by the API and checked in tests (`answered_device` removed from the table)
 - [x] Translator robustness: bad socket messages can't crash it; backoff (1–10 s) and a 3 s buffer on reconnect; Claude timeout; settings checked at startup; broken dispatch metadata logged as a warning
-- [ ] Tests for the translator's room wiring (needs a fake LiveKit room)
+- [x] Tests for the translator's room wiring: a fake LiveKit room covers tracks per listener, captions, one pipeline per person, reconnects, ignored tracks, joining late, budget end
 - [x] LiveKit tokens: apps can publish only microphone and camera, no data. Still to do in the app: accept translations and captions only from the translator
 
 ## Low
