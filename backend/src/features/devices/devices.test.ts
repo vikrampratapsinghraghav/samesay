@@ -42,6 +42,32 @@ describe("devices", () => {
     ]);
   });
 
+  it("an iPhone also registers its notification token, for messages", async () => {
+    const { devices, saved } = setup();
+    await devices.register({
+      userId: "u1",
+      token: "n".repeat(64),
+      deviceId: "iphone-15",
+      platform: "ios",
+      environment: "production",
+      purpose: "messages",
+    });
+    expect(saved[0]).toMatchObject({ deviceId: "iphone-15", kind: "apns" });
+  });
+
+  it("an Android phone's one FCM token serves calls and messages alike", async () => {
+    const { devices, saved } = setup();
+    await devices.register({
+      userId: "u1",
+      token: "f".repeat(40),
+      deviceId: "pixel",
+      platform: "android",
+      environment: "production",
+      purpose: "messages",
+    });
+    expect(saved[0]).toMatchObject({ kind: "fcm" });
+  });
+
   it("an Android phone registers its FCM token (always production)", async () => {
     const { devices, saved } = setup();
     await devices.register({

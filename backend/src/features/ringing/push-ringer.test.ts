@@ -45,6 +45,7 @@ function setup({
             device("iphone", "ios"),
             device("ipad", "ios"),
             device("pixel", "android"),
+            { ...device("iphone", "ios"), token: "iphone-notify", kind: "apns" },
           ]),
   };
   const ringer = createPushRinger({
@@ -77,6 +78,12 @@ function setup({
 }
 
 describe("push ringer", () => {
+  it("never rings through an iPhone's notification token (that one is for messages)", async () => {
+    const { ringer, apnsSent } = setup();
+    await ringer.ring(CALL);
+    expect(apnsSent.map((p) => p.token)).not.toContain("iphone-notify");
+  });
+
   it("rings every phone of the callee: iPhones by VoIP push, Androids by FCM", async () => {
     const { ringer, apnsSent, fcmSent } = setup();
     await ringer.ring(CALL);

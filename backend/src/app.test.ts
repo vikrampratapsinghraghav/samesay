@@ -357,6 +357,13 @@ describe("device registration (/api/devices)", () => {
     expect(calls[0]).toMatchObject({ op: "register", args: { userId: U, kind: "voip" } });
   });
 
+  it("an iPhone registers its notification token for messages", async () => {
+    const { send, calls } = deviceApi();
+    expect((await send(U, "POST", { ...PHONE, purpose: "messages" })).status).toBe(204);
+    expect(calls[0]).toMatchObject({ op: "register", args: { kind: "apns" } });
+    expect((await send(U, "POST", { ...PHONE, purpose: "texts" })).status).toBe(400);
+  });
+
   it("sign-out forgets the token (204)", async () => {
     const { send, calls } = deviceApi();
     expect((await send(U, "DELETE", { token: PHONE.token })).status).toBe(204);

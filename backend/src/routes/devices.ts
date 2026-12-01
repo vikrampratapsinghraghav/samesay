@@ -17,9 +17,11 @@ const registerSchema = z.strictObject({
   deviceId: z.string().regex(/^[A-Za-z0-9._-]{1,64}$/, "letters, digits, . _ - only (max 64)"),
   platform: z.enum(["ios", "android"]),
   environment: z.enum(["sandbox", "production"]),
+  // iPhones send two tokens: "calls" (VoIP, rings) and "messages" (notifications).
+  purpose: z.enum(["calls", "messages"]).default("calls"),
 });
 
-/** /api/devices: a phone says "ring me here" after sign-in, and forgets itself on sign-out. */
+/** /api/devices: a phone says "ring and notify me here" after sign-in, and forgets itself on sign-out. */
 export function devicesRoute(deps: DevicesRouteDeps) {
   return new Hono<AppEnv>()
     .use(deps.auth)

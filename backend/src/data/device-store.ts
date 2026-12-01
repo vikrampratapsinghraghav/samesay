@@ -8,7 +8,7 @@ const deviceRowSchema = z
     user_id: z.uuid(),
     device_id: z.string(),
     platform: z.enum(["ios", "android"]),
-    kind: z.enum(["voip", "fcm"]),
+    kind: z.enum(["voip", "apns", "fcm"]),
     environment: z.enum(["sandbox", "production"]),
     updated_at: z.string(),
   })
