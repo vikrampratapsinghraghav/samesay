@@ -2,7 +2,7 @@ import type { CallStore, StoredCall } from "../../data/call-store.js";
 import { createMemoryCallStore } from "../../data/memory-call-store.js";
 import type { Logger } from "../../lib/logger.js";
 import type { CallTokens } from "../../services/livekit-token.js";
-import { realtimeOnlyRinger, type Ringer } from "../../services/ringer.js";
+import { realtimeOnlyRinger, type Ringer } from "../../domain/ringer.js";
 import { createActOnCall } from "./act-on-call.js";
 import { createGetCall } from "./get-call.js";
 import { createJoinCall } from "./join-call.js";

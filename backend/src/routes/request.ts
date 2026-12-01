@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import type { z } from "zod";
+import { z } from "zod";
 import { UnauthorizedError, ValidationError } from "../errors/app-error.js";
 import type { AppEnv } from "../middleware/context.js";
 
@@ -30,3 +30,8 @@ export const me = (c: Context<AppEnv>): string => {
   if (!principal) throw new UnauthorizedError();
   return principal.userId;
 };
+
+/** An app install's id for itself: which phone registered, which phone answered. */
+export const deviceId = z
+  .string()
+  .regex(/^[A-Za-z0-9._-]{1,64}$/, "letters, digits, . _ - only (max 64)");

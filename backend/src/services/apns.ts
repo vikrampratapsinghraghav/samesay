@@ -1,7 +1,6 @@
 import { connect, type ClientHttp2Session } from "node:http2";
 import { SignJWT, importPKCS8 } from "jose";
-
-export type PushResult = "sent" | "gone" | "failed";
+import type { PushResult } from "./push.js";
 
 export interface ApnsConfig {
   /** The .p8 key's PEM text from Apple Developer. */

@@ -2,9 +2,10 @@ import type { DeviceStore, DeviceToken } from "../../data/device-store.js";
 import type { ProfileStore } from "../../data/profile-store.js";
 import type { Logger } from "../../lib/logger.js";
 import { withTimeout } from "../../lib/timeout.js";
-import type { ApnsSender, PushResult } from "../../services/apns.js";
+import type { ApnsSender } from "../../services/apns.js";
+import type { PushResult } from "../../services/push.js";
 import type { FcmSender } from "../../services/fcm.js";
-import type { Ringer, RingTarget } from "../../services/ringer.js";
+import type { Ringer, RingTarget } from "../../domain/ringer.js";
 
 /** A "stop" is still worth delivering a little after the ring time is up. */
 const STOP_TTL_MS = 2 * 60_000;

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DeviceStore, DeviceToken } from "../../data/device-store.js";
 import { createLogger } from "../../lib/logger.js";
-import type { ApnsSender, PushResult } from "../../services/apns.js";
+import type { ApnsSender } from "../../services/apns.js";
+import type { PushResult } from "../../services/push.js";
 import type { FcmSender } from "../../services/fcm.js";
 import { createPushRinger } from "./push-ringer.js";
 

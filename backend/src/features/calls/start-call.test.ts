@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMemoryCallStore } from "../../data/memory-call-store.js";
-import type { Ringer, RingTarget } from "../../services/ringer.js";
+import type { Ringer, RingTarget } from "../../domain/ringer.js";
 import { createStartCall, newCallCode } from "./start-call.js";
 
 function setup() {

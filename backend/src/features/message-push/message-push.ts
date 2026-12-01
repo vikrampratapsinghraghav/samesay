@@ -3,7 +3,8 @@ import type { StoredMessage } from "../../data/message-store.js";
 import type { ProfileStore } from "../../data/profile-store.js";
 import type { Logger } from "../../lib/logger.js";
 import { withTimeout } from "../../lib/timeout.js";
-import type { ApnsSender, PushResult } from "../../services/apns.js";
+import type { ApnsSender } from "../../services/apns.js";
+import type { PushResult } from "../../services/push.js";
 import type { FcmSender } from "../../services/fcm.js";
 
 /** Sending a notification never holds up the reply for longer than this. */

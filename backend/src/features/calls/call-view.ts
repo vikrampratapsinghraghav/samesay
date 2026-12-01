@@ -8,7 +8,7 @@ import {
   NotFoundError,
   type AppError,
 } from "../../errors/app-error.js";
-import type { RingTarget } from "../../services/ringer.js";
+import type { RingTarget } from "../../domain/ringer.js";
 
 export const toCallRecord = (c: StoredCall): CallRecord => ({
   state: c.state,

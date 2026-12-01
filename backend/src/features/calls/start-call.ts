@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import type { CallStore, StoredCall } from "../../data/call-store.js";
 import { RING_LIMIT_PER_HOUR, RING_MS } from "../../domain/call-state.js";
 import type { Logger } from "../../lib/logger.js";
-import type { Ringer } from "../../services/ringer.js";
+import type { Ringer } from "../../domain/ringer.js";
 import { ringTarget } from "./call-view.js";
 
 // No look-alikes (0/o, 1/l/i) so a code read aloud is unambiguous.

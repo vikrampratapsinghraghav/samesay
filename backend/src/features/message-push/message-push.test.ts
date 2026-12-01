@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { DeviceStore, DeviceToken } from "../../data/device-store.js";
 import type { StoredMessage } from "../../data/message-store.js";
 import { createLogger } from "../../lib/logger.js";
-import type { ApnsSender, PushResult } from "../../services/apns.js";
+import type { ApnsSender } from "../../services/apns.js";
+import type { PushResult } from "../../services/push.js";
 import type { FcmSender } from "../../services/fcm.js";
 import { createMessagePush } from "./message-push.js";
 

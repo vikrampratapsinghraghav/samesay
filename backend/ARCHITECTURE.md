@@ -83,6 +83,7 @@ Every error response is `{ "error": { "code", "message", "requestId", "details?"
 
 - `requireAuth(verifier)`: only a schema-valid principal passes. Missing/bad token or rejected token → 401; verifier error, timeout or malformed answer → 503.
 - `requireQuota(store)`: needs a principal (401 otherwise). Used-up budget → 429; store error, timeout or ambiguous answer → 503.
+- `requireSecret(header, secret)`: server-to-server only (the scheduler). Compared in constant time; missing or wrong → 401; no secret configured → 503.
 - Defaults `denyAllVerifier` and `unavailableQuotaStore` deny everything until real ones are wired.
 - `/api/ready`: 200 only when at least one probe exists and every probe returns exactly `ok: true`. The database probe also requires RLS on every table. Probe errors are reported as `error`/`timeout`, never with their message.
 

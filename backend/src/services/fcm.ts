@@ -1,6 +1,6 @@
 import { SignJWT, importPKCS8 } from "jose";
 import { z } from "zod";
-import type { PushResult } from "./apns.js";
+import type { PushResult } from "./push.js";
 
 export interface FcmConfig {
   projectId: string;

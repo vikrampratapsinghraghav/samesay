@@ -2,7 +2,7 @@ import { Hono, type MiddlewareHandler } from "hono";
 import { z } from "zod";
 import type { Devices } from "../features/devices/devices.js";
 import type { AppEnv } from "../middleware/context.js";
-import { body, me } from "./request.js";
+import { body, deviceId, me } from "./request.js";
 
 export interface DevicesRouteDeps extends Devices {
   auth: MiddlewareHandler<AppEnv>;
@@ -14,7 +14,7 @@ export interface DevicesRouteDeps extends Devices {
 const token = z.string().regex(/^[A-Za-z0-9:_-]{32,4096}$/, "not a push token");
 const registerSchema = z.strictObject({
   token,
-  deviceId: z.string().regex(/^[A-Za-z0-9._-]{1,64}$/, "letters, digits, . _ - only (max 64)"),
+  deviceId,
   platform: z.enum(["ios", "android"]),
   environment: z.enum(["sandbox", "production"]),
   // iPhones send two tokens: "calls" (VoIP, rings) and "messages" (notifications).

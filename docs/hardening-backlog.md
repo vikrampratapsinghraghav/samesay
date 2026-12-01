@@ -34,8 +34,8 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 
 ## Low
 
-- [ ] Stores throw typed errors and the feature writes the wording; one shared Postgrest helper
-- [ ] `Ringer` interface in `domain/`; one shared `PushResult`; one device id schema; a `requireSecret` guard
+- [x] One shared Postgrest helper for every store (f68d2fc). Still open: stores throw typed errors and the feature writes the wording
+- [x] `Ringer` interface in `domain/`; one shared `PushResult`; one device id schema; a `requireSecret` guard
 - [x] Remove the unused `SESSION_SECRET` (sign-in uses Supabase tokens)
 - [ ] Move the in-memory calls helper out of production code
 - [ ] Tests for untested branches (join retry, get race, sweep errors, FCM paths, missing profile, 200 on merge)
