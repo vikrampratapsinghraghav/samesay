@@ -42,7 +42,6 @@ const envSchema = z
     ALLOWED_ORIGINS: origins,
 
     // Secrets: optional in development, required in production (see superRefine)
-    SESSION_SECRET: secret(32).optional(),
     SUPABASE_URL: z.url({ protocol: /^https$/ }).optional(),
     SUPABASE_SECRET_KEY: secret(20).optional(),
     LIVEKIT_URL: z.url({ protocol: /^wss$/ }).optional(),
@@ -73,7 +72,6 @@ const envSchema = z
       if (env[key] === undefined) ctx.addIssue({ code: "custom", path: [key], message: why });
     };
     if (env.NODE_ENV === "production") {
-      require("SESSION_SECRET", "required in production");
       require("SUPABASE_URL", "required in production");
       require("SUPABASE_SECRET_KEY", "required in production");
       require("LIVEKIT_URL", "required in production");

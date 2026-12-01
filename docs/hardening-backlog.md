@@ -35,6 +35,7 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 
 - [ ] Stores throw typed errors and the feature writes the wording; one shared Postgrest helper
 - [ ] `Ringer` interface in `domain/`; one shared `PushResult`; one device id schema; a `requireSecret` guard
-- [ ] Remove the unused `SESSION_SECRET`; move the in-memory calls helper out of production code
+- [x] Remove the unused `SESSION_SECRET` (sign-in uses Supabase tokens)
+- [ ] Move the in-memory calls helper out of production code
 - [ ] Tests for untested branches (join retry, get race, sweep errors, FCM paths, missing profile, 200 on merge)
 - [ ] `glob` moderate advisory via `@livekit/agents` (watch for an update)
