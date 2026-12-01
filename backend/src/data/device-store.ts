@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { ConflictError, ServiceUnavailableError } from "../errors/app-error.js";
+import { ConflictError } from "../errors/app-error.js";
+import { check, parseRows } from "./postgrest.js";
 import type { SupabaseAdmin } from "./supabase-client.js";
 
 const deviceRowSchema = z
@@ -40,10 +41,6 @@ export interface DeviceStore {
   drop(token: string): Promise<void>;
 }
 
-function check(error: { message: string } | null): void {
-  if (error) throw new ServiceUnavailableError(undefined, { cause: error });
-}
-
 export function createSupabaseDeviceStore(db: SupabaseAdmin): DeviceStore {
   const table = () => db.from("device_tokens");
   return {
@@ -67,14 +64,10 @@ export function createSupabaseDeviceStore(db: SupabaseAdmin): DeviceStore {
     },
 
     async forUser(userId) {
-      const { data, error } = await table()
-        .select("*")
-        .eq("user_id", userId)
-        .order("updated_at", { ascending: false });
-      check(error);
-      const parsed = z.array(deviceRowSchema).safeParse(data);
-      if (!parsed.success) throw new ServiceUnavailableError(undefined, { cause: parsed.error });
-      return parsed.data;
+      return parseRows(
+        deviceRowSchema,
+        await table().select("*").eq("user_id", userId).order("updated_at", { ascending: false }),
+      );
     },
 
     async drop(token) {

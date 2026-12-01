@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ServiceUnavailableError } from "../errors/app-error.js";
+import { parseRows, parseValue } from "./postgrest.js";
 import type { SupabaseAdmin } from "./supabase-client.js";
 
 export interface CallPerson {
@@ -27,42 +27,39 @@ export interface Person {
   lang: string;
 }
 
-const nameRows = z.array(z.object({ display_name: z.string() }));
-const personRows = z.array(
-  z.object({ id: z.uuid(), display_name: z.string(), username: z.string(), lang: z.string() }),
-);
-const languageRows = z.array(
-  z.object({
-    id: z.string(),
-    lang: z.string(),
-    voice_id: z.string().nullable(),
-    is_guest: z.boolean(),
-  }),
-);
+const nameRow = z.object({ display_name: z.string() });
+const personRow = z.object({
+  id: z.uuid(),
+  display_name: z.string(),
+  username: z.string(),
+  lang: z.string(),
+});
+const languageRow = z.object({
+  id: z.string(),
+  lang: z.string(),
+  voice_id: z.string().nullable(),
+  is_guest: z.boolean(),
+});
 
 export function createSupabaseProfileStore(db: SupabaseAdmin): ProfileStore {
   return {
     async displayName(userId) {
-      const { data, error } = await db
-        .from("profiles")
-        .select("display_name")
-        .eq("id", userId)
-        .limit(1);
-      if (error) throw new ServiceUnavailableError(undefined, { cause: error });
-      const parsed = nameRows.safeParse(data);
-      if (!parsed.success) throw new ServiceUnavailableError(undefined, { cause: parsed.error });
-      return parsed.data[0]?.display_name ?? null;
+      const rows = parseRows(
+        nameRow,
+        await db.from("profiles").select("display_name").eq("id", userId).limit(1),
+      );
+      return rows[0]?.display_name ?? null;
     },
 
     async languages(userIds) {
-      const { data, error } = await db
-        .from("profiles")
-        .select("id, lang, voice_id, is_guest")
-        .in("id", [...userIds]);
-      if (error) throw new ServiceUnavailableError(undefined, { cause: error });
-      const parsed = languageRows.safeParse(data);
-      if (!parsed.success) throw new ServiceUnavailableError(undefined, { cause: parsed.error });
-      return parsed.data.map((r) => ({
+      const rows = parseRows(
+        languageRow,
+        await db
+          .from("profiles")
+          .select("id, lang, voice_id, is_guest")
+          .in("id", [...userIds]),
+      );
+      return rows.map((r) => ({
         userId: r.id,
         lang: r.lang,
         voiceId: r.voice_id,
@@ -71,23 +68,21 @@ export function createSupabaseProfileStore(db: SupabaseAdmin): ProfileStore {
     },
 
     async translatedSecondsToday(userId) {
-      const { data, error } = await db.rpc("translated_seconds_today", { p_user: userId });
-      if (error) throw new ServiceUnavailableError(undefined, { cause: error });
-      const parsed = z.number().int().nonnegative().safeParse(data);
-      if (!parsed.success) throw new ServiceUnavailableError(undefined, { cause: parsed.error });
-      return parsed.data;
+      return parseValue(
+        z.number().int().nonnegative(),
+        await db.rpc("translated_seconds_today", { p_user: userId }),
+      );
     },
 
     async findByUsername(username) {
-      const { data, error } = await db
-        .from("profiles")
-        .select("id, display_name, username, lang")
-        .eq("username", username.toLowerCase())
-        .limit(1);
-      if (error) throw new ServiceUnavailableError(undefined, { cause: error });
-      const parsed = personRows.safeParse(data);
-      if (!parsed.success) throw new ServiceUnavailableError(undefined, { cause: parsed.error });
-      const row = parsed.data[0];
+      const row = parseRows(
+        personRow,
+        await db
+          .from("profiles")
+          .select("id, display_name, username, lang")
+          .eq("username", username.toLowerCase())
+          .limit(1),
+      )[0];
       return row
         ? { id: row.id, name: row.display_name, username: row.username, lang: row.lang }
         : null;

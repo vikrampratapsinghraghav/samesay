@@ -2,12 +2,12 @@ import { z } from "zod";
 import type { Database } from "./database-types.js";
 import type { SupabaseAdmin } from "./supabase-client.js";
 import { ForbiddenError, RateLimitedError, ServiceUnavailableError } from "../errors/app-error.js";
+import { dbDate, parseRows } from "./postgrest.js";
 
 const STATES = ["ringing", "accepted", "declined", "busy", "missed", "cancelled", "ended"] as const;
 type StoredState = (typeof STATES)[number];
 
-const date = z.iso.datetime({ offset: true }).transform((s) => new Date(s));
-const nullableDate = date.nullable();
+const nullableDate = dbDate.nullable();
 
 const callRowSchema = z
   .object({
@@ -18,8 +18,8 @@ const callRowSchema = z
     callee_id: z.uuid(),
     type: z.enum(["audio", "video"]),
     state: z.enum(STATES),
-    created_at: date,
-    ring_expires_at: date,
+    created_at: dbDate,
+    ring_expires_at: dbDate,
     answered_at: nullableDate,
     caller_joined_at: nullableDate,
     callee_joined_at: nullableDate,
@@ -103,19 +103,10 @@ function toColumns(c: CallChanges): CallUpdate {
   return row;
 }
 
-interface PostgrestResult {
-  data: unknown;
-  error: { message: string } | null;
-}
+type Result = Parameters<typeof parseRows>[1];
 
-function rows({ data, error }: PostgrestResult): StoredCall[] {
-  if (error) throw new ServiceUnavailableError(undefined, { cause: error });
-  const parsed = z.array(callRowSchema).safeParse(data);
-  if (!parsed.success) throw new ServiceUnavailableError(undefined, { cause: parsed.error });
-  return parsed.data;
-}
-
-const first = (result: PostgrestResult): StoredCall | null => rows(result)[0] ?? null;
+const rows = (result: Result): StoredCall[] => parseRows(callRowSchema, result);
+const first = (result: Result): StoredCall | null => rows(result)[0] ?? null;
 
 export function createSupabaseCallStore(db: SupabaseAdmin): CallStore {
   return {
