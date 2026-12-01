@@ -109,19 +109,19 @@ Library: **Phosphor** v2 (MIT), https://phosphoricons.com. Weights: Regular, Fil
 
 ### 3.1 How icons are built
 
-- Keep the inline `<svg><symbol>` sprite in `app.html` and `room.html`. Replace each symbol's paths with the Phosphor path; keep the existing `id` so JavaScript and markup don't change.
-- Phosphor icons are **filled shapes on a 256 grid**, not strokes. Set `viewBox="0 0 256 256"` on each symbol and change the `.i` class to `fill: currentColor; stroke: none;`.
-- Use: `<svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>`. The button around it carries the label (`aria-label="Voice call"`).
-- No icon package, no icon font, no emoji.
+- The app (React) uses **`@phosphor-icons/react`**, pinned to an exact version, through one wrapper: `app/src/design/icon.tsx`. This replaces the inline `<svg><symbol>` sprite of the old app.
+- Use `<Icon name="phone" weight="regular" size={24} />`. `name` is the id from 3.4 without the `i-` prefix (`back`, `phone`, `missed`…).
+- Icons draw in `currentColor`. Decorative icons get `aria-hidden="true"` automatically; the button around them carries the label (`aria-label="Voice call"`). Pass `label` only when the icon stands alone and means something.
+- Never import from `@phosphor-icons/react` outside `icon.tsx`. No icon font, no emoji.
 
 ### 3.2 Weights
 
-| Weight | Where | Suffix |
+| Weight | Where | `weight` prop |
 |---|---|---|
-| Regular | Everywhere by default | none |
-| Fill | The open tab in the tab bar only | `-fill` (e.g. `#i-chat-fill`) |
-| Duotone | Empty states, setup, settings tiles, attach sheet tiles, on an `--accent-soft` square | `-duo` |
-| Fill on app-icon tiles | Welcome and feature screens only (section 4.20) | `-fill` |
+| Regular | Everywhere by default | `regular` (default) |
+| Fill | The open tab in the tab bar only | `fill` |
+| Duotone | Empty states, setup, settings tiles, attach sheet tiles, on an `--accent-soft` square | `duotone` |
+| Fill on app-icon tiles | Welcome and feature screens only (section 4.20) | `fill` |
 
 ### 3.3 Sizes
 
