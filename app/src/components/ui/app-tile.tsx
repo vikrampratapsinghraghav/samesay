@@ -33,6 +33,12 @@ export function AppTile({ feature, label, className }: AppTileProps) {
 }
 
 /** A row of AppTiles, spaced evenly. */
-export function AppTiles({ children, className }: { children: ReactNode; className?: string }) {
+export function AppTiles({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string | undefined;
+}) {
   return <div className={cx(styles.row, className)}>{children}</div>;
 }

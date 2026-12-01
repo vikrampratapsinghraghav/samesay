@@ -1,0 +1,35 @@
+.screen {
+  min-height: 100dvh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--wash);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px var(--s4) var(--s4);
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.loadingCard {
+  padding: var(--s4);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+}
+
+.sheetText {
+  font: var(--text-secondary);
+  color: var(--ink-2);
+  margin-bottom: var(--s2);
+}

@@ -1,0 +1,68 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { ChatScreen } from "./chat-screen.tsx";
+
+afterEach(cleanup);
+
+describe("ChatScreen", () => {
+  it("shows the conversation in both languages", () => {
+    render(<ChatScreen />);
+    expect(screen.getByRole("heading", { name: "Mexriniso" })).toBeDefined();
+    expect(screen.getByText("Today")).toBeDefined();
+    expect(screen.getByText("Shall we talk this evening?")).toBeDefined();
+    expect(screen.getByText("Bugun kechqurun gaplashamizmi?")).toBeDefined();
+    expect(screen.getByRole("img", { name: "Read" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Play voice message" })).toBeDefined();
+    expect(screen.getByRole("switch", { name: "Translate" })).toBeDefined();
+    expect(screen.getByPlaceholderText("Write in English")).toBeDefined();
+  });
+
+  it("opens the attach sheet from the composer", () => {
+    render(<ChatScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "Attach" }));
+    expect(screen.getByRole("dialog", { name: "Send" })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("shows bubble shapes while history loads", () => {
+    render(<ChatScreen state="loading" />);
+    expect(screen.getByRole("status", { name: "Loading messages" })).toBeDefined();
+  });
+
+  it("invites a first message when the chat is empty", () => {
+    render(<ChatScreen state="empty" />);
+    expect(screen.getByRole("heading", { name: "Say hello" })).toBeDefined();
+    expect(screen.getByText("Write in English. Mexriniso reads it in Oʻzbekcha.")).toBeDefined();
+  });
+
+  it("warns when offline", () => {
+    render(<ChatScreen state="offline" />);
+    expect(screen.getByText(/No internet/)).toBeDefined();
+    expect(screen.getByRole("img", { name: "Sending" })).toBeDefined();
+  });
+
+  it("shows the original while translating", () => {
+    render(<ChatScreen state="translating" />);
+    expect(screen.getByText("Translating…")).toBeDefined();
+    expect(screen.getByText("Ha, juda chiroyli!")).toBeDefined();
+    expect(screen.getByRole("img", { name: "Sent" })).toBeDefined();
+  });
+
+  it("offers a retry for a message that was not sent", () => {
+    render(<ChatScreen state="not-sent" />);
+    expect(screen.getByRole("alert").textContent).toContain("Not sent");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
+  });
+
+  it("shows only what was written when translation is off", () => {
+    render(<ChatScreen state="translation-off" />);
+    expect(screen.getByRole("switch", { name: "Translate" }).getAttribute("aria-checked")).toBe(
+      "false",
+    );
+    expect(screen.getByText("Bugun kechqurun gaplashamizmi?")).toBeDefined();
+    expect(screen.queryByText("Shall we talk this evening?")).toBeNull();
+    expect(screen.getByText("Yes, after dinner. Around eight?")).toBeDefined();
+    expect(screen.queryByText("Ha, kechki ovqatdan keyin. Soat sakkizlarda?")).toBeNull();
+  });
+});

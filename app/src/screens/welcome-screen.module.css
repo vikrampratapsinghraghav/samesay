@@ -1,0 +1,41 @@
+.welcome {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: calc(env(safe-area-inset-top) + var(--s2)) var(--s5)
+    max(var(--s6), env(safe-area-inset-bottom));
+  background: var(--page);
+}
+
+.logo {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--s2);
+}
+
+.hero {
+  margin: 10px calc(-1 * var(--s5)) 6px;
+}
+
+.title {
+  font: var(--text-display);
+  letter-spacing: -0.015em;
+  margin-bottom: 10px;
+}
+
+.lead {
+  font: var(--text-secondary);
+  color: var(--ink-2);
+}
+
+.tiles {
+  margin-top: var(--s4);
+}
+
+.actions {
+  margin-top: auto;
+  padding-top: var(--s5);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { HomeScreen } from "./screens/home-screen.tsx";
+import { WelcomeScreen } from "./screens/welcome-screen.tsx";
 
 // Dev-only pages: import.meta.env.DEV is false in builds, so these are left out of the app bundle.
 const DesignPage = import.meta.env.DEV
@@ -25,5 +25,5 @@ export function App({ path = window.location.pathname }: { path?: string }) {
       </Suspense>
     );
   }
-  return <HomeScreen />;
+  return <WelcomeScreen />;
 }

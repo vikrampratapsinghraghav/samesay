@@ -1,0 +1,87 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin-top: var(--s1);
+  padding: var(--s4);
+  border-radius: var(--radius-card);
+  background: var(--card-on-page);
+}
+
+.duo {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.title {
+  font: var(--text-name);
+}
+
+.text {
+  font: var(--text-secondary);
+  color: var(--ink-2);
+}
+
+.script {
+  padding: var(--s3);
+  border-radius: var(--radius-control);
+  background: var(--page);
+  font: var(--text-message);
+}
+
+.rec,
+.saved {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  font: var(--text-label);
+}
+
+.saved {
+  color: var(--ink);
+}
+
+.saved svg {
+  color: var(--online);
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: var(--radius-round);
+  background: var(--end-call);
+  animation: blink 1.2s var(--ease) infinite alternate;
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Waveform: the recorded part solid, the rest faint. */
+.wave {
+  flex: 1;
+  height: 22px;
+  color: var(--accent);
+  background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 6px);
+  mask: linear-gradient(90deg, black 0 60%, color-mix(in srgb, black 35%, transparent) 60%);
+}
+
+@keyframes blink {
+  to {
+    opacity: 0.35;
+  }
+}
+
+/* SPEC 2.4: the recording dot is one of two things that move on their own; not with reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none;
+  }
+}

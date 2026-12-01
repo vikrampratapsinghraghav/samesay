@@ -2,7 +2,7 @@ import { cx } from "../../lib/cx.ts";
 import styles from "./logo.module.css";
 
 /** Samesay logo: two overlapping speech bubbles and the lowercase wordmark. */
-export function Logo({ className }: { className?: string }) {
+export function Logo({ className }: { className?: string | undefined }) {
   return (
     <span role="img" aria-label="Samesay" className={cx(styles.logo, className)}>
       <svg

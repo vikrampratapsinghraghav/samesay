@@ -1,0 +1,134 @@
+import { useState } from "react";
+import { Avatar } from "../components/ui/avatar.tsx";
+import { Button } from "../components/ui/button.tsx";
+import { EmptyState } from "../components/ui/empty-state.tsx";
+import { Header } from "../components/ui/header.tsx";
+import { IconButton } from "../components/ui/icon-button.tsx";
+import { Input } from "../components/ui/input.tsx";
+import { SkeletonList } from "../components/ui/skeleton.tsx";
+import { Toast } from "../components/ui/toast.tsx";
+import { Icon } from "../design/icon.tsx";
+import styles from "./new-chat-screen.module.css";
+
+export const NEW_CHAT_STATES = ["default", "no-results", "invite-copied", "loading"] as const;
+export type NewChatState = (typeof NEW_CHAT_STATES)[number];
+
+type Contact = { name: string; reads: string; online?: boolean };
+
+const CONTACTS: Contact[] = [
+  { name: "Mexriniso", reads: "Oʻzbekcha", online: true },
+  { name: "Dad", reads: "Oʻzbekcha" },
+  { name: "James", reads: "English" },
+];
+
+const NO_RESULTS_QUERY = "Zarina";
+
+/** pinned: shown for the gallery state; timed: after a tap, gone after 3s. */
+type ToastMode = "pinned" | "timed" | null;
+
+function InviteRow({ onInvite }: { onInvite: () => void }) {
+  return (
+    <button type="button" className={styles.row} onClick={onInvite}>
+      <span className={styles.actionIcon}>
+        <Icon name="person-plus" size={24} />
+      </span>
+      <span className={styles.body}>
+        <span className={styles.name}>Invite to Samesay</span>
+        <span className={styles.sub}>Send a link by text</span>
+      </span>
+      <Icon name="next" size={20} className={styles.caret} />
+    </button>
+  );
+}
+
+function ContactRow({ contact }: { contact: Contact }) {
+  return (
+    <li>
+      <button type="button" className={styles.row}>
+        <Avatar name={contact.name} online={contact.online ?? false} />
+        <span className={styles.body}>
+          <span className={styles.name}>
+            {contact.name}
+            {contact.online && <span className="visually-hidden">, online</span>}
+          </span>
+          <span className={styles.sub}>Reads {contact.reads}</span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function Contacts({ query }: { query: string }) {
+  const needle = query.trim().toLocaleLowerCase();
+  const found = CONTACTS.filter((c) => c.name.toLocaleLowerCase().includes(needle));
+  if (found.length === 0) {
+    const who = query.trim();
+    return (
+      <EmptyState
+        icon="search"
+        title={`No one called ${who} on Samesay yet`}
+        text="Invite them, and they'll read your messages in their language."
+        action={<Button icon="person-plus">Invite {who}</Button>}
+      />
+    );
+  }
+  return (
+    <>
+      <h2 className={styles.group}>On Samesay</h2>
+      <ul className={styles.list} aria-label="On Samesay">
+        {found.map((contact) => (
+          <ContactRow key={contact.name} contact={contact} />
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** New chat (SPEC 5): search, invite by link, and contacts on Samesay with the language they read. */
+export function NewChatScreen({ state = "default" }: { state?: NewChatState }) {
+  const [query, setQuery] = useState(state === "no-results" ? NO_RESULTS_QUERY : "");
+  const [toast, setToast] = useState<ToastMode>(state === "invite-copied" ? "pinned" : null);
+
+  return (
+    <main className={styles.screen}>
+      <Header title="New chat" start={<IconButton icon="x" label="Close" />} />
+      <div className={styles.search}>
+        <Input
+          variant="search"
+          aria-label="Search contacts"
+          placeholder="Name or phone number"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+          }}
+        />
+      </div>
+      <div className={styles.scroll}>
+        <div className={styles.invite}>
+          <InviteRow
+            onInvite={() => {
+              setToast("timed");
+            }}
+          />
+        </div>
+        {state === "loading" ? (
+          <SkeletonList rows={4} label="Loading contacts" />
+        ) : (
+          <Contacts query={query} />
+        )}
+      </div>
+      {toast && (
+        <Toast
+          message="Invite link copied"
+          {...(toast === "timed"
+            ? {
+                onDone: () => {
+                  setToast(null);
+                },
+              }
+            : {})}
+        />
+      )}
+    </main>
+  );
+}
