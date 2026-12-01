@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ATTACH_STATES, AttachScreen } from "./attach-sheet.tsx";
+import { ATTACH_STATES, AttachScreen } from "./attach-screen.tsx";
 import { CALL_STATES, CallScreen } from "./call-screen.tsx";
 import { CALLS_STATES, CallsScreen } from "./calls-screen.tsx";
 import { CHAT_STATES, ChatScreen } from "./chat-screen.tsx";

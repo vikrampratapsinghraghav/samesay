@@ -43,6 +43,19 @@ describe("CodeInput", () => {
     expect(box(6)).toHaveProperty("value", "0");
   });
 
+  it("fixes one digit without losing the ones after it", () => {
+    render(<Harness start="481920" />);
+    fireEvent.change(box(2), { target: { value: "5" } });
+    expect(screen.getByRole("status").textContent).toBe("451920");
+  });
+
+  it("accepts the same digit typed again and moves on", () => {
+    render(<Harness start="4" />);
+    fireEvent.change(box(1), { target: { value: "44" } });
+    expect(screen.getByRole("status").textContent).toBe("4");
+    expect(document.activeElement).toBe(box(2));
+  });
+
   it("goes back a box on backspace", () => {
     render(<Harness start="48" />);
     fireEvent.keyDown(box(3), { key: "Backspace" });

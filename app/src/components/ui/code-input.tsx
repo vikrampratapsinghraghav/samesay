@@ -16,6 +16,15 @@ function digitsOnly(text: string): string {
   return text.replace(/\D/g, "").slice(0, LENGTH);
 }
 
+/** What was typed into a box, without the digit that was already there. */
+function newDigits(boxValue: string, old: string | undefined): string {
+  const digits = digitsOnly(boxValue);
+  if (!old || digits.length < 2) return digits;
+  if (digits.startsWith(old)) return digits.slice(1);
+  if (digits.endsWith(old)) return digits.slice(0, -1);
+  return digits;
+}
+
 /** Six boxes for the texted code; typing moves on, paste fills all six (SPEC 4.4). */
 export function CodeInput({ value, onChange, invalid = false, describedBy }: CodeInputProps) {
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
@@ -31,7 +40,8 @@ export function CodeInput({ value, onChange, invalid = false, describedBy }: Cod
   const typeAt = (index: number, text: string) => {
     const typed = digitsOnly(text);
     if (!typed) return;
-    const next = digitsOnly(value.slice(0, index) + typed);
+    // Replace from this box on; digits after what was typed stay.
+    const next = digitsOnly(value.slice(0, index) + typed + value.slice(index + typed.length));
     latest.current = next;
     onChange(next);
     focusBox(next.length);
@@ -73,7 +83,7 @@ export function CodeInput({ value, onChange, invalid = false, describedBy }: Cod
           maxLength={LENGTH}
           value={value[index] ?? ""}
           onChange={(event) => {
-            typeAt(index, event.target.value.replace(value[index] ?? "", ""));
+            typeAt(index, newDigits(event.target.value, value[index]));
           }}
           onKeyDown={(event) => {
             onKeyDown(index, event);

@@ -23,6 +23,35 @@ describe("Sheet", () => {
     expect(document.activeElement).toBe(screen.getByRole("dialog"));
   });
 
+  it("gives focus back to the opener when it closes", () => {
+    const opener = document.createElement("button");
+    document.body.append(opener);
+    opener.focus();
+    const { unmount } = render(
+      <Sheet title="Send" onClose={vi.fn()}>
+        <p>Photo</p>
+      </Sheet>,
+    );
+    unmount();
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
+  it("keeps focus where it is when the parent re-renders", () => {
+    const { rerender } = render(
+      <Sheet title="Send" onClose={() => undefined}>
+        <button type="button">Cancel</button>
+      </Sheet>,
+    );
+    screen.getByRole("button", { name: "Cancel" }).focus();
+    rerender(
+      <Sheet title="Send" onClose={() => undefined}>
+        <button type="button">Cancel</button>
+      </Sheet>,
+    );
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" }));
+  });
+
   it("closes on Escape and on the scrim", () => {
     const onClose = vi.fn();
     const { container } = render(

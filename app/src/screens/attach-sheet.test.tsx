@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AttachScreen, AttachSheet } from "./attach-sheet.tsx";
+import { AttachSheet } from "./attach-sheet.tsx";
 
 afterEach(cleanup);
 
@@ -21,19 +21,5 @@ describe("AttachSheet", () => {
     expect(screen.getByRole("alert").textContent).toBe(
       "Samesay can't open your camera. Allow access in Settings, then try again.",
     );
-  });
-});
-
-describe("AttachScreen", () => {
-  it("shows the chat with the sheet open", () => {
-    render(<AttachScreen />);
-    expect(screen.getByRole("heading", { name: "Mexriniso" })).toBeDefined();
-    expect(screen.getByRole("dialog", { name: "Send" })).toBeDefined();
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
-
-  it("shows the photos permission error", () => {
-    render(<AttachScreen state="permission-denied" />);
-    expect(screen.getByRole("alert").textContent).toContain("can't open your photos");
   });
 });

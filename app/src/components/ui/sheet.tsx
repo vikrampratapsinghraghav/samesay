@@ -32,16 +32,31 @@ export function Sheet({ title, onClose, children, contained = false }: SheetProp
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
 
+  // Latest onClose without re-running the effects when a parent passes a new arrow each render.
+  const close = useRef(onClose);
   useEffect(() => {
-    if (!contained) panel.current?.focus();
+    close.current = onClose;
+  }, [onClose]);
+
+  // On open: take focus (unless shown inline in a demo); on close: give it back to the opener.
+  useEffect(() => {
+    if (contained) return;
+    const opener = document.activeElement;
+    panel.current?.focus();
+    return () => {
+      if (opener instanceof HTMLElement) opener.focus();
+    };
+  }, [contained]);
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") close.current();
     };
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
     };
-  }, [onClose, contained]);
+  }, []);
 
   return (
     <>

@@ -2,7 +2,6 @@ import { Alert } from "../components/ui/alert.tsx";
 import { Button } from "../components/ui/button.tsx";
 import { Sheet } from "../components/ui/sheet.tsx";
 import { Icon, type IconName } from "../design/icon.tsx";
-import { ChatScreen } from "./chat-screen.tsx";
 import styles from "./attach-sheet.module.css";
 
 export type PermissionDenied = "photo" | "camera";
@@ -44,15 +43,5 @@ export function AttachSheet({ onClose, permissionDenied }: AttachSheetProps) {
         Cancel
       </Button>
     </Sheet>
-  );
-}
-
-export const ATTACH_STATES = ["default", "permission-denied"] as const;
-export type AttachState = (typeof ATTACH_STATES)[number];
-
-/** The chat with the attach sheet open, for the screen gallery. */
-export function AttachScreen({ state = "default" }: { state?: AttachState }) {
-  return (
-    <ChatScreen attachOpen permissionDenied={state === "permission-denied" ? "photo" : undefined} />
   );
 }
