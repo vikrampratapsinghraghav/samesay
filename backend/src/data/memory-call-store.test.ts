@@ -51,6 +51,13 @@ describe("memory call store (same rules as the database)", () => {
     await expect(start(s, "a", "ab", "c-zzzzzzzzzzzz")).rejects.toBeInstanceOf(RateLimitedError);
   });
 
+  it("finds a call by its code", async () => {
+    const s = store();
+    const call = await start(s, "a", "ab", "c-aaaaaaaaaaaa");
+    expect((await s.findByCode("c-aaaaaaaaaaaa"))?.id).toBe(call.id);
+    expect(await s.findByCode("c-zzzzzzzzzzzz")).toBeNull();
+  });
+
   it("first writer wins", async () => {
     const s = store();
     const call = await start(s, "a", "ab", "c-aaaaaaaaaaaa");
@@ -63,11 +70,17 @@ describe("memory call store (same rules as the database)", () => {
   it("lists rang-out and never-joined calls only", async () => {
     const s = store();
     const call = await start(s, "a", "ab", "c-aaaaaaaaaaaa");
-    expect(await s.listOverdue(new Date("2026-12-01T12:00:44Z"), T0)).toEqual([]);
-    expect(await s.listOverdue(new Date("2026-12-01T12:00:45Z"), T0)).toHaveLength(1);
+    const cut = (notJoined: Date, started = new Date(0)) => ({
+      notJoinedBefore: notJoined,
+      startedBefore: started,
+    });
+    expect(await s.listOverdue(new Date("2026-12-01T12:00:44Z"), cut(T0))).toEqual([]);
+    expect(await s.listOverdue(new Date("2026-12-01T12:00:45Z"), cut(T0))).toHaveLength(1);
     await s.updateIfState(call.id, "ringing", { state: "accepted", answeredAt: T0 });
-    expect(await s.listOverdue(new Date("2026-12-01T12:01:00Z"), T0)).toHaveLength(1);
+    expect(await s.listOverdue(new Date("2026-12-01T12:01:00Z"), cut(T0))).toHaveLength(1);
     await s.updateIfState(call.id, "accepted", { callerJoinedAt: T0, calleeJoinedAt: T0 });
-    expect(await s.listOverdue(new Date("2026-12-01T12:01:00Z"), T0)).toEqual([]);
+    expect(await s.listOverdue(new Date("2026-12-01T12:01:00Z"), cut(T0))).toEqual([]);
+    // Joined, but going on too long.
+    expect(await s.listOverdue(new Date("2026-12-01T16:00:00Z"), cut(T0, T0))).toHaveLength(1);
   });
 });

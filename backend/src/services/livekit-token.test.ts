@@ -21,13 +21,14 @@ describe("LiveKit tokens", () => {
       roomJoin: true,
       canPublish: true,
       canSubscribe: true,
-      canPublishData: true,
+      canPublishData: false,
+      canPublishSources: ["microphone", "camera"],
     });
   });
 
-  it("is signed with the LiveKit secret and lasts 2 hours", async () => {
+  it("is signed with the LiveKit secret and lasts 10 minutes", async () => {
     const { token } = await tokens.forCall({ room: "c-abcdefghjkmn", identity: "u1:iphone" });
     const { payload } = await jwtVerify(token, new TextEncoder().encode(SECRET));
-    expect((payload.exp ?? 0) - (payload.nbf ?? payload.iat ?? 0)).toBeCloseTo(7200, -1);
+    expect((payload.exp ?? 0) - (payload.nbf ?? payload.iat ?? 0)).toBeCloseTo(600, -1);
   });
 });

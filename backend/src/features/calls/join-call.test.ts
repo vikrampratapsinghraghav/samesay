@@ -36,22 +36,20 @@ describe("join a call", () => {
   it("the caller joins while it rings, and the join time is saved", async () => {
     const { join, store, ring, issued } = setup();
     const call = await ring();
-    expect(await join({ actorId: "a", callId: call.id, device: "iphone" })).toEqual({
+    expect(await join({ actorId: "a", callId: call.id })).toEqual({
       token: "lk-token",
       url: "wss://lk",
     });
-    expect(issued).toEqual([{ room: "c-aaaaaaaaaaaa", identity: "a:iphone" }]);
+    expect(issued).toEqual([{ room: "c-aaaaaaaaaaaa", identity: "a" }]);
     expect((await store.find(call.id))?.callerJoinedAt).toEqual(T0);
   });
 
   it("the callee can join only after answering", async () => {
     const { join, store, ring } = setup();
     const call = await ring();
-    await expect(join({ actorId: "b", callId: call.id, device: "ipad" })).rejects.toBeInstanceOf(
-      ConflictError,
-    );
+    await expect(join({ actorId: "b", callId: call.id })).rejects.toBeInstanceOf(ConflictError);
     await store.updateIfState(call.id, "ringing", { state: "accepted", answeredAt: T0 });
-    await expect(join({ actorId: "b", callId: call.id, device: "ipad" })).resolves.toMatchObject({
+    await expect(join({ actorId: "b", callId: call.id })).resolves.toMatchObject({
       token: "lk-token",
     });
   });
@@ -59,27 +57,23 @@ describe("join a call", () => {
   it("rejoining (a reconnect) gets a fresh token", async () => {
     const { join, ring, issued } = setup();
     const call = await ring();
-    await join({ actorId: "a", callId: call.id, device: "iphone" });
-    await join({ actorId: "a", callId: call.id, device: "iphone" });
+    await join({ actorId: "a", callId: call.id });
+    await join({ actorId: "a", callId: call.id });
     expect(issued).toHaveLength(2);
   });
 
   it("nobody else can join, and a finished call can't be joined", async () => {
     const { join, store, ring } = setup();
     const call = await ring();
-    await expect(join({ actorId: "z", callId: call.id, device: "x" })).rejects.toBeInstanceOf(
-      NotFoundError,
-    );
+    await expect(join({ actorId: "z", callId: call.id })).rejects.toBeInstanceOf(NotFoundError);
     await store.updateIfState(call.id, "ringing", { state: "cancelled", endedAt: T0, seconds: 0 });
-    await expect(join({ actorId: "a", callId: call.id, device: "x" })).rejects.toBeInstanceOf(
-      GoneError,
-    );
+    await expect(join({ actorId: "a", callId: call.id })).rejects.toBeInstanceOf(GoneError);
   });
 
   it("without LiveKit set up, joining is 503, never a fake token", async () => {
     const { join, ring } = setup(false);
     const call = await ring();
-    await expect(join({ actorId: "a", callId: call.id, device: "x" })).rejects.toBeInstanceOf(
+    await expect(join({ actorId: "a", callId: call.id })).rejects.toBeInstanceOf(
       ServiceUnavailableError,
     );
   });

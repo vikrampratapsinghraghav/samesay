@@ -12,6 +12,8 @@ import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { requestLogger } from "./middleware/request-logger.js";
 import { callsRoute, type CallsRouteDeps } from "./routes/calls.js";
 import { devicesRoute, type DevicesRouteDeps } from "./routes/devices.js";
+import type { LiveKitEvents } from "./features/calls/livekit-events.js";
+import { livekitRoute } from "./routes/livekit.js";
 import { health } from "./routes/health.js";
 import { readyRoute } from "./routes/ready.js";
 
@@ -26,6 +28,8 @@ export interface AppDeps {
   calls?: CallsRouteDeps;
   /** Phones registering for ringing; left out when the database isn't configured. */
   devices?: DevicesRouteDeps;
+  /** LiveKit webhooks (room finished); left out when LiveKit isn't configured. */
+  livekitEvents?: LiveKitEvents;
 }
 
 /**
@@ -45,6 +49,7 @@ export function createApp({
   allowedOrigins,
   calls,
   devices,
+  livekitEvents,
 }: AppDeps) {
   const app = new Hono<AppEnv>();
 
@@ -77,6 +82,7 @@ export function createApp({
   app.route("/api/ready", readyRoute(createReadinessCheck(readinessProbes, readinessTimeoutMs)));
   if (calls) app.route("/api/calls", callsRoute(calls));
   if (devices) app.route("/api/devices", devicesRoute(devices));
+  if (livekitEvents) app.route("/api/livekit", livekitRoute(livekitEvents));
 
   app.notFound(notFoundHandler);
   app.onError(errorHandler(logger));

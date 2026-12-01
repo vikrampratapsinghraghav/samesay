@@ -7,6 +7,7 @@ import { createSupabaseProfileStore } from "./data/profile-store.js";
 import { createSupabaseAdmin, type SupabaseAdmin } from "./data/supabase-client.js";
 import { createSupabaseDatabaseHealth } from "./data/supabase-database-health.js";
 import { createCalls } from "./features/calls/create-calls.js";
+import { createLiveKitEvents } from "./features/calls/livekit-events.js";
 import { createStartTranslator } from "./features/calls/start-translator.js";
 import { createDevices } from "./features/devices/devices.js";
 import { databaseProbe } from "./features/readiness/database-probe.js";
@@ -16,6 +17,7 @@ import { createLogger, type Logger } from "./lib/logger.js";
 import { requireAuth } from "./middleware/auth-guard.js";
 import { createApnsSender } from "./services/apns.js";
 import { createFcmSender } from "./services/fcm.js";
+import { createCallRooms, createRoomWebhooks } from "./services/livekit-rooms.js";
 import { createLiveKitTokens } from "./services/livekit-token.js";
 import { createSupabaseTokenVerifier, supabaseSigningKeys } from "./services/supabase-token.js";
 import { createTranslatorDispatch } from "./services/translator-dispatch.js";
@@ -35,25 +37,18 @@ function loadEnvOrExit(): Env {
 const env = loadEnvOrExit();
 const logger = createLogger({ level: env.LOG_LEVEL });
 
-// Without LiveKit settings calls still ring and settle, but joining answers 503.
-const tokens =
+// Without LiveKit settings calls still ring and settle, but joining answers 503 and there is
+// no translator, room closing or room webhook.
+const livekitConfig =
   env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
-    ? createLiveKitTokens({
-        url: env.LIVEKIT_URL,
-        apiKey: env.LIVEKIT_API_KEY,
-        apiSecret: env.LIVEKIT_API_SECRET,
-      })
+    ? { url: env.LIVEKIT_URL, apiKey: env.LIVEKIT_API_KEY, apiSecret: env.LIVEKIT_API_SECRET }
     : undefined;
-
-// The translator runs on LiveKit too, so it's available whenever LiveKit is set up.
-const translator =
-  env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
-    ? createTranslatorDispatch({
-        url: env.LIVEKIT_URL,
-        apiKey: env.LIVEKIT_API_KEY,
-        apiSecret: env.LIVEKIT_API_SECRET,
-      })
-    : undefined;
+const livekit = livekitConfig && {
+  tokens: createLiveKitTokens(livekitConfig),
+  translator: createTranslatorDispatch(livekitConfig),
+  rooms: createCallRooms(livekitConfig),
+  webhooks: createRoomWebhooks(livekitConfig),
+};
 
 // Without Apple or FCM settings, phones of that kind ring only while the app is open.
 const apns =
@@ -99,30 +94,48 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
     ...(apns ? { apns } : {}),
     ...(fcm ? { fcm } : {}),
   });
+  const calls = createCalls({
+    store: callStore,
+    ringer,
+    tokens: livekit?.tokens,
+    logger: log,
+    ...(livekit
+      ? {
+          onAccepted: createStartTranslator({
+            profiles,
+            markTranslated: async (callId) => {
+              await callStore.updateIfState(callId, "accepted", { translated: true });
+            },
+            dispatch: livekit.translator,
+            logger: log,
+          }),
+          // Everyone (the translator too) leaves the room as soon as the call is over.
+          onFinished: async (call) => {
+            await livekit.rooms.close(call.code).catch((err: unknown) => {
+              log.warn("room not closed", {
+                callId: call.id,
+                error: err instanceof Error ? err.message : String(err),
+              });
+            });
+          },
+        }
+      : {}),
+  });
   return {
     calls: {
-      ...createCalls({
-        store: callStore,
-        ringer,
-        tokens,
-        logger: log,
-        ...(translator
-          ? {
-              onAccepted: createStartTranslator({
-                profiles,
-                markTranslated: async (callId) => {
-                  await callStore.updateIfState(callId, "accepted", { translated: true });
-                },
-                dispatch: translator,
-                logger: log,
-              }),
-            }
-          : {}),
-      }),
+      ...calls,
       auth,
       sweepSecret: env.SWEEP_SECRET,
     },
     devices: { ...createDevices({ store: devices }), auth },
+    ...(livekit
+      ? {
+          livekitEvents: createLiveKitEvents({
+            webhooks: livekit.webhooks,
+            roomEnded: calls.roomEnded,
+          }),
+        }
+      : {}),
   };
 }
 
@@ -147,7 +160,7 @@ serve({ fetch: app.fetch, port: env.PORT }, (info) => {
     port: info.port,
     nodeEnv: env.NODE_ENV,
     database: Boolean(db),
-    livekit: Boolean(tokens),
+    livekit: Boolean(livekit),
     applePush: Boolean(apns),
     androidPush: Boolean(fcm),
   });

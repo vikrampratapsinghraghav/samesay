@@ -73,8 +73,16 @@ export interface CallStore {
   find(id: string): Promise<StoredCall | null>;
   /** Applies `changes` only if the call is still `from`; null when another writer got there first. */
   updateIfState(id: string, from: StoredState, changes: CallChanges): Promise<StoredCall | null>;
-  /** Ringing calls past their ring time, and accepted calls answered before `acceptedBefore` that nobody fully joined. */
-  listOverdue(now: Date, acceptedBefore: Date): Promise<StoredCall[]>;
+  /** The call in a LiveKit room (rooms are named after the call code). */
+  findByCode(code: string): Promise<StoredCall | null>;
+  /**
+   * Calls the sweep should settle: ringing past their ring time; accepted before
+   * `notJoinedBefore` without both people joined; accepted before `startedBefore` (too long).
+   */
+  listOverdue(
+    now: Date,
+    cutoffs: { notJoinedBefore: Date; startedBefore: Date },
+  ): Promise<StoredCall[]>;
 }
 
 type CallUpdate = Database["public"]["Tables"]["calls"]["Update"];
@@ -143,14 +151,20 @@ export function createSupabaseCallStore(db: SupabaseAdmin): CallStore {
       );
     },
 
-    async listOverdue(now, acceptedBefore) {
+    async findByCode(code) {
+      return first(await db.from("calls").select("*").eq("code", code).limit(1));
+    },
+
+    // Built only from server-made ISO dates, never from request input.
+    async listOverdue(now, { notJoinedBefore, startedBefore }) {
       return rows(
         await db
           .from("calls")
           .select("*")
           .or(
             `and(state.eq.ringing,ring_expires_at.lte.${now.toISOString()}),` +
-              `and(state.eq.accepted,answered_at.lte.${acceptedBefore.toISOString()},or(caller_joined_at.is.null,callee_joined_at.is.null))`,
+              `and(state.eq.accepted,answered_at.lte.${notJoinedBefore.toISOString()},or(caller_joined_at.is.null,callee_joined_at.is.null)),` +
+              `and(state.eq.accepted,answered_at.lte.${startedBefore.toISOString()})`,
           ),
       );
     },

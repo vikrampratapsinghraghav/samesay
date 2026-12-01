@@ -89,8 +89,9 @@ Every error response is `{ "error": { "code", "message", "requestId", "details?"
 
 - `GET /api/health`: liveness, always `{ "status": "ok" }`.
 - `GET /api/ready`: readiness report; 200 only when Supabase answers and every table has RLS on (503 without Supabase settings).
-- `/api/calls` (sign-in required): start, `GET /:id`, `/:id/answer`, `/:id/decline`, `/:id/cancel`, `/:id/end`, `/:id/join` (LiveKit token). Not in the call → 404; changed meanwhile → 409 `CONFLICT`; finished → 410 `GONE`. See `docs/design/02-call-api.md`.
-- `POST /api/calls/sweep`: scheduler only (`x-sweep-secret`), marks rang-out and never-joined calls missed.
+- `/api/calls` (sign-in required): start, `GET /:id`, `/:id/answer`, `/:id/decline`, `/:id/cancel`, `/:id/end`, `/:id/join` (LiveKit token: 10 min, identity = user id so a second device replaces the first, microphone and camera only, no data). Not in the call → 404; changed meanwhile → 409 `CONFLICT`; finished → 410 `GONE`. See `docs/design/02-call-api.md`.
+- `POST /api/calls/sweep`: scheduler only (`x-sweep-secret`): rang-out and never-joined calls become missed, calls past 4 hours are ended.
+- `POST /api/livekit/webhook`: LiveKit Cloud only (signed with the API secret). `room_finished` ends a call still marked as going. A call reaching a final state closes its LiveKit room.
 - `/api/devices` (sign-in required): `POST` registers a phone for ringing (`token`, `deviceId`, `platform`, `environment`); a token moves to another account only from the same install. `DELETE` forgets it on sign-out.
 - Ringing: a new call rings every callee phone (Apple VoIP push, FCM); answering, declining, cancelling or missing it sends "stop" to all phones but the one that answered.
 - Translation: when a call is answered and the two people speak different languages, the backend dispatches the `samesay-translator` LiveKit agent (`translator/`) into the room with each person's language and voice.

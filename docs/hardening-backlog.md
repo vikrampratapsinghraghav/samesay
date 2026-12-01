@@ -11,8 +11,8 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 
 ## High
 
-- [ ] **Calls that never end.** A crashed app leaves both people "busy" for good. Fix: a LiveKit webhook ends the call when its room empties, the sweep ends calls older than 4 hours, ending a call closes the LiveKit room, and tokens last 10 minutes.
-- [ ] **One LiveKit identity per person.** The identity becomes the user id, so a second device replaces the first instead of adding to it.
+- [x] **Calls that never end.** A LiveKit webhook ends the call when its room empties, the sweep ends calls older than 4 hours, ending a call closes the LiveKit room, and tokens last 10 minutes
+- [x] **One LiveKit identity per person.** A second device replaces the first instead of adding to it
 - [ ] **Timeouts everywhere.** Database calls, translator dispatch and Claude in the translator. Ringing and the translator never hold up the answer.
 - [ ] **Real SQL tests.** `start_call`, the RLS rules and the column grants run against a real Postgres in CI, not only in fakes.
 - [ ] **Conversations API.** Start a chat, find someone by username, list chats and calls. This blocks app phase 2.
@@ -28,7 +28,7 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 - [ ] Shared contract package: agent name, translator metadata, LiveKit identity
 - [ ] One `publicCall` schema for the API and Realtime; apps can't read `answered_device`
 - [ ] Translator robustness: bad socket messages can't crash it; backoff and a capped buffer on reconnect; Claude timeout; settings checked at startup; tests for the room wiring
-- [ ] LiveKit tokens: apps can publish only microphone and camera, no data; apps accept translations and captions only from the translator
+- [x] LiveKit tokens: apps can publish only microphone and camera, no data. Still to do in the app: accept translations and captions only from the translator
 
 ## Low
 

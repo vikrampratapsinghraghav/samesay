@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { CONNECT_MS, RING_MS, isTerminal, transition, type CallRecord } from "./call-state.js";
+import {
+  CONNECT_MS,
+  MAX_CALL_MS,
+  RING_MS,
+  isTerminal,
+  transition,
+  type CallRecord,
+} from "./call-state.js";
 
 const CALLER = "caller-1";
 const CALLEE = "callee-1";
@@ -191,9 +198,34 @@ describe("call state machine", () => {
     }
   });
 
-  it("only expire may come from the system (no person)", () => {
+  it("only expire and end may come from the system (no person)", () => {
     expect(transition(call(), "answer", null, at(1_000))).toMatchObject({
       reason: "NOT_A_PARTICIPANT",
+    });
+    expect(transition(call(), "cancel", null, at(1_000))).toMatchObject({
+      reason: "NOT_A_PARTICIPANT",
+    });
+  });
+
+  it("the system ends a call whose room emptied (both apps gone)", () => {
+    const live = accepted({ callerJoinedAt: at(1_000), calleeJoinedAt: at(6_000) });
+    expect(transition(live, "end", null, at(65_000))).toEqual({
+      ok: true,
+      state: "ended",
+      patch: { endedAt: at(65_000), seconds: 60 },
+    });
+  });
+
+  it("a call still going after 4 hours is ended (not missed) with its length", () => {
+    expect(MAX_CALL_MS).toBe(4 * 60 * 60 * 1000);
+    const live = accepted({ callerJoinedAt: at(1_000), calleeJoinedAt: at(6_000) });
+    expect(transition(live, "expire", null, at(5_000 + MAX_CALL_MS - 1))).toMatchObject({
+      reason: "TOO_EARLY",
+    });
+    expect(transition(live, "expire", null, at(5_000 + MAX_CALL_MS))).toEqual({
+      ok: true,
+      state: "ended",
+      patch: { endedAt: at(5_000 + MAX_CALL_MS), seconds: MAX_CALL_MS / 1000 },
     });
   });
 

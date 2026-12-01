@@ -84,15 +84,20 @@ export function createMemoryCallStore({
       return Promise.resolve(next);
     },
 
-    listOverdue(at, acceptedBefore) {
+    findByCode(code) {
+      return Promise.resolve([...calls.values()].find((c) => c.code === code) ?? null);
+    },
+
+    listOverdue(at, { notJoinedBefore, startedBefore }) {
       return Promise.resolve(
         [...calls.values()].filter(
           (c) =>
             (c.state === "ringing" && c.ringExpiresAt <= at) ||
             (c.state === "accepted" &&
               c.answeredAt !== null &&
-              c.answeredAt <= acceptedBefore &&
-              (c.callerJoinedAt === null || c.calleeJoinedAt === null)),
+              ((c.answeredAt <= notJoinedBefore &&
+                (c.callerJoinedAt === null || c.calleeJoinedAt === null)) ||
+                c.answeredAt <= startedBefore)),
         ),
       );
     },

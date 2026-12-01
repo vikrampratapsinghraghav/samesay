@@ -209,7 +209,7 @@ describe("call API (/api/calls)", () => {
     const answered = await api(B, "POST", `/${id}/answer`, { device: "iphone" });
     expect(await answered.json()).toMatchObject({ call: { state: "accepted" } });
 
-    const joined = await api(B, "POST", `/${id}/join`, { device: "iphone" });
+    const joined = await api(B, "POST", `/${id}/join`);
     expect(joined.headers.get("cache-control")).toBe("no-store");
     expect(await joined.json()).toEqual({ token: "lk", url: "wss://lk" });
 
@@ -328,5 +328,26 @@ describe("device registration (/api/devices)", () => {
     expect((await send(null, "POST", PHONE)).status).toBe(401);
     expect((await send(U, "POST", { ...PHONE, token: "short" })).status).toBe(400);
     expect((await send(U, "POST", { ...PHONE, platform: "windows" })).status).toBe(400);
+  });
+});
+
+describe("LiveKit webhook (/api/livekit/webhook)", () => {
+  it("signed events are accepted; unsigned ones get 401", async () => {
+    const seen: string[] = [];
+    const { app } = setup({
+      livekitEvents: (body, auth) => {
+        seen.push(body);
+        return Promise.resolve(auth === "good" ? "ok" : "unsigned");
+      },
+    });
+    const ok = await app.request("/api/livekit/webhook", {
+      method: "POST",
+      headers: { authorization: "good", "content-type": "application/webhook+json" },
+      body: '{"event":"room_finished"}',
+    });
+    expect(ok.status).toBe(200);
+    expect(seen).toEqual(['{"event":"room_finished"}']);
+    const bad = await app.request("/api/livekit/webhook", { method: "POST", body: "{}" });
+    expect(bad.status).toBe(401);
   });
 });

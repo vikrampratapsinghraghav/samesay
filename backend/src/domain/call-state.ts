@@ -2,6 +2,8 @@
 export const RING_MS = 45_000;
 /** How long an accepted call waits for both people to join before it counts as missed. */
 export const CONNECT_MS = 30_000;
+/** Longest a call may run; past it the sweep ends it (apps that died without hanging up). */
+export const MAX_CALL_MS = 4 * 60 * 60 * 1000;
 
 export type CallState =
   "ringing" | "accepted" | "declined" | "busy" | "missed" | "cancelled" | "ended";
@@ -63,7 +65,8 @@ const finish = (state: CallState, now: Date, seconds = 0): CallTransition =>
 /**
  * The one place that decides what an action does to a call. Pure: callers persist the result
  * only if the call is still in the state they read (first writer wins).
- * `actorId` is null for the system (the missed-call sweep), which may only expire calls.
+ * `actorId` is null for the system (the sweep, or LiveKit saying the room emptied), which may
+ * only expire or end calls.
  */
 export function transition(
   call: CallRecord,
@@ -73,7 +76,8 @@ export function transition(
 ): CallTransition {
   const isCaller = actorId === call.callerId;
   const isCallee = actorId === call.calleeId;
-  if (!isCaller && !isCallee && !(action === "expire" && actorId === null)) {
+  const system = actorId === null && (action === "expire" || action === "end");
+  if (!isCaller && !isCallee && !system) {
     return refuse("NOT_A_PARTICIPANT");
   }
   if (isTerminal(call.state)) return refuse("CALL_ENDED");
@@ -106,10 +110,12 @@ export function transition(
 
 function expire(call: CallRecord, now: Date, ringOver: boolean): CallTransition {
   if (call.state === "ringing") return ringOver ? finish("missed", now) : refuse("TOO_EARLY");
+  if (call.answeredAt === null) return refuse("TOO_EARLY");
+  const sinceAnswer = now.getTime() - call.answeredAt.getTime();
   const bothJoined = call.callerJoinedAt !== null && call.calleeJoinedAt !== null;
-  const waited =
-    call.answeredAt !== null && now.getTime() - call.answeredAt.getTime() >= CONNECT_MS;
-  return !bothJoined && waited ? finish("missed", now) : refuse("TOO_EARLY");
+  if (!bothJoined && sinceAnswer >= CONNECT_MS) return finish("missed", now);
+  if (sinceAnswer >= MAX_CALL_MS) return finish("ended", now, Math.round(sinceAnswer / 1000));
+  return refuse("TOO_EARLY");
 }
 
 function join(call: CallRecord, isCaller: boolean, now: Date): CallTransition {

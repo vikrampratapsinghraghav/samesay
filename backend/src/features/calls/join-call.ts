@@ -24,11 +24,9 @@ export function createJoinCall({
   return async ({
     actorId,
     callId,
-    device,
   }: {
     actorId: string;
     callId: string;
-    device: string;
   }): Promise<{ token: string; url: string }> => {
     if (!tokens) throw new ServiceUnavailableError("Calls aren't set up yet");
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -45,7 +43,9 @@ export function createJoinCall({
           side: actorId === call.callerId ? "caller" : "callee",
           rejoin: Object.keys(result.patch).length === 0,
         });
-        return tokens.forCall({ room: call.code, identity: `${actorId}:${device}` });
+        // One identity per person: joining from a second device replaces the first in the
+        // room instead of adding another participant (and another paid translation stream).
+        return tokens.forCall({ room: call.code, identity: actorId });
       }
     }
     throw new ConflictError("This call just changed. Try again");

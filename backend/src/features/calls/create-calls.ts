@@ -6,6 +6,7 @@ import { realtimeOnlyRinger, type Ringer } from "../../services/ringer.js";
 import { createActOnCall } from "./act-on-call.js";
 import { createGetCall } from "./get-call.js";
 import { createJoinCall } from "./join-call.js";
+import { createRoomEnded } from "./room-ended.js";
 import { createStartCall } from "./start-call.js";
 import { createSweepCalls } from "./sweep-calls.js";
 
@@ -15,6 +16,7 @@ export function createCalls({
   ringer,
   tokens,
   onAccepted,
+  onFinished,
   logger,
   now = () => new Date(),
 }: {
@@ -23,6 +25,8 @@ export function createCalls({
   tokens: CallTokens | undefined;
   /** Starts the translator for an answered call; never rejects. */
   onAccepted?: (call: StoredCall) => Promise<void>;
+  /** Closes the LiveKit room of a finished call; never rejects. */
+  onFinished?: (call: StoredCall) => Promise<void>;
   /** Call events (ids and states only). */
   logger?: Logger;
   now?: () => Date;
@@ -33,6 +37,7 @@ export function createCalls({
     ringer,
     now,
     ...(onAccepted ? { onAccepted } : {}),
+    ...(onFinished ? { onFinished } : {}),
     ...log,
   });
   return {
@@ -41,6 +46,7 @@ export function createCalls({
     join: createJoinCall({ store, tokens, now, ...log }),
     get: createGetCall({ store, act, now }),
     sweep: createSweepCalls({ store, act, now }),
+    roomEnded: createRoomEnded({ store, act }),
   };
 }
 

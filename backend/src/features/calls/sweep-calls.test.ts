@@ -44,5 +44,10 @@ describe("missed-call sweep", () => {
     expect((await store.find(live.id))?.state).toBe("accepted");
     expect(stopped).toEqual([rangOut.id]);
     expect(await sweep()).toEqual({ expired: 0 });
+
+    // A call whose apps died without hanging up is ended after 4 hours.
+    clock = new Date(T0.getTime() + 4 * 60 * 60 * 1000);
+    expect(await sweep()).toEqual({ expired: 1 });
+    expect((await store.find(live.id))?.state).toBe("ended");
   });
 });

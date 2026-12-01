@@ -118,6 +118,31 @@ describe("act on a call", () => {
     expect(JSON.stringify(lines)).not.toContain("iphone");
   });
 
+  it("a finished call closes its room once", async () => {
+    const closed: string[] = [];
+    const store = createMemoryCallStore({ members: { ab: ["a", "b"] }, now: () => T0 });
+    const act = createActOnCall({
+      store,
+      ringer: { ring: () => Promise.resolve(), stop: () => Promise.resolve() },
+      now: () => T0,
+      onFinished: (call) => {
+        closed.push(call.code);
+        return Promise.resolve();
+      },
+    });
+    const call = await store.start({
+      callerId: "a",
+      conversationId: "ab",
+      type: "audio",
+      code: "c-aaaaaaaaaaaa",
+      ringSeconds: 45,
+    });
+    await act({ actorId: "b", callId: call.id, action: "answer", device: "iphone" });
+    expect(closed).toEqual([]);
+    await act({ actorId: "a", callId: call.id, action: "end" });
+    expect(closed).toEqual(["c-aaaaaaaaaaaa"]);
+  });
+
   it("a second device answering gets 409 and the first answer stands", async () => {
     const { act, ring, store } = setup();
     const call = await ring();

@@ -131,15 +131,22 @@ describe("Supabase call store", () => {
 
   it("lists calls that rang out or were never joined", async () => {
     const { store, seen } = fakeSupabase(() => ({ json: [ROW] }));
-    const due = await store.listOverdue(
-      new Date("2026-12-01T12:01:00Z"),
-      new Date("2026-12-01T12:00:30Z"),
-    );
+    const due = await store.listOverdue(new Date("2026-12-01T12:01:00Z"), {
+      notJoinedBefore: new Date("2026-12-01T12:00:30Z"),
+      startedBefore: new Date("2026-12-01T08:01:00Z"),
+    });
     expect(due).toHaveLength(1);
     expect(seen[0]?.search.get("or")).toBe(
       "(and(state.eq.ringing,ring_expires_at.lte.2026-12-01T12:01:00.000Z)," +
-        "and(state.eq.accepted,answered_at.lte.2026-12-01T12:00:30.000Z,or(caller_joined_at.is.null,callee_joined_at.is.null)))",
+        "and(state.eq.accepted,answered_at.lte.2026-12-01T12:00:30.000Z,or(caller_joined_at.is.null,callee_joined_at.is.null))," +
+        "and(state.eq.accepted,answered_at.lte.2026-12-01T08:01:00.000Z))",
     );
+  });
+
+  it("finds the call for a LiveKit room by its code", async () => {
+    const { store, seen } = fakeSupabase(() => ({ json: [ROW] }));
+    await expect(store.findByCode(ROW.code)).resolves.toMatchObject({ id: ROW.id });
+    expect(seen[0]?.search.get("code")).toBe(`eq.${ROW.code}`);
   });
 
   it("an unexpected answer from the database is an outage, not data", async () => {

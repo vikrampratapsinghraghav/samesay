@@ -54,9 +54,8 @@ export function callsRoute(deps: CallsRouteDeps) {
       return c.json({ call: toPublicCall(call) });
     })
     .post("/:id/join", async (c) => {
-      const { device: d } = await body(c, deviceSchema);
       c.header("Cache-Control", "no-store");
-      return c.json(await deps.join({ actorId: me(c), callId: idParam(c), device: d }));
+      return c.json(await deps.join({ actorId: me(c), callId: idParam(c) }));
     });
   for (const action of ["decline", "cancel", "end"] as const) {
     people.post(`/:id/${action}`, async (c) => {
