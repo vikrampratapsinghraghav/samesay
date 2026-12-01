@@ -1,0 +1,39 @@
+# Backend hardening backlog
+
+From two independent reviews of `feat/call-core` (security and architecture, 1 Dec 2026). The work goes top to bottom; each item is ticked with its commit.
+
+## Done
+
+- [x] Translation budget: 120 min a day per account, 20 for guests (b8bfd99)
+- [x] One interpreter per person in the translator, so extra devices don't multiply cost (b8bfd99)
+- [x] CORS limited to listed origins (85173fd)
+- [x] Call event logs: ids and states only (c407884)
+
+## High
+
+- [ ] **Calls that never end.** A crashed app leaves both people "busy" for good. Fix: a LiveKit webhook ends the call when its room empties, the sweep ends calls older than 4 hours, ending a call closes the LiveKit room, and tokens last 10 minutes.
+- [ ] **One LiveKit identity per person.** The identity becomes the user id, so a second device replaces the first instead of adding to it.
+- [ ] **Timeouts everywhere.** Database calls, translator dispatch and Claude in the translator. Ringing and the translator never hold up the answer.
+- [ ] **Real SQL tests.** `start_call`, the RLS rules and the column grants run against a real Postgres in CI, not only in fakes.
+- [ ] **Conversations API.** Start a chat, find someone by username, list chats and calls. This blocks app phase 2.
+
+## Medium
+
+- [ ] Rate limit per person on `/api/calls` and `/api/devices`, tighter for guests
+- [ ] Busy calls count toward the ring limit; `start_call` ignores rang-out rows the sweep hasn't reached yet
+- [ ] Only "already changed" and "ended" errors are swallowed; outages are logged and the sweep keeps going
+- [ ] A losing answer gets the true reason (cancelled or ended), not always "answered elsewhere"
+- [ ] Logs carry the request id; push failures log the call id and Apple's or Google's reason
+- [ ] Phone registration as one atomic database function
+- [ ] Shared contract package: agent name, translator metadata, LiveKit identity
+- [ ] One `publicCall` schema for the API and Realtime; apps can't read `answered_device`
+- [ ] Translator robustness: bad socket messages can't crash it; backoff and a capped buffer on reconnect; Claude timeout; settings checked at startup; tests for the room wiring
+- [ ] LiveKit tokens: apps can publish only microphone and camera, no data; apps accept translations and captions only from the translator
+
+## Low
+
+- [ ] Stores throw typed errors and the feature writes the wording; one shared Postgrest helper
+- [ ] `Ringer` interface in `domain/`; one shared `PushResult`; one device id schema; a `requireSecret` guard
+- [ ] Remove the unused `SESSION_SECRET`; move the in-memory calls helper out of production code
+- [ ] Tests for untested branches (join retry, get race, sweep errors, FCM paths, missing profile, 200 on merge)
+- [ ] `glob` moderate advisory via `@livekit/agents` (watch for an update)
