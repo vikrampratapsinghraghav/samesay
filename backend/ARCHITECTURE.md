@@ -70,8 +70,9 @@ Fixed order in `createApp`:
 1. `requestId`: reuses a well-formed `x-request-id`, otherwise generates one.
 2. `requestLogger`: one JSON line per request (path only, never the query string), logged after the error handler so it records the final status.
 3. `secureHeaders`: on every response, including 404 and 500. CSP `default-src 'none'`.
-4. `bodyLimit`: `BODY_LIMIT_BYTES`, 413 before any route reads the body.
-5. Routes. Then `notFound` → 404 envelope, `onError` → envelope; unknown errors become a generic 500 and are logged with their cause.
+4. `cors`: preflights answered; only `ALLOWED_ORIGINS` (web app, `capacitor://localhost`, `https://localhost`) get CORS headers. Empty list: no browser on another site can call the API.
+5. `bodyLimit`: `BODY_LIMIT_BYTES`, 413 before any route reads the body.
+6. Routes. Then `notFound` → 404 envelope, `onError` → envelope; unknown errors become a generic 500 and are logged with their cause.
 
 ## Error contract
 

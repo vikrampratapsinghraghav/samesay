@@ -21,6 +21,7 @@ function setup(overrides: Partial<AppDeps> = {}) {
     bodyLimitBytes: 1024,
     readinessProbes: [],
     readinessTimeoutMs: 50,
+    allowedOrigins: [],
     ...overrides,
   });
   app.get("/test/boom", () => {
@@ -57,6 +58,33 @@ describe("app", () => {
       status: "ready",
       checks: { db: { ok: true } },
     });
+  });
+
+  it("CORS: only listed origins may call the API from a browser", async () => {
+    const { app } = setup({
+      allowedOrigins: ["https://app.samesay.example", "capacitor://localhost"],
+    });
+    const preflight = await app.request("/api/health", {
+      method: "OPTIONS",
+      headers: {
+        origin: "capacitor://localhost",
+        "access-control-request-method": "POST",
+        "access-control-request-headers": "authorization, content-type",
+      },
+    });
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("access-control-allow-origin")).toBe("capacitor://localhost");
+    expect(preflight.headers.get("access-control-allow-headers")).toMatch(/authorization/i);
+
+    const other = await app.request("/api/health", { headers: { origin: "https://evil.example" } });
+    expect(other.headers.get("access-control-allow-origin")).toBeNull();
+  });
+
+  it("CORS: with no origins configured, browsers on other sites get no access", async () => {
+    const res = await setup().app.request("/api/health", {
+      headers: { origin: "https://app.samesay.example" },
+    });
+    expect(res.headers.get("access-control-allow-origin")).toBeNull();
   });
 
   it("unknown routes return the JSON error envelope", async () => {

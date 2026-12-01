@@ -6,6 +6,24 @@ const pem = z
   .transform((v) => v.replace(/\\n/g, "\n"))
   .pipe(z.string().regex(/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "must be a PEM private key"));
 
+// An origin is scheme://host[:port] with nothing after it. Web apps use https; the iPhone app's
+// web view is capacitor://localhost and Android's is https://localhost.
+const ORIGIN = /^(https:\/\/[a-z0-9.-]+(:\d+)?|capacitor:\/\/localhost|http:\/\/localhost(:\d+)?)$/;
+const origins = z
+  .string()
+  .default("")
+  .transform((v) =>
+    v
+      .split(",")
+      .map((o) => o.trim())
+      .filter(Boolean),
+  )
+  .pipe(
+    z.array(
+      z.string().regex(ORIGIN, "https://host, capacitor://localhost or http://localhost:port"),
+    ),
+  );
+
 const secret = (min: number) => z.string().min(min, `must be at least ${String(min)} characters`);
 
 const envSchema = z
@@ -20,6 +38,8 @@ const envSchema = z
       .positive()
       .default(64 * 1024),
     READINESS_TIMEOUT_MS: z.coerce.number().int().min(100).max(10_000).default(2000),
+    // Comma-separated browser origins allowed to call the API (CORS). Empty: none.
+    ALLOWED_ORIGINS: origins,
 
     // Secrets: optional in development, required in production (see superRefine)
     SESSION_SECRET: secret(32).optional(),
@@ -60,6 +80,13 @@ const envSchema = z
       require("LIVEKIT_API_KEY", "required in production");
       require("LIVEKIT_API_SECRET", "required in production");
       require("SWEEP_SECRET", "required in production");
+      if (env.ALLOWED_ORIGINS.some((o) => o.startsWith("http://"))) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["ALLOWED_ORIGINS"],
+          message: "http://localhost is for development only",
+        });
+      }
     }
     if (env.SUPABASE_URL !== undefined) require("SUPABASE_SECRET_KEY", "set with SUPABASE_URL");
     if (env.SUPABASE_SECRET_KEY !== undefined)

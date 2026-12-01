@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
 import { PayloadTooLargeError } from "./errors/app-error.js";
@@ -19,6 +20,8 @@ export interface AppDeps {
   bodyLimitBytes: number;
   readinessProbes: readonly DependencyProbe[];
   readinessTimeoutMs: number;
+  /** Browser origins allowed to call the API (web app, Capacitor apps). Empty: none. */
+  allowedOrigins: readonly string[];
   /** Call API; left out when the database isn't configured. */
   calls?: CallsRouteDeps;
   /** Phones registering for ringing; left out when the database isn't configured. */
@@ -31,13 +34,15 @@ export interface AppDeps {
  *   1. requestId     every later step (logs, errors) can use the id
  *   2. requestLogger wraps the rest, so it sees the final status, including errors
  *   3. secureHeaders applied to every response, including 404 and 500
- *   4. bodyLimit     rejects oversized bodies before any route reads them
+ *   4. cors          answers preflights and allows only the listed browser origins
+ *   5. bodyLimit     rejects oversized bodies before any route reads them
  */
 export function createApp({
   logger,
   bodyLimitBytes,
   readinessProbes,
   readinessTimeoutMs,
+  allowedOrigins,
   calls,
   devices,
 }: AppDeps) {
@@ -48,6 +53,15 @@ export function createApp({
   app.use(
     secureHeaders({
       contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+    }),
+  );
+  const origins = new Set(allowedOrigins);
+  app.use(
+    cors({
+      origin: (origin) => (origins.has(origin) ? origin : null),
+      allowMethods: ["GET", "POST", "DELETE"],
+      allowHeaders: ["authorization", "content-type", "x-request-id"],
+      maxAge: 600,
     }),
   );
   app.use(

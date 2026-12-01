@@ -24,6 +24,7 @@ describe("loadEnv", () => {
       LOG_LEVEL: "info",
       BODY_LIMIT_BYTES: 65536,
       READINESS_TIMEOUT_MS: 2000,
+      ALLOWED_ORIGINS: [],
     });
   });
 
@@ -114,5 +115,24 @@ describe("loadEnv", () => {
 
   it("FCM settings go together", () => {
     expect(() => loadEnv({ FCM_PROJECT_ID: "samesay" })).toThrow(/FCM_CLIENT_EMAIL/);
+  });
+
+  it("reads allowed browser origins as a list and rejects insecure ones", () => {
+    expect(
+      loadEnv({ ALLOWED_ORIGINS: "https://app.samesay.example, capacitor://localhost" })
+        .ALLOWED_ORIGINS,
+    ).toEqual(["https://app.samesay.example", "capacitor://localhost"]);
+    expect(loadEnv({}).ALLOWED_ORIGINS).toEqual([]);
+    expect(() => loadEnv({ ALLOWED_ORIGINS: "http://evil.example" })).toThrow(/ALLOWED_ORIGINS/);
+    expect(() => loadEnv({ ALLOWED_ORIGINS: "https://a.example/path" })).toThrow(/ALLOWED_ORIGINS/);
+  });
+
+  it("allows http://localhost origins only outside production", () => {
+    expect(loadEnv({ ALLOWED_ORIGINS: "http://localhost:5173" }).ALLOWED_ORIGINS).toEqual([
+      "http://localhost:5173",
+    ]);
+    expect(() => loadEnv({ ...prod, ALLOWED_ORIGINS: "http://localhost:5173" })).toThrow(
+      /ALLOWED_ORIGINS/,
+    );
   });
 });

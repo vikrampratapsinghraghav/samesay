@@ -127,6 +127,7 @@ const app = createApp({
   bodyLimitBytes: env.BODY_LIMIT_BYTES,
   readinessProbes: [databaseProbe(db && createSupabaseDatabaseHealth(db))],
   readinessTimeoutMs: env.READINESS_TIMEOUT_MS,
+  allowedOrigins: env.ALLOWED_ORIGINS,
   ...(db && env.SUPABASE_URL ? apiOnSupabase(env.SUPABASE_URL, db, logger) : {}),
 });
 
