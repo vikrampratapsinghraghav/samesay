@@ -20,10 +20,17 @@ app/
     screens/     sign-in, chats, chat, calls, you
     calls/       call screen (web), NativeCall bridge, call state from Realtime
     api/         typed client for /api/calls and /api/devices
-    lib/         supabase client, design tokens
+    lib/         supabase client
+    design/      Warm chat foundations: tokens.css, fonts.css, base.css, icon.tsx
+    components/
+      ui/        UI components (name.tsx + name.module.css + name.test.tsx), tokens only
   ios/           Capacitor iOS project + Samesay/Calls/*.swift (CallKit, PushKit, LiveKit)
   android/       Capacitor Android project (native calls come in step 6)
 ```
+
+## Design
+
+The look is **Warm chat**: `docs/design/warm-chat/` (`SPEC.md` is the source of truth). Colours, sizes, fonts and shadows live only in `app/src/design/tokens.css`; components and screens use `var(--token)`. A dev-only `/design` page shows every component in light and dark.
 
 ## Build order
 
