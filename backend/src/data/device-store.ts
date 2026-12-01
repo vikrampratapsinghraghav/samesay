@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ServiceUnavailableError } from "../errors/app-error.js";
+import { ConflictError, ServiceUnavailableError } from "../errors/app-error.js";
 import type { SupabaseAdmin } from "./supabase-client.js";
 
 /** Keep the 5 most recent phones per person; older ones stop ringing. */
@@ -28,7 +28,10 @@ const deviceRowSchema = z
 export type DeviceToken = z.output<typeof deviceRowSchema>;
 
 export interface DeviceStore {
-  /** Saves this install's token for the person (a token moves to whoever signed in last). */
+  /**
+   * Saves this install's token for the person. A token registered to another account moves only
+   * when the same install (device id) asks, e.g. a new sign-in on that phone; otherwise 409.
+   */
   register(device: DeviceToken): Promise<void>;
   /** Forgets one of the person's own tokens (sign-out). */
   remove(userId: string, token: string): Promise<void>;
@@ -46,6 +49,16 @@ export function createSupabaseDeviceStore(db: SupabaseAdmin): DeviceStore {
   const table = () => db.from("device_tokens");
   return {
     async register(d) {
+      const owner = await table().select("user_id, device_id").eq("token", d.token).limit(1);
+      check(owner.error);
+      const owners = z
+        .array(z.object({ user_id: z.string(), device_id: z.string() }))
+        .safeParse(owner.data);
+      if (!owners.success) throw new ServiceUnavailableError(undefined, { cause: owners.error });
+      const current = owners.data[0];
+      if (current && current.user_id !== d.userId && current.device_id !== d.deviceId) {
+        throw new ConflictError("This phone is registered to another account");
+      }
       // A new token for the same install replaces the old one.
       check(
         (

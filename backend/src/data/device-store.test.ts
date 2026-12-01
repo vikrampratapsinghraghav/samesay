@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ServiceUnavailableError } from "../errors/app-error.js";
+import { ConflictError, ServiceUnavailableError } from "../errors/app-error.js";
 import { createSupabaseDeviceStore } from "./device-store.js";
 import { createSupabaseAdmin } from "./supabase-client.js";
 
@@ -66,7 +66,9 @@ describe("Supabase device store", () => {
 
   it("registering replaces the install's old token and keeps only 5 phones", async () => {
     const six = [1, 2, 3, 4, 5, 6].map(row);
-    const { store, seen } = fake((req) => ({ json: req.method === "GET" ? six : [] }));
+    const { store, seen } = fake((req) => ({
+      json: req.method !== "GET" ? [] : req.search.get("token") ? [] : six,
+    }));
     const { userId, deviceId, platform, kind, environment, token } = {
       token: row(1).token,
       userId: USER,
@@ -76,7 +78,8 @@ describe("Supabase device store", () => {
       environment: "production" as const,
     };
     await store.register({ token, userId, deviceId, platform, kind, environment });
-    const [clearOld, upsert, list, trim] = seen;
+    const [owner, clearOld, upsert, list, trim] = seen;
+    expect(owner?.search.get("token")).toBe(`eq.${token}`);
     expect(clearOld?.method).toBe("DELETE");
     expect(clearOld?.search.get("device_id")).toBe("eq.phone-1");
     expect(clearOld?.search.get("token")).toBe(`neq.${token}`);
@@ -85,6 +88,31 @@ describe("Supabase device store", () => {
     expect(list?.method).toBe("GET");
     expect(trim?.method).toBe("DELETE");
     expect(trim?.search.get("token")).toBe(`in.(${row(6).token})`);
+  });
+
+  const PHONE = {
+    token: row(1).token,
+    userId: USER,
+    deviceId: "phone-1",
+    platform: "ios" as const,
+    kind: "voip" as const,
+    environment: "production" as const,
+  };
+
+  it("someone else's token can't be taken over by another install (409)", async () => {
+    const other = { ...row(1), user_id: "9b2c1f4e-0000-4000-8000-0000000000ff", device_id: "x" };
+    const { store, seen } = fake(() => ({ json: [other] }));
+    await expect(store.register(PHONE)).rejects.toBeInstanceOf(ConflictError);
+    expect(seen).toHaveLength(1);
+  });
+
+  it("the same install signing in to a new account takes its token along", async () => {
+    const before = { ...row(1), user_id: "9b2c1f4e-0000-4000-8000-0000000000ff" };
+    const { store, seen } = fake((req) => ({
+      json: req.method === "GET" && req.search.get("token") ? [before] : [],
+    }));
+    await store.register(PHONE);
+    expect(seen.some((r) => r.method === "POST")).toBe(true);
   });
 
   it("a person can only remove their own token", async () => {
