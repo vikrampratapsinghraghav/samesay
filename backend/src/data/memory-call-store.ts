@@ -1,0 +1,86 @@
+import { randomUUID } from "node:crypto";
+import { ForbiddenError } from "../errors/app-error.js";
+import type { CallChanges, CallStore, StoredCall } from "./call-store.js";
+
+const OPEN = new Set(["ringing", "accepted"]);
+
+/**
+ * In-memory `CallStore` with the same rules as `start_call()` and `updateIfState()` in the
+ * database: same-moment calls merge, a busy person gives a busy record, first writer wins.
+ * For tests and local runs without Supabase.
+ */
+export function createMemoryCallStore({
+  members,
+  now,
+}: {
+  /** conversationId → its two members */
+  members: Record<string, readonly [string, string]>;
+  now: () => Date;
+}): CallStore {
+  const calls = new Map<string, StoredCall>();
+  const open = () => [...calls.values()].filter((c) => OPEN.has(c.state));
+
+  return {
+    start({ callerId, conversationId, type, code, ringSeconds }) {
+      const pair = members[conversationId];
+      if (!pair?.includes(callerId)) {
+        return Promise.reject(new ForbiddenError("You can only call people you chat with"));
+      }
+      const calleeId = pair[0] === callerId ? pair[1] : pair[0];
+      const between = open().find(
+        (c) =>
+          (c.callerId === callerId && c.calleeId === calleeId) ||
+          (c.callerId === calleeId && c.calleeId === callerId),
+      );
+      if (between) return Promise.resolve(between);
+      const t = now();
+      const busy = open().some((c) =>
+        [c.callerId, c.calleeId].some((id) => id === callerId || id === calleeId),
+      );
+      const call: StoredCall = {
+        id: randomUUID(),
+        code,
+        conversationId,
+        callerId,
+        calleeId,
+        type,
+        state: busy ? "busy" : "ringing",
+        createdAt: t,
+        ringExpiresAt: busy ? t : new Date(t.getTime() + ringSeconds * 1000),
+        answeredAt: null,
+        answeredDevice: null,
+        callerJoinedAt: null,
+        calleeJoinedAt: null,
+        endedAt: busy ? t : null,
+        seconds: busy ? 0 : null,
+      };
+      calls.set(call.id, call);
+      return Promise.resolve(call);
+    },
+
+    find(id) {
+      return Promise.resolve(calls.get(id) ?? null);
+    },
+
+    updateIfState(id, from, changes: CallChanges) {
+      const call = calls.get(id);
+      if (call?.state !== from) return Promise.resolve(null);
+      const next: StoredCall = { ...call, ...changes };
+      calls.set(id, next);
+      return Promise.resolve(next);
+    },
+
+    listOverdue(at, acceptedBefore) {
+      return Promise.resolve(
+        [...calls.values()].filter(
+          (c) =>
+            (c.state === "ringing" && c.ringExpiresAt <= at) ||
+            (c.state === "accepted" &&
+              c.answeredAt !== null &&
+              c.answeredAt <= acceptedBefore &&
+              (c.callerJoinedAt === null || c.calleeJoinedAt === null)),
+        ),
+      );
+    },
+  };
+}

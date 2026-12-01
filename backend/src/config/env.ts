@@ -19,6 +19,11 @@ const envSchema = z
     SESSION_SECRET: secret(32).optional(),
     SUPABASE_URL: z.url({ protocol: /^https$/ }).optional(),
     SUPABASE_SECRET_KEY: secret(20).optional(),
+    LIVEKIT_URL: z.url({ protocol: /^wss$/ }).optional(),
+    LIVEKIT_API_KEY: z.string().min(3).optional(),
+    LIVEKIT_API_SECRET: secret(20).optional(),
+    // Sent by the scheduled job that ends rang-out calls (POST /api/calls/sweep)
+    SWEEP_SECRET: secret(32).optional(),
   })
   .superRefine((env, ctx) => {
     const require = (key: keyof typeof env, why: string) => {
@@ -28,10 +33,18 @@ const envSchema = z
       require("SESSION_SECRET", "required in production");
       require("SUPABASE_URL", "required in production");
       require("SUPABASE_SECRET_KEY", "required in production");
+      require("LIVEKIT_URL", "required in production");
+      require("LIVEKIT_API_KEY", "required in production");
+      require("LIVEKIT_API_SECRET", "required in production");
+      require("SWEEP_SECRET", "required in production");
     }
     if (env.SUPABASE_URL !== undefined) require("SUPABASE_SECRET_KEY", "set with SUPABASE_URL");
     if (env.SUPABASE_SECRET_KEY !== undefined)
       require("SUPABASE_URL", "set with SUPABASE_SECRET_KEY");
+    const livekit = ["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"] as const;
+    if (livekit.some((key) => env[key] !== undefined)) {
+      for (const key of livekit) require(key, "set all three LiveKit values together");
+    }
   });
 
 export type Env = z.infer<typeof envSchema>;

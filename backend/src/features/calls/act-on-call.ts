@@ -1,0 +1,73 @@
+import type { CallStore, StoredCall } from "../../data/call-store.js";
+import { transition } from "../../domain/call-state.js";
+import { AppError, ConflictError, NotFoundError } from "../../errors/app-error.js";
+import type { Ringer } from "../../services/ringer.js";
+import { isParticipant, refusalError, ringTarget, toCallRecord } from "./call-view.js";
+
+type CallActionName = "answer" | "decline" | "cancel" | "end" | "expire";
+
+export interface CallActionInput {
+  /** null = the system (missed-call sweep); only "expire" is allowed then. */
+  actorId: string | null;
+  callId: string;
+  action: CallActionName;
+  /** The device answering, so its own ringing isn't stopped and it's recorded. */
+  device?: string;
+}
+
+/**
+ * Answer, decline, cancel, end or expire a call: the call rules decide, the store saves only if
+ * nobody changed the call meanwhile, and ringing stops once a ringing call is settled.
+ */
+export function createActOnCall({
+  store,
+  ringer,
+  now,
+}: {
+  store: CallStore;
+  ringer: Ringer;
+  now: () => Date;
+}) {
+  async function act({ actorId, callId, action, device }: CallActionInput): Promise<StoredCall> {
+    const call = await store.find(callId);
+    if (!call || (actorId !== null && !isParticipant(call, actorId))) {
+      throw new NotFoundError("Call not found");
+    }
+    const result = transition(toCallRecord(call), action, actorId, now());
+    if (!result.ok) {
+      if (result.reason === "RING_EXPIRED") await expireQuietly(callId);
+      throw refusalError(result.reason);
+    }
+    const answeredDevice = action === "answer" && device ? { answeredDevice: device } : {};
+    const saved = await store.updateIfState(call.id, call.state, {
+      state: result.state,
+      ...result.patch,
+      ...answeredDevice,
+    });
+    if (!saved) {
+      throw new ConflictError(
+        action === "answer"
+          ? "This call was answered on another device"
+          : "This call just changed. Check it again",
+      );
+    }
+    if (call.state === "ringing" && saved.state !== "ringing") {
+      await ringer.stop(
+        ringTarget(saved),
+        action === "answer" && device ? { exceptDevice: device } : {},
+      );
+    }
+    return saved;
+  }
+
+  // A late answer still records the missed call; if someone else already did, that's fine.
+  async function expireQuietly(callId: string) {
+    try {
+      await act({ actorId: null, callId, action: "expire" });
+    } catch (err) {
+      if (!(err instanceof AppError)) throw err;
+    }
+  }
+
+  return act;
+}

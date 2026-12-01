@@ -1,0 +1,39 @@
+import { randomInt } from "node:crypto";
+import type { CallStore, StoredCall } from "../../data/call-store.js";
+import { RING_MS } from "../../domain/call-state.js";
+import type { Ringer } from "../../services/ringer.js";
+import { ringTarget } from "./call-view.js";
+
+// No look-alikes (0/o, 1/l/i) so a code read aloud is unambiguous.
+const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+
+export function newCallCode(): string {
+  return `c-${Array.from({ length: 12 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("")}`;
+}
+
+/**
+ * Starts a call in a conversation. The database decides between a new ringing call, the call
+ * already ringing between the two (both pressed Call), or a busy record. Only a new ringing
+ * call rings the other person.
+ */
+export function createStartCall({
+  store,
+  ringer,
+  newCode = newCallCode,
+}: {
+  store: CallStore;
+  ringer: Ringer;
+  newCode?: () => string;
+}) {
+  return async (input: {
+    callerId: string;
+    conversationId: string;
+    type: "audio" | "video";
+  }): Promise<{ call: StoredCall; created: boolean }> => {
+    const code = newCode();
+    const call = await store.start({ ...input, code, ringSeconds: RING_MS / 1000 });
+    const created = call.code === code;
+    if (created && call.state === "ringing") await ringer.ring(ringTarget(call));
+    return { call, created };
+  };
+}

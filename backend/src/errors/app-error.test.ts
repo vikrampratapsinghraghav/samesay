@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   AppError,
+  ConflictError,
   ForbiddenError,
+  GoneError,
   NotFoundError,
   RateLimitedError,
   ServiceUnavailableError,
@@ -16,6 +18,8 @@ describe("AppError hierarchy", () => {
     [new UnauthorizedError(), 401, "UNAUTHORIZED"],
     [new ForbiddenError(), 403, "FORBIDDEN"],
     [new NotFoundError(), 404, "NOT_FOUND"],
+    [new ConflictError("changed"), 409, "CONFLICT"],
+    [new GoneError("ended"), 410, "GONE"],
     [new RateLimitedError(), 429, "RATE_LIMITED"],
     [new ServiceUnavailableError(), 503, "SERVICE_UNAVAILABLE"],
   ] as const)("%o maps to %i %s", (err, status, code) => {

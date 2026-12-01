@@ -4,7 +4,10 @@ import { createApp, type AppDeps } from "./app.js";
 import { readinessReportSchema } from "./domain/readiness.js";
 import { RateLimitedError } from "./errors/app-error.js";
 import { errorEnvelopeSchema } from "./errors/envelope.js";
+import type { AuthVerifier } from "./domain/guards.js";
+import { createInMemoryCalls } from "./features/calls/create-calls.js";
 import { createLogger } from "./lib/logger.js";
+import { requireAuth } from "./middleware/auth-guard.js";
 
 function setup(overrides: Partial<AppDeps> = {}) {
   const logs: Record<string, unknown>[] = [];
@@ -117,5 +120,120 @@ describe("app", () => {
       expect(line).toMatchObject({ method: "GET", path: "/test/limited", status: 429 });
       expect(JSON.stringify(line)).not.toContain("token=abc");
     });
+  });
+});
+
+describe("call API (/api/calls)", () => {
+  const A = "aaaaaaaa-0000-4000-8000-000000000001";
+  const B = "bbbbbbbb-0000-4000-8000-000000000002";
+  const Z = "ffffffff-0000-4000-8000-000000000009";
+  const CONV = "cccccccc-0000-4000-8000-000000000003";
+  const SWEEP = "sweep-secret-that-is-at-least-32-chars";
+
+  function callApi() {
+    // For the test only: the bearer token is the user id.
+    const verifier: AuthVerifier = {
+      verify: (token) =>
+        Promise.resolve([A, B, Z].includes(token) ? { userId: token, kind: "user" } : null),
+    };
+    const calls = createInMemoryCalls({
+      members: { [CONV]: [A, B] },
+      tokens: { forCall: () => Promise.resolve({ token: "lk", url: "wss://lk" }) },
+    });
+    const { app } = setup({
+      calls: { ...calls, auth: requireAuth(verifier, { timeoutMs: 100 }), sweepSecret: SWEEP },
+    });
+    return (
+      as: string | null,
+      method: string,
+      path: string,
+      json?: unknown,
+      headers: Record<string, string> = {},
+    ) =>
+      app.request(`/api/calls${path}`, {
+        method,
+        headers: {
+          ...headers,
+          ...(as ? { authorization: `Bearer ${as}` } : {}),
+          ...(json === undefined ? {} : { "content-type": "application/json" }),
+        },
+        ...(json === undefined ? {} : { body: JSON.stringify(json) }),
+      });
+  }
+
+  async function startCall(api: ReturnType<typeof callApi>) {
+    const res = await api(A, "POST", "", { conversationId: CONV, type: "audio" });
+    return { res, id: ((await res.json()) as { call: { id: string } }).call.id };
+  }
+
+  it("needs sign-in", async () => {
+    const res = await callApi()(null, "POST", "", { conversationId: CONV, type: "audio" });
+    expect(res.status).toBe(401);
+    expect(errorEnvelopeSchema.safeParse(await res.json()).success).toBe(true);
+  });
+
+  it("start → 201 ringing; answer → accepted; join → token; end → ended", async () => {
+    const api = callApi();
+    const { res, id } = await startCall(api);
+    expect(res.status).toBe(201);
+
+    const answered = await api(B, "POST", `/${id}/answer`, { device: "iphone" });
+    expect(await answered.json()).toMatchObject({ call: { state: "accepted" } });
+
+    const joined = await api(B, "POST", `/${id}/join`, { device: "iphone" });
+    expect(joined.headers.get("cache-control")).toBe("no-store");
+    expect(await joined.json()).toEqual({ token: "lk", url: "wss://lk" });
+
+    const ended = await api(A, "POST", `/${id}/end`);
+    expect(await ended.json()).toMatchObject({ call: { state: "ended" } });
+  });
+
+  it("a second answer is 409 CONFLICT; anything after the end is 410 GONE", async () => {
+    const api = callApi();
+    const { id } = await startCall(api);
+    await api(B, "POST", `/${id}/answer`, { device: "iphone" });
+    const again = await api(B, "POST", `/${id}/answer`, { device: "ipad" });
+    expect(again.status).toBe(409);
+    expect(await again.json()).toMatchObject({ error: { code: "CONFLICT" } });
+
+    await api(A, "POST", `/${id}/end`);
+    const late = await api(B, "POST", `/${id}/end`);
+    expect(late.status).toBe(410);
+    expect(await late.json()).toMatchObject({ error: { code: "GONE" } });
+  });
+
+  it("a stranger gets 404 for a real call, same as for a made-up one", async () => {
+    const api = callApi();
+    const { id } = await startCall(api);
+    expect((await api(Z, "GET", `/${id}`)).status).toBe(404);
+    expect((await api(Z, "GET", "/not-a-uuid")).status).toBe(404);
+    expect((await api(A, "GET", `/${Z}`)).status).toBe(404);
+  });
+
+  it("calling someone you don't chat with is 403", async () => {
+    const res = await callApi()(Z, "POST", "", { conversationId: CONV, type: "audio" });
+    expect(res.status).toBe(403);
+  });
+
+  it("bad bodies are 400 with details", async () => {
+    const api = callApi();
+    const bad = await api(A, "POST", "", { conversationId: "x", type: "fax" });
+    expect(bad.status).toBe(400);
+    const json = errorEnvelopeSchema.parse(await bad.json());
+    expect(json.error.details?.map((d) => d.path).sort()).toEqual(["conversationId", "type"]);
+
+    const { id } = await startCall(api);
+    expect((await api(B, "POST", `/${id}/answer`, {})).status).toBe(400);
+    expect((await api(B, "POST", `/${id}/answer`, { device: "<script>" })).status).toBe(400);
+  });
+
+  it("the sweep needs its secret, not a sign-in", async () => {
+    const api = callApi();
+    expect((await api(null, "POST", "/sweep")).status).toBe(401);
+    const wrong = await api(null, "POST", "/sweep", undefined, { "x-sweep-secret": "nope" });
+    expect(wrong.status).toBe(401);
+    const ok = await api(null, "POST", "/sweep", undefined, { "x-sweep-secret": SWEEP });
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ expired: 0 });
   });
 });

@@ -1,0 +1,54 @@
+import type { CallStore } from "../../data/call-store.js";
+import { createMemoryCallStore } from "../../data/memory-call-store.js";
+import type { CallTokens } from "../../services/livekit-token.js";
+import { realtimeOnlyRinger, type Ringer } from "../../services/ringer.js";
+import { createActOnCall } from "./act-on-call.js";
+import { createGetCall } from "./get-call.js";
+import { createJoinCall } from "./join-call.js";
+import { createStartCall } from "./start-call.js";
+import { createSweepCalls } from "./sweep-calls.js";
+
+/** Every call use case, wired to one store, ringer and LiveKit token maker. */
+export function createCalls({
+  store,
+  ringer,
+  tokens,
+  now = () => new Date(),
+}: {
+  store: CallStore;
+  ringer: Ringer;
+  tokens: CallTokens | undefined;
+  now?: () => Date;
+}) {
+  const act = createActOnCall({ store, ringer, now });
+  return {
+    start: createStartCall({ store, ringer }),
+    act,
+    join: createJoinCall({ store, tokens, now }),
+    get: createGetCall({ store, act, now }),
+    sweep: createSweepCalls({ store, act, now }),
+  };
+}
+
+export type Calls = ReturnType<typeof createCalls>;
+
+/**
+ * Calls kept in memory, for local runs without Supabase and for API tests. Ringing reaches open
+ * apps only; joining needs real LiveKit tokens, so without them it answers 503.
+ */
+export function createInMemoryCalls({
+  members,
+  tokens,
+  now = () => new Date(),
+}: {
+  members: Record<string, readonly [string, string]>;
+  tokens?: CallTokens;
+  now?: () => Date;
+}): Calls {
+  return createCalls({
+    store: createMemoryCallStore({ members, now }),
+    ringer: realtimeOnlyRinger,
+    tokens,
+    now,
+  });
+}

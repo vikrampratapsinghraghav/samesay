@@ -3,6 +3,18 @@ import { loadEnv } from "./env.js";
 
 const SECRET = "s".repeat(32);
 const supabase = { SUPABASE_URL: "https://abc.supabase.co", SUPABASE_SECRET_KEY: "k".repeat(40) };
+const livekit = {
+  LIVEKIT_URL: "wss://samesay.livekit.cloud",
+  LIVEKIT_API_KEY: "APIabc123",
+  LIVEKIT_API_SECRET: "l".repeat(40),
+};
+const prod = {
+  NODE_ENV: "production",
+  SESSION_SECRET: SECRET,
+  SWEEP_SECRET: SECRET,
+  ...supabase,
+  ...livekit,
+};
 
 describe("loadEnv", () => {
   it("applies defaults in development", () => {
@@ -40,8 +52,25 @@ describe("loadEnv", () => {
   });
 
   it("accepts a complete production config", () => {
-    const env = loadEnv({ NODE_ENV: "production", SESSION_SECRET: SECRET, ...supabase });
+    const env = loadEnv(prod);
     expect(env.SUPABASE_URL).toBe(supabase.SUPABASE_URL);
+    expect(env.LIVEKIT_URL).toBe(livekit.LIVEKIT_URL);
+  });
+
+  it("requires LiveKit and the sweep secret in production", () => {
+    expect(() => loadEnv({ ...prod, LIVEKIT_API_SECRET: "" })).toThrow(/LIVEKIT_API_SECRET/);
+    expect(() => loadEnv({ ...prod, SWEEP_SECRET: "" })).toThrow(/SWEEP_SECRET/);
+  });
+
+  it("requires the three LiveKit settings together", () => {
+    expect(() => loadEnv({ LIVEKIT_URL: livekit.LIVEKIT_URL })).toThrow(/LIVEKIT_API_KEY/);
+    expect(() => loadEnv({ LIVEKIT_API_KEY: livekit.LIVEKIT_API_KEY })).toThrow(/LIVEKIT_URL/);
+  });
+
+  it("only accepts a secure (wss) LiveKit URL", () => {
+    expect(() => loadEnv({ ...livekit, LIVEKIT_URL: "ws://samesay.livekit.cloud" })).toThrow(
+      /LIVEKIT_URL/,
+    );
   });
 
   it("rejects a short SESSION_SECRET without echoing it", () => {

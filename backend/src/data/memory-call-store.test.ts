@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { ForbiddenError } from "../errors/app-error.js";
+import { createMemoryCallStore } from "./memory-call-store.js";
+
+const T0 = new Date("2026-12-01T12:00:00Z");
+const store = () =>
+  createMemoryCallStore({
+    members: { ab: ["a", "b"], cb: ["c", "b"] },
+    now: () => T0,
+  });
+const start = (
+  s: ReturnType<typeof store>,
+  callerId: string,
+  conversationId: string,
+  code: string,
+) => s.start({ callerId, conversationId, type: "audio", code, ringSeconds: 45 });
+
+describe("memory call store (same rules as the database)", () => {
+  it("rings the other member for 45 seconds", async () => {
+    const call = await start(store(), "a", "ab", "c-aaaaaaaaaaaa");
+    expect(call).toMatchObject({ state: "ringing", callerId: "a", calleeId: "b" });
+    expect(call.ringExpiresAt).toEqual(new Date("2026-12-01T12:00:45Z"));
+  });
+
+  it("merges two people calling each other at the same moment", async () => {
+    const s = store();
+    const first = await start(s, "a", "ab", "c-aaaaaaaaaaaa");
+    const second = await start(s, "b", "ab", "c-bbbbbbbbbbbb");
+    expect(second.id).toBe(first.id);
+  });
+
+  it("records busy when the other person is in another call", async () => {
+    const s = store();
+    await start(s, "a", "ab", "c-aaaaaaaaaaaa");
+    const busy = await start(s, "c", "cb", "c-cccccccccccc");
+    expect(busy).toMatchObject({ state: "busy", seconds: 0, endedAt: T0 });
+  });
+
+  it("refuses a caller who isn't in the conversation", async () => {
+    await expect(start(store(), "c", "ab", "c-cccccccccccc")).rejects.toBeInstanceOf(
+      ForbiddenError,
+    );
+  });
+
+  it("first writer wins", async () => {
+    const s = store();
+    const call = await start(s, "a", "ab", "c-aaaaaaaaaaaa");
+    expect(await s.updateIfState(call.id, "ringing", { state: "accepted" })).toMatchObject({
+      state: "accepted",
+    });
+    expect(await s.updateIfState(call.id, "ringing", { state: "declined" })).toBeNull();
+  });
+
+  it("lists rang-out and never-joined calls only", async () => {
+    const s = store();
+    const call = await start(s, "a", "ab", "c-aaaaaaaaaaaa");
+    expect(await s.listOverdue(new Date("2026-12-01T12:00:44Z"), T0)).toEqual([]);
+    expect(await s.listOverdue(new Date("2026-12-01T12:00:45Z"), T0)).toHaveLength(1);
+    await s.updateIfState(call.id, "ringing", { state: "accepted", answeredAt: T0 });
+    expect(await s.listOverdue(new Date("2026-12-01T12:01:00Z"), T0)).toHaveLength(1);
+    await s.updateIfState(call.id, "accepted", { callerJoinedAt: T0, calleeJoinedAt: T0 });
+    expect(await s.listOverdue(new Date("2026-12-01T12:01:00Z"), T0)).toEqual([]);
+  });
+});

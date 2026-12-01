@@ -1,0 +1,149 @@
+import { describe, expect, it } from "vitest";
+import { createMemoryCallStore } from "../../data/memory-call-store.js";
+import { ConflictError, ForbiddenError, GoneError, NotFoundError } from "../../errors/app-error.js";
+import type { Ringer, RingTarget } from "../../services/ringer.js";
+import { createActOnCall } from "./act-on-call.js";
+
+const T0 = new Date("2026-12-01T12:00:00Z");
+
+function setup() {
+  let clock = T0;
+  const stops: { call: RingTarget; exceptDevice?: string }[] = [];
+  const ringer: Ringer = {
+    ring: () => Promise.resolve(),
+    stop: (call, options) => {
+      stops.push({
+        call,
+        ...(options?.exceptDevice ? { exceptDevice: options.exceptDevice } : {}),
+      });
+      return Promise.resolve();
+    },
+  };
+  const store = createMemoryCallStore({ members: { ab: ["a", "b"] }, now: () => clock });
+  const act = createActOnCall({ store, ringer, now: () => clock });
+  const ring = () =>
+    store.start({
+      callerId: "a",
+      conversationId: "ab",
+      type: "audio",
+      code: "c-aaaaaaaaaaaa",
+      ringSeconds: 45,
+    });
+  const at = (seconds: number) => {
+    clock = new Date(T0.getTime() + seconds * 1000);
+  };
+  return { act, store, ring, stops, at };
+}
+
+describe("act on a call", () => {
+  it("answering accepts the call and stops ringing on the callee's other devices", async () => {
+    const { act, ring, stops, at } = setup();
+    const call = await ring();
+    at(5);
+    const answered = await act({
+      actorId: "b",
+      callId: call.id,
+      action: "answer",
+      device: "iphone",
+    });
+    expect(answered).toMatchObject({ state: "accepted", answeredDevice: "iphone" });
+    expect(answered.answeredAt).toEqual(new Date("2026-12-01T12:00:05Z"));
+    expect(stops).toHaveLength(1);
+    expect(stops[0]?.call.callId).toBe(call.id);
+    expect(stops[0]?.exceptDevice).toBe("iphone");
+  });
+
+  it("a second device answering gets 409 and the first answer stands", async () => {
+    const { act, ring, store } = setup();
+    const call = await ring();
+    await act({ actorId: "b", callId: call.id, action: "answer", device: "iphone" });
+    await expect(
+      act({ actorId: "b", callId: call.id, action: "answer", device: "ipad" }),
+    ).rejects.toBeInstanceOf(ConflictError);
+    expect((await store.find(call.id))?.answeredDevice).toBe("iphone");
+  });
+
+  it("two devices answering at the same instant: exactly one wins", async () => {
+    const { act, ring } = setup();
+    const call = await ring();
+    const results = await Promise.allSettled([
+      act({ actorId: "b", callId: call.id, action: "answer", device: "iphone" }),
+      act({ actorId: "b", callId: call.id, action: "answer", device: "ipad" }),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+  });
+
+  it("answering after 45 seconds is refused and the call is recorded as missed", async () => {
+    const { act, ring, store, stops, at } = setup();
+    const call = await ring();
+    at(46);
+    await expect(
+      act({ actorId: "b", callId: call.id, action: "answer", device: "iphone" }),
+    ).rejects.toBeInstanceOf(GoneError);
+    expect((await store.find(call.id))?.state).toBe("missed");
+    expect(stops).toHaveLength(1);
+  });
+
+  it("decline and cancel end a ringing call and stop all ringing", async () => {
+    const declined = setup();
+    const c1 = await declined.ring();
+    expect(await declined.act({ actorId: "b", callId: c1.id, action: "decline" })).toMatchObject({
+      state: "declined",
+    });
+    expect(declined.stops).toHaveLength(1);
+    expect(declined.stops[0]).not.toHaveProperty("exceptDevice");
+
+    const cancelled = setup();
+    const c2 = await cancelled.ring();
+    expect(await cancelled.act({ actorId: "a", callId: c2.id, action: "cancel" })).toMatchObject({
+      state: "cancelled",
+    });
+  });
+
+  it("ending an accepted call saves its length; nothing left to stop", async () => {
+    const { act, ring, stops, at } = setup();
+    const call = await ring();
+    at(5);
+    await act({ actorId: "b", callId: call.id, action: "answer", device: "iphone" });
+    at(130);
+    const ended = await act({ actorId: "a", callId: call.id, action: "end" });
+    expect(ended).toMatchObject({ state: "ended", seconds: 125 });
+    expect(stops).toHaveLength(1);
+  });
+
+  it("someone outside the call gets 404, the wrong person 403", async () => {
+    const { act, ring } = setup();
+    const call = await ring();
+    await expect(act({ actorId: "z", callId: call.id, action: "decline" })).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
+    await expect(
+      act({ actorId: "a", callId: call.id, action: "answer", device: "x" }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("an unknown call is 404", async () => {
+    const { act } = setup();
+    await expect(act({ actorId: "a", callId: "nope", action: "end" })).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
+  });
+
+  it("the system can expire a rang-out call", async () => {
+    const { act, ring, at } = setup();
+    const call = await ring();
+    at(45);
+    expect(await act({ actorId: null, callId: call.id, action: "expire" })).toMatchObject({
+      state: "missed",
+    });
+  });
+
+  it("anything on a finished call is 410", async () => {
+    const { act, ring } = setup();
+    const call = await ring();
+    await act({ actorId: "b", callId: call.id, action: "decline" });
+    await expect(act({ actorId: "a", callId: call.id, action: "cancel" })).rejects.toBeInstanceOf(
+      GoneError,
+    );
+  });
+});

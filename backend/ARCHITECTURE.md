@@ -87,4 +87,6 @@ Every error response is `{ "error": { "code", "message", "requestId", "details?"
 ## Endpoints
 
 - `GET /api/health`: liveness, always `{ "status": "ok" }`.
-- `GET /api/ready`: readiness report; 503 until Phase 2 passes a Supabase `DatabaseHealth` into `databaseProbe` in `index.ts`.
+- `GET /api/ready`: readiness report; 200 only when Supabase answers and every table has RLS on (503 without Supabase settings).
+- `/api/calls` (sign-in required): start, `GET /:id`, `/:id/answer`, `/:id/decline`, `/:id/cancel`, `/:id/end`, `/:id/join` (LiveKit token). Not in the call → 404; changed meanwhile → 409 `CONFLICT`; finished → 410 `GONE`. See `docs/design/02-call-api.md`.
+- `POST /api/calls/sweep`: scheduler only (`x-sweep-secret`), marks rang-out and never-joined calls missed.

@@ -9,6 +9,7 @@ import type { Logger } from "./lib/logger.js";
 import type { AppEnv } from "./middleware/context.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { requestLogger } from "./middleware/request-logger.js";
+import { callsRoute, type CallsRouteDeps } from "./routes/calls.js";
 import { health } from "./routes/health.js";
 import { readyRoute } from "./routes/ready.js";
 
@@ -17,6 +18,8 @@ export interface AppDeps {
   bodyLimitBytes: number;
   readinessProbes: readonly DependencyProbe[];
   readinessTimeoutMs: number;
+  /** Call API; left out when the database isn't configured. */
+  calls?: CallsRouteDeps;
 }
 
 /**
@@ -32,6 +35,7 @@ export function createApp({
   bodyLimitBytes,
   readinessProbes,
   readinessTimeoutMs,
+  calls,
 }: AppDeps) {
   const app = new Hono<AppEnv>();
 
@@ -53,6 +57,7 @@ export function createApp({
 
   app.route("/api/health", health);
   app.route("/api/ready", readyRoute(createReadinessCheck(readinessProbes, readinessTimeoutMs)));
+  if (calls) app.route("/api/calls", callsRoute(calls));
 
   app.notFound(notFoundHandler);
   app.onError(errorHandler(logger));

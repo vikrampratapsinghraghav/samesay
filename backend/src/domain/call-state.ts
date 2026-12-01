@@ -9,7 +9,7 @@ export type CallState =
 export type CallAction = "answer" | "decline" | "cancel" | "expire" | "join" | "end";
 
 /** Why an action was refused. Each maps to one client error in the calls feature. */
-type CallRejection =
+export type CallRejection =
   | "NOT_A_PARTICIPANT"
   | "WRONG_PARTICIPANT"
   | "CALL_ENDED"

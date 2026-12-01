@@ -46,10 +46,10 @@ const callRowSchema = z
   }));
 
 /** A call as stored in the `calls` table. */
-type StoredCall = z.output<typeof callRowSchema>;
+export type StoredCall = z.output<typeof callRowSchema>;
 
 /** Columns a state change may set. */
-interface CallChanges {
+export interface CallChanges {
   state?: StoredState;
   answeredAt?: Date;
   answeredDevice?: string;

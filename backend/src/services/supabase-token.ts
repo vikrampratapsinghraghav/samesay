@@ -1,4 +1,4 @@
-import { errors, jwtVerify, type JWTVerifyGetKey } from "jose";
+import { createRemoteJWKSet, errors, jwtVerify, type JWTVerifyGetKey } from "jose";
 
 /** Who a valid Supabase access token belongs to. */
 export interface TokenOwner {
@@ -23,6 +23,13 @@ const BAD_TOKEN = [
   errors.JOSEAlgNotAllowed,
   errors.JWKSNoMatchingKey,
 ];
+
+/** Supabase's published signing keys, cached by jose and refetched when an unknown key id shows up. */
+export function supabaseSigningKeys(supabaseUrl: string, timeoutMs: number): JWTVerifyGetKey {
+  return createRemoteJWKSet(new URL("/auth/v1/.well-known/jwks.json", supabaseUrl), {
+    timeoutDuration: timeoutMs,
+  });
+}
 
 /**
  * Checks Supabase access tokens locally: asymmetric signature only (no shared-secret HS256),

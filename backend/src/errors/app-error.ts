@@ -10,6 +10,8 @@ export type ErrorCode =
   | "UNAUTHORIZED"
   | "FORBIDDEN"
   | "NOT_FOUND"
+  | "CONFLICT"
+  | "GONE"
   | "PAYLOAD_TOO_LARGE"
   | "RATE_LIMITED"
   | "SERVICE_UNAVAILABLE"
@@ -51,6 +53,20 @@ export class ForbiddenError extends AppError {
 export class NotFoundError extends AppError {
   constructor(message = "Not found") {
     super(404, "NOT_FOUND", message);
+  }
+}
+
+/** The thing changed under you (e.g. another device answered first). */
+export class ConflictError extends AppError {
+  constructor(message: string) {
+    super(409, "CONFLICT", message);
+  }
+}
+
+/** The thing is finished for good (e.g. a call that ended or rang out). */
+export class GoneError extends AppError {
+  constructor(message: string) {
+    super(410, "GONE", message);
   }
 }
 
