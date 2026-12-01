@@ -1,4 +1,7 @@
 import { RoomServiceClient, WebhookReceiver } from "livekit-server-sdk";
+import { withTimeout } from "../lib/timeout.js";
+
+const TIMEOUT_MS = 5000;
 
 export interface CallRooms {
   /** Closes a call's room: everyone in it (the translator too) is disconnected. */
@@ -30,7 +33,7 @@ export function createCallRooms({
   const client = new RoomServiceClient(https(url), apiKey, apiSecret);
   return {
     async close(room) {
-      await client.deleteRoom(room);
+      await withTimeout(client.deleteRoom(room), TIMEOUT_MS);
     },
   };
 }

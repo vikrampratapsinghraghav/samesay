@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DeviceStore, DeviceToken } from "../../data/device-store.js";
 import { createLogger } from "../../lib/logger.js";
 import type { ApnsSender, PushResult } from "../../services/apns.js";
@@ -129,4 +129,34 @@ describe("push ringer", () => {
     await pushFails.ringer.ring(CALL);
     expect(pushFails.logs.filter((l) => l["level"] === "warn")).toHaveLength(2);
   });
+
+  it("a push that hangs never holds up the call for more than 4 seconds", async () => {
+    vi.useFakeTimers();
+    const logs: Record<string, unknown>[] = [];
+    const ringer = createPushRinger({
+      devices: {
+        register: () => Promise.resolve(),
+        remove: () => Promise.resolve(),
+        drop: () => Promise.resolve(),
+        forUser: () => new Promise(() => undefined),
+      },
+      names: {
+        displayName: () => Promise.resolve("Vikram"),
+        languages: () => Promise.resolve([]),
+        translatedSecondsToday: () => Promise.resolve(0),
+      },
+      logger: createLogger({
+        level: "debug",
+        write: (line) => logs.push(JSON.parse(line) as Record<string, unknown>),
+      }),
+    });
+    const ringing = ringer.ring(CALL);
+    await vi.advanceTimersByTimeAsync(4000);
+    await expect(ringing).resolves.toBeUndefined();
+    expect(logs[0]).toMatchObject({ level: "error", msg: "ringing failed", callId: "call-1" });
+  });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });

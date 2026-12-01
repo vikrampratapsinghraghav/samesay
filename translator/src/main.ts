@@ -31,7 +31,10 @@ export default defineAgent({
     const env = loadEnv();
     await ctx.connect(undefined, AutoSubscribe.AUDIO_ONLY);
     await interpretRoom(ctx.room, plan, {
-      translate: createClaudeTranslator(new Anthropic({ apiKey: env.ANTHROPIC_API_KEY })),
+      // One sentence should translate in about a second; never let one stall the queue.
+      translate: createClaudeTranslator(
+        new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 8000, maxRetries: 1 }),
+      ),
       speak: createElevenLabsSpeech({ apiKey: env.ELEVENLABS_API_KEY }),
       listen: (language, onSentence) =>
         createLiveListener({

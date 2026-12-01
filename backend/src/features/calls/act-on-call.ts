@@ -68,14 +68,15 @@ export function createActOnCall({
       to: saved.state,
       ...(saved.seconds === null ? {} : { seconds: saved.seconds }),
     });
-    if (saved.state === "accepted" && call.state === "ringing") await onAccepted(saved);
-    if (isTerminal(saved.state)) await onFinished(saved);
+    // Other phones stop ringing first; the translator and room closing come after.
     if (call.state === "ringing" && saved.state !== "ringing") {
       await ringer.stop(
         ringTarget(saved),
         action === "answer" && device ? { exceptDevice: device } : {},
       );
     }
+    if (saved.state === "accepted" && call.state === "ringing") await onAccepted(saved);
+    if (isTerminal(saved.state)) await onFinished(saved);
     return saved;
   }
 

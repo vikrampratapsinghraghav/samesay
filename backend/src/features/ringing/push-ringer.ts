@@ -1,12 +1,15 @@
 import type { DeviceStore, DeviceToken } from "../../data/device-store.js";
 import type { ProfileStore } from "../../data/profile-store.js";
 import type { Logger } from "../../lib/logger.js";
+import { withTimeout } from "../../lib/timeout.js";
 import type { ApnsSender, PushResult } from "../../services/apns.js";
 import type { FcmSender } from "../../services/fcm.js";
 import type { Ringer, RingTarget } from "../../services/ringer.js";
 
 /** A "stop" is still worth delivering a little after the ring time is up. */
 const STOP_TTL_MS = 2 * 60_000;
+/** Ringing never holds up starting or answering a call for longer than this. */
+const PUSH_TIMEOUT_MS = 4000;
 
 /**
  * Rings and stops ringing the callee's phones: iPhones through Apple VoIP push, Androids through
@@ -42,7 +45,11 @@ export function createPushRinger({
     }
     if (result === "gone") await devices.drop(device.token);
     if (result === "failed") {
-      logger.warn("push failed", { event: data["event"], platform: device.platform });
+      logger.warn("push failed", {
+        callId: data["callId"],
+        event: data["event"],
+        platform: device.platform,
+      });
     }
   }
 
@@ -53,26 +60,36 @@ export function createPushRinger({
     exceptDevice?: string,
   ) {
     try {
-      const [targets, callerName] = await Promise.all([
-        devices.forUser(call.calleeId),
-        names.displayName(call.callerId),
-      ]);
-      const data = {
-        event,
-        callId: call.callId,
-        code: call.code,
-        type: call.type,
-        callerName: callerName ?? "Samesay",
-      };
-      await Promise.all(
-        targets.filter((d) => d.deviceId !== exceptDevice).map((d) => push(d, data, expiresAt)),
-      );
+      await withTimeout(deliver(call, event, expiresAt, exceptDevice), PUSH_TIMEOUT_MS);
     } catch (err) {
       logger.error("ringing failed", {
+        callId: call.callId,
         event,
         error: err instanceof Error ? err.message : String(err),
       });
     }
+  }
+
+  async function deliver(
+    call: RingTarget,
+    event: "ring" | "stop",
+    expiresAt: Date,
+    exceptDevice?: string,
+  ) {
+    const [targets, callerName] = await Promise.all([
+      devices.forUser(call.calleeId),
+      names.displayName(call.callerId),
+    ]);
+    const data = {
+      event,
+      callId: call.callId,
+      code: call.code,
+      type: call.type,
+      callerName: callerName ?? "Samesay",
+    };
+    await Promise.all(
+      targets.filter((d) => d.deviceId !== exceptDevice).map((d) => push(d, data, expiresAt)),
+    );
   }
 
   return {
