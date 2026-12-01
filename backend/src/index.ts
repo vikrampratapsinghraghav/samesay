@@ -1,7 +1,7 @@
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 import { loadEnv, type Env } from "./config/env.js";
-import { databaseProbe } from "./features/database-probe.js";
+import { databaseProbe } from "./features/readiness/database-probe.js";
 import { createLogger } from "./lib/logger.js";
 
 function loadEnvOrExit(): Env {

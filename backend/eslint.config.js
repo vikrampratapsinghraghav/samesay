@@ -1,22 +1,31 @@
+import path from "node:path";
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
+import { LAYERS, checkFilePath } from "./architecture.js";
 
 /**
- * Layer rules (see ARCHITECTURE.md). Each entry lists the folders a layer must NOT import.
- * Imports only go downward: routes → features → domain; features → data/services interfaces.
+ * Imports into a forbidden layer, e.g. "../routes/x.js" or "../../data/y.js".
+ * Starts at "../": from inside a layer folder, another layer is always at least one level up,
+ * so same-folder files like "./config.js" are not mistaken for the config layer.
  */
-const APP_LEVEL = ["routes", "features", "middleware", "app"];
-const LAYERS = {
-  routes: ["data", "services", "config", "app"],
-  middleware: ["routes", "features", "data", "services", "config", "app"],
-  features: ["routes", "middleware", "config", "app"],
-  domain: [...APP_LEVEL, "data", "services", "config", "errors"],
-  data: [...APP_LEVEL, "domain", "services"],
-  services: [...APP_LEVEL, "domain", "data"],
-  errors: [...APP_LEVEL, "domain", "data", "services", "config"],
-  lib: [...APP_LEVEL, "domain", "data", "services", "config", "errors"],
-  config: [...APP_LEVEL, "domain", "data", "services", "errors"],
-};
+const layerImport = (layer, target) => ({
+  regex: `^(\\.\\./)+${target}(/|\\.js$)`,
+  message: `"${layer}" must not import "${target}" (layer rule, see ARCHITECTURE.md).`,
+});
+
+/** A feature reaching into another feature: shared code belongs in domain/, lib/, data/ or services/. */
+const crossFeatureImports = [
+  {
+    regex: "^\\.\\./(?!\\.\\./)",
+    message:
+      "Features must not import other features. Extract shared code (ARCHITECTURE.md, Shared code).",
+  },
+  {
+    regex: "^(\\.\\./)+features/",
+    message:
+      "Features must not import other features. Extract shared code (ARCHITECTURE.md, Shared code).",
+  },
+];
 
 const layerRules = Object.entries(LAYERS).map(([layer, forbidden]) => ({
   files: [`src/${layer}/**/*.ts`],
@@ -24,17 +33,40 @@ const layerRules = Object.entries(LAYERS).map(([layer, forbidden]) => ({
     "no-restricted-imports": [
       "error",
       {
-        patterns: forbidden.map((target) => ({
-          regex: `^\\.{1,2}/(\\.\\./)*${target}(/|\\.js$)`,
-          message: `"${layer}" must not import "${target}" (layer rule, see ARCHITECTURE.md).`,
-        })),
+        patterns: [
+          ...forbidden.map((target) => layerImport(layer, target)),
+          ...(layer === "features" ? crossFeatureImports : []),
+        ],
       },
     ],
   },
 }));
 
+/** Local rule: file naming and placement, from architecture.js. */
+const samesay = {
+  rules: {
+    "file-placement": {
+      meta: { type: "problem", schema: [] },
+      create(context) {
+        return {
+          Program(node) {
+            const rel = path
+              .relative(import.meta.dirname, context.filename)
+              .split(path.sep)
+              .join("/");
+            const problem = checkFilePath(rel);
+            if (problem) context.report({ node, message: `${problem} (ARCHITECTURE.md, Naming).` });
+          },
+        };
+      },
+    },
+  },
+};
+
 export default tseslint.config(
   { ignores: ["dist", "coverage"] },
+  // No inline eslint-disable comments: rules cannot be switched off file by file.
+  { linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: "error" } },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {
@@ -42,9 +74,35 @@ export default tseslint.config(
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
   },
+  {
+    files: ["src/**/*.ts"],
+    plugins: { samesay },
+    rules: {
+      "samesay/file-placement": "error",
+      "@typescript-eslint/ban-ts-comment": [
+        "error",
+        { "ts-expect-error": true, "ts-ignore": true, "ts-nocheck": true, "ts-check": false },
+      ],
+      "@typescript-eslint/naming-convention": [
+        "error",
+        { selector: "typeLike", format: ["PascalCase"] },
+        { selector: "function", format: ["camelCase"] },
+        {
+          selector: "variable",
+          format: ["camelCase", "UPPER_CASE"],
+          leadingUnderscore: "forbid",
+        },
+        { selector: "parameter", format: ["camelCase"], leadingUnderscore: "allow" },
+      ],
+    },
+  },
   ...layerRules,
   {
-    files: ["*.js", "*.config.ts"],
+    files: ["*.js", "*.config.ts", "scripts/**/*.mjs"],
     ...tseslint.configs.disableTypeChecked,
+  },
+  {
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { globals: { console: "readonly", process: "readonly" } },
   },
 );

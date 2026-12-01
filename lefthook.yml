@@ -1,4 +1,13 @@
+# Local gates. Both run the full `verify` (architecture check, lint, format, typecheck, tests, knip).
+# Never bypass with --no-verify; CI runs the same checks and blocks the PR anyway.
 pre-commit:
   commands:
     verify:
       run: pnpm verify
+      fail_text: "verify failed: fix the errors above (see backend/ARCHITECTURE.md), do not bypass."
+
+pre-push:
+  commands:
+    verify:
+      run: pnpm verify
+      fail_text: "verify failed: fix before pushing."

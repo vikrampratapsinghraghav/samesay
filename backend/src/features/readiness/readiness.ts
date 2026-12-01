@@ -3,8 +3,8 @@ import {
   type CheckResult,
   type DependencyProbe,
   type ReadinessReport,
-} from "../domain/readiness.js";
-import { TimeoutError, withTimeout } from "../lib/timeout.js";
+} from "../../domain/readiness.js";
+import { TimeoutError, withTimeout } from "../../lib/timeout.js";
 
 /** Never passes probe error messages through: they can contain hosts or credentials. */
 async function runProbe(probe: DependencyProbe, timeoutMs: number): Promise<CheckResult> {

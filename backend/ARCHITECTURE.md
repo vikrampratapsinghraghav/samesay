@@ -4,7 +4,9 @@ Hono + TypeScript API for Samesay. `src/app.ts` composes the app from injected d
 
 ## Layers
 
-Imports only go downward. ESLint (`eslint.config.js`, `LAYERS`) fails the build on an upward import.
+Imports only go downward. The layer map lives in `architecture.js` (single source of truth); ESLint and `check:architecture` read it and fail the build on any violation. Change a rule there and here in the same commit.
+
+Every source file lives in one of these folders. Only `app.ts`, `app.test.ts` and `index.ts` sit directly in `src/`.
 
 | Folder        | Owns                                                                        | May import                                        |
 | ------------- | --------------------------------------------------------------------------- | ------------------------------------------------- |
@@ -17,6 +19,49 @@ Imports only go downward. ESLint (`eslint.config.js`, `LAYERS`) fails the build 
 | `errors/`     | `AppError` hierarchy and the client error envelope                          | lib                                               |
 | `lib/`        | Generic helpers: logger, timeout                                            | nothing app-specific                              |
 | `config/`     | Typed env (`loadEnv`), validated at startup                                 | lib                                               |
+
+Explicitly forbidden (lint error): `routes` → `data`/`services`/`config`; `middleware` → `routes`/`features`/`data`/`services`/`config`; `features` → `routes`/`middleware`/`config`/another feature; `domain` → anything app-level; `data` ↔ `services`; `data`/`services` → `domain`; anything → `app`.
+
+## Features
+
+- One folder per feature: `src/features/<feature-name>/`, exactly one level deep.
+- Every non-test file in a feature has a colocated `<file>.test.ts` (`check:architecture` fails otherwise).
+- A feature never imports another feature.
+- Scaffold with `pnpm --filter @samesay/backend new:feature <feature-name>`: it creates `<name>.ts` (use case with injected deps) and `<name>.test.ts` from `templates/feature/`, and passes `verify` as generated.
+
+## Shared code
+
+If code is reused by 2+ features, extract it to the shared layer **in the same PR**:
+
+| What is shared                        | Goes to     |
+| ------------------------------------- | ----------- |
+| Types, zod schemas, interfaces, rules | `domain/`   |
+| Generic helpers with no app knowledge | `lib/`      |
+| Database access                       | `data/`     |
+| External API calls                    | `services/` |
+
+The cross-feature import ban makes the extraction mandatory.
+
+## Naming
+
+| Thing                | Rule                                                 | Enforced by                              |
+| -------------------- | ---------------------------------------------------- | ---------------------------------------- |
+| Files and folders    | kebab-case; `.ts`, tests `<name>.test.ts`            | `samesay/file-placement`, check          |
+| Tests                | colocated next to the code they test                 | check (features), review                 |
+| Types, interfaces    | PascalCase                                           | `naming-convention`                      |
+| Functions, variables | camelCase; module constants may be UPPER_CASE        | `naming-convention`                      |
+| zod schemas          | camelCase `<thing>Schema`, type `Thing = z.infer<…>` | `naming-convention` (camelCase) + review |
+| Factories            | `create<Thing>(deps)` returns the configured fn      | review                                   |
+
+## Enforcement
+
+| Gate                           | Runs                                                                               |
+| ------------------------------ | ---------------------------------------------------------------------------------- |
+| `pnpm verify`                  | `check:architecture` → lint (0 warnings) → format → typecheck → tests → knip       |
+| pre-commit and pre-push hooks  | `pnpm verify` (lefthook)                                                           |
+| CI on every PR and `main` push | `verify`, `pnpm audit --prod` (`ci.yml`); PR checklist ticked (`pr-checklist.yml`) |
+
+No bypasses: inline `eslint-disable` is turned off (`noInlineConfig`), every `@ts-*` suppression comment is banned, and `check:architecture` rejects all of them in `src/`. A real exception goes in the PR under "Policy exceptions" with the reason, and the rule is changed in `architecture.js` and this file.
 
 ## Request pipeline
 

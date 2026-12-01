@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DependencyProbe } from "../domain/readiness.js";
+import type { DependencyProbe } from "../../domain/readiness.js";
 import { createReadinessCheck } from "./readiness.js";
 
 const checkReadiness = (probes: DependencyProbe[], timeoutMs: number) =>

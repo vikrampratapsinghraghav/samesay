@@ -1,0 +1,28 @@
+name: PR checklist
+# Separate from CI so editing the PR description re-runs only this check.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  checklist:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every checklist item ticked and exceptions stated
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          missing=0
+          for item in "Boundary compliance confirmed" "Reuse placement confirmed" "Tests added/updated" "No policy exceptions without explicit note"; do
+            if ! printf '%s' "$BODY" | grep -qiF -- "- [x] $item"; then
+              echo "::error::Unticked or missing checklist item: $item"
+              missing=1
+            fi
+          done
+          if ! printf '%s' "$BODY" | grep -qiE '^Policy exceptions:[[:space:]]*[^[:space:]<]'; then
+            echo "::error::Fill in 'Policy exceptions:' with 'none' or the exception and its reason"
+            missing=1
+          fi
+          exit $missing

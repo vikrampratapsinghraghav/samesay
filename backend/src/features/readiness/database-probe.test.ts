@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DatabaseHealth } from "../data/database.js";
+import type { DatabaseHealth } from "../../data/database.js";
 import { databaseProbe } from "./database-probe.js";
 
 const healthy: DatabaseHealth = {

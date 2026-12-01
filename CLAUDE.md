@@ -4,20 +4,29 @@ English ⇄ Uzbek chat and calls, each person heard in their own language and vo
 
 ## Layout
 - pnpm workspace. `backend/`: Hono + TypeScript API on Node 24.
-- Backend layers, pipeline, error contract and fail-closed rules: `backend/ARCHITECTURE.md`. ESLint enforces the layer rules.
+- Read `backend/ARCHITECTURE.md` before any backend change: layers, features, shared code, naming, enforcement, pipeline, error contract, fail-closed rules.
+- Structure rules live in `backend/architecture.js` (single source of truth); ESLint and `check:architecture` read it.
 - `src/app.ts` builds the app (`createApp(deps)`) with no side effects; `src/index.ts` is the only boot/env/wiring place.
-- Env vars are read only through `src/config/env.ts` (zod, fails fast).
-- Client errors always use the envelope in `src/errors/envelope.ts`; guards deny when unsure.
+- Env vars are read only through `src/config/env.ts` (zod, fails fast). Client errors always use `src/errors/envelope.ts`; guards deny when unsure.
 
 ## Commands
 - `pnpm --filter @samesay/backend dev`: run locally
-- `pnpm verify`: lint + format check + typecheck + tests + knip (pre-commit hook and CI run it)
+- `pnpm --filter @samesay/backend new:feature <kebab-name>`: scaffold a feature (always use it; never hand-make feature folders)
+- `pnpm verify`: architecture check + lint (0 warnings) + format + typecheck + tests + knip. Pre-commit, pre-push and CI run it.
 
-## Rules
-- TypeScript strict; no `any`. Validate every request body and external response with zod.
-- Tests next to code (`name.test.ts`); bug fix = failing test first. Never weaken a test.
+## Backend rules (machine-enforced; a failing gate means fix the code, not the rule)
+- Imports only go downward (`routes` → `features` → `domain`; `features` → `data`/`services` interfaces). A feature never imports another feature.
+- Code reused by 2+ features moves to `domain/`, `lib/`, `data/` or `services/` in the same PR.
+- Files and folders kebab-case; types PascalCase; functions/variables camelCase (module constants UPPER_CASE).
+- One folder per feature in `src/features/<name>/`; every feature file has a colocated `<file>.test.ts`.
+- No `any`, no `eslint-disable`, no `@ts-*` suppressions, no `--no-verify`. A genuine exception: note it in the PR under "Policy exceptions" and change `architecture.js` + `ARCHITECTURE.md` together.
+
+## Other rules
+- Validate every request body and external response with zod.
+- Bug fix = failing test first. Never delete, skip or weaken a test.
 - No secrets in code; document vars in `backend/.env.example`.
 - Pin exact versions of the latest stable releases (`npm view <pkg> version`).
+- PRs use `.github/PULL_REQUEST_TEMPLATE.md`; CI fails a PR with an unticked checklist.
 
 ## Working style
 - Short replies: the point first, then at most 5 bullets.

@@ -4,7 +4,7 @@ import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
 import { PayloadTooLargeError } from "./errors/app-error.js";
 import type { DependencyProbe } from "./domain/readiness.js";
-import { createReadinessCheck } from "./features/readiness.js";
+import { createReadinessCheck } from "./features/readiness/readiness.js";
 import type { Logger } from "./lib/logger.js";
 import type { AppEnv } from "./middleware/context.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";

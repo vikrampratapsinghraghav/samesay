@@ -1,5 +1,5 @@
-import type { DependencyProbe } from "../domain/readiness.js";
-import type { DatabaseHealth } from "../data/database.js";
+import type { DependencyProbe } from "../../domain/readiness.js";
+import type { DatabaseHealth } from "../../data/database.js";
 
 /** Database readiness: reachable AND RLS confirmed on every table. Anything less fails. */
 export function databaseProbe(db: DatabaseHealth | undefined): DependencyProbe {
