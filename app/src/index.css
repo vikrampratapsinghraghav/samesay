@@ -1,0 +1,34 @@
+/* Mobile basics only. No theme yet: colours and fonts stay system defaults. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+
+#root {
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+/* iPhone Safari zooms into inputs under 16px. */
+input,
+textarea,
+select {
+  font-size: max(16px, 1rem);
+}
+
+button {
+  touch-action: manipulation;
+}
