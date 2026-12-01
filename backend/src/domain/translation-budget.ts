@@ -3,3 +3,6 @@
  * (speech to text, Claude, voices), and anonymous guests are cheap to create, so theirs is smaller.
  */
 export const TRANSLATION_SECONDS_PER_DAY = { user: 120 * 60, guest: 20 * 60 } as const;
+
+/** Characters of chat messages each person may have translated per day. */
+export const CHAT_CHARACTERS_PER_DAY = { user: 20_000, guest: 3_000 } as const;

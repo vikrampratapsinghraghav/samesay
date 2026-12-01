@@ -71,6 +71,11 @@ export interface CallStore {
   find(id: string): Promise<StoredCall | null>;
   /** Applies `changes` only if the call is still `from`; null when another writer got there first. */
   updateIfState(id: string, from: StoredState, changes: CallChanges): Promise<StoredCall | null>;
+  /** A chat's calls for its timeline: newest first before `before`, or oldest first after `after`. */
+  listByConversation(
+    conversationId: string,
+    cursor: { before?: Date; after?: Date; limit: number },
+  ): Promise<StoredCall[]>;
   /** The call in a LiveKit room (rooms are named after the call code). */
   findByCode(code: string): Promise<StoredCall | null>;
   /**
@@ -147,6 +152,19 @@ export function createSupabaseCallStore(db: SupabaseAdmin): CallStore {
           .eq("state", from)
           .select("*"),
       );
+    },
+
+    async listByConversation(conversationId, { before, after, limit }) {
+      let query = db.from("calls").select("*").eq("conversation_id", conversationId);
+      if (after) {
+        query = query
+          .gt("created_at", after.toISOString())
+          .order("created_at", { ascending: true });
+      } else {
+        if (before) query = query.lt("created_at", before.toISOString());
+        query = query.order("created_at", { ascending: false });
+      }
+      return rows(await query.limit(limit));
     },
 
     async findByCode(code) {

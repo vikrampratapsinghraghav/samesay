@@ -83,6 +83,16 @@ export function createMemoryCallStore({
       return Promise.resolve(next);
     },
 
+    listByConversation(conversationId, { before, after, limit }) {
+      const mine = [...calls.values()].filter((c) => c.conversationId === conversationId);
+      const page = after
+        ? mine.filter((c) => c.createdAt > after).sort((a, b) => +a.createdAt - +b.createdAt)
+        : mine
+            .filter((c) => !before || c.createdAt < before)
+            .sort((a, b) => +b.createdAt - +a.createdAt);
+      return Promise.resolve(page.slice(0, limit));
+    },
+
     findByCode(code) {
       return Promise.resolve([...calls.values()].find((c) => c.code === code) ?? null);
     },

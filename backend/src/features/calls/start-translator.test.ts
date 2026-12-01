@@ -32,6 +32,7 @@ function setup({
           })),
         ),
       translatedSecondsToday: (id) => Promise.resolve(usedToday[id] ?? 0),
+      findByUsername: () => Promise.resolve(null),
     },
     markTranslated: (callId) => {
       marked.push(callId);

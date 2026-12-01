@@ -79,3 +79,61 @@ export const publicCallSchema = z.object({
   seconds: z.number().int().nonnegative().nullable(),
 });
 export type PublicCall = z.infer<typeof publicCallSchema>;
+
+// ---------- chats ----------
+
+/** pending: being translated; done: translation attached; failed: sent untranslated; none: same language. */
+export const translationStatusSchema = z.enum(["pending", "done", "failed", "none"]);
+
+/** A message as the API returns it, and as apps show it. */
+export const publicMessageSchema = z.object({
+  id: z.uuid(),
+  conversationId: z.uuid(),
+  senderId: z.uuid(),
+  /** The sending app's id for it, so a resend is recognised. */
+  clientId: z.uuid(),
+  body: z.string(),
+  lang: z.string(),
+  translation: z.string().nullable(),
+  translationLang: z.string().nullable(),
+  translationStatus: translationStatusSchema,
+  createdAt: isoDate,
+});
+export type PublicMessage = z.infer<typeof publicMessageSchema>;
+
+/** Someone you can chat with: never their phone number. */
+export const publicPersonSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  username: z.string(),
+  lang: z.string(),
+});
+export type PublicPerson = z.infer<typeof publicPersonSchema>;
+
+/** One row of the chat list. */
+export const publicConversationSchema = z.object({
+  id: z.uuid(),
+  other: publicPersonSchema,
+  lastMessage: z
+    .object({
+      id: z.uuid(),
+      senderId: z.uuid(),
+      body: z.string(),
+      translation: z.string().nullable(),
+    })
+    .nullable(),
+  lastCall: z.object({ type: z.enum(["audio", "video"]), state: callStateSchema }).nullable(),
+  lastAt: isoDate,
+  unread: z.number().int().nonnegative(),
+});
+export type PublicConversation = z.infer<typeof publicConversationSchema>;
+
+/** A chat's timeline mixes messages and calls, newest first. */
+export const timelineItemSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("message"), message: publicMessageSchema }),
+  z.object({ kind: z.literal("call"), call: publicCallSchema }),
+]);
+export type TimelineItem = z.infer<typeof timelineItemSchema>;
+
+/** Realtime broadcast channel for "typing…" in one chat (never stored). */
+export const typingChannel = (conversationId: string): string => `typing:${conversationId}`;

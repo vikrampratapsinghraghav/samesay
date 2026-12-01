@@ -3,6 +3,9 @@ import {
   TRANSLATOR_AGENT,
   callIdentity,
   publicCallSchema,
+  publicMessageSchema,
+  timelineItemSchema,
+  typingChannel,
   captionSchema,
   translationTrackName,
   translatorDispatchSchema,
@@ -65,5 +68,27 @@ describe("contracts", () => {
     };
     expect(publicCallSchema.safeParse(call).success).toBe(true);
     expect(publicCallSchema.safeParse({ ...call, state: "flying" }).success).toBe(false);
+  });
+
+  it("a message without a translation yet is pending, and timeline items say what they are", () => {
+    const message = {
+      id: "9b2c1f4e-0000-4000-8000-000000000001",
+      conversationId: "9b2c1f4e-0000-4000-8000-0000000000c1",
+      senderId: "9b2c1f4e-0000-4000-8000-0000000000a1",
+      clientId: "9b2c1f4e-0000-4000-8000-0000000000d1",
+      body: "See you at 7",
+      lang: "en",
+      translation: null,
+      translationLang: null,
+      translationStatus: "pending",
+      createdAt: "2026-12-01T12:00:00.000Z",
+    };
+    expect(publicMessageSchema.safeParse(message).success).toBe(true);
+    expect(timelineItemSchema.safeParse({ kind: "message", message }).success).toBe(true);
+    expect(timelineItemSchema.safeParse({ kind: "message", call: message }).success).toBe(false);
+  });
+
+  it("names a chat's typing channel", () => {
+    expect(typingChannel("c1")).toBe("typing:c1");
   });
 });

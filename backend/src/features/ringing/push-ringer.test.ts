@@ -53,6 +53,7 @@ function setup({
       displayName: () => Promise.resolve("Vikram"),
       languages: () => Promise.resolve([]),
       translatedSecondsToday: () => Promise.resolve(0),
+      findByUsername: () => Promise.resolve(null),
     },
     apns: {
       send: (push) => {
@@ -144,6 +145,7 @@ describe("push ringer", () => {
         displayName: () => Promise.resolve("Vikram"),
         languages: () => Promise.resolve([]),
         translatedSecondsToday: () => Promise.resolve(0),
+        findByUsername: () => Promise.resolve(null),
       },
       logger: createLogger({
         level: "debug",

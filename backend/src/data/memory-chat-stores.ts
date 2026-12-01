@@ -1,0 +1,168 @@
+import { randomUUID } from "node:crypto";
+import type { ConversationStore, ConversationSummary } from "./conversation-store.js";
+import type { MessageStore, StoredMessage } from "./message-store.js";
+import type { Person, ProfileStore } from "./profile-store.js";
+
+export interface MemoryPerson extends Person {
+  isGuest?: boolean;
+}
+
+interface Membership {
+  userId: string;
+  lastDeliveredAt: Date | null;
+  lastReadAt: Date | null;
+}
+
+/**
+ * In-memory people, chats and messages with the same rules as the database: one chat per
+ * pair, no self-chat, a resend with the same client id never doubles, translations only land
+ * on pending messages, marks only move forward. For tests and local runs without Supabase.
+ */
+export function createMemoryChatStores({
+  people,
+  now,
+}: {
+  people: readonly MemoryPerson[];
+  now: () => Date;
+}): { profiles: ProfileStore; conversations: ConversationStore; messages: MessageStore } {
+  const byId = new Map(people.map((p) => [p.id, p]));
+  const chats = new Map<string, { pairKey: string; createdAt: Date; members: Membership[] }>();
+  const messages: StoredMessage[] = [];
+  const latestIn = (conversationId: string) =>
+    messages
+      .filter((m) => m.conversationId === conversationId)
+      .sort((a, b) => +b.createdAt - +a.createdAt)[0];
+
+  const profiles: ProfileStore = {
+    displayName: (id) => Promise.resolve(byId.get(id)?.name ?? null),
+    languages: (ids) =>
+      Promise.resolve(
+        ids.flatMap((id) => {
+          const p = byId.get(id);
+          return p
+            ? [{ userId: id, lang: p.lang, voiceId: null, isGuest: p.isGuest ?? false }]
+            : [];
+        }),
+      ),
+    translatedSecondsToday: () => Promise.resolve(0),
+    findByUsername: (username) => {
+      const p = people.find((x) => x.username === username.toLowerCase());
+      return Promise.resolve(
+        p ? { id: p.id, name: p.name, username: p.username, lang: p.lang } : null,
+      );
+    },
+  };
+
+  const conversations: ConversationStore = {
+    open(userId, otherId) {
+      if (userId === otherId) return Promise.reject(new Error("SELF_CHAT"));
+      const pairKey = [userId, otherId].sort().join(":");
+      const existing = [...chats.entries()].find(([, c]) => c.pairKey === pairKey);
+      if (existing) return Promise.resolve(existing[0]);
+      const id = randomUUID();
+      const member = (u: string): Membership => ({
+        userId: u,
+        lastDeliveredAt: null,
+        lastReadAt: null,
+      });
+      chats.set(id, { pairKey, createdAt: now(), members: [member(userId), member(otherId)] });
+      return Promise.resolve(id);
+    },
+
+    otherMember(conversationId, userId) {
+      const members = chats.get(conversationId)?.members.map((m) => m.userId) ?? [];
+      if (!members.includes(userId)) return Promise.resolve(null);
+      return Promise.resolve(members.find((id) => id !== userId) ?? null);
+    },
+
+    list(userId) {
+      const rows: ConversationSummary[] = [];
+      for (const [id, chat] of chats) {
+        const me = chat.members.find((m) => m.userId === userId);
+        const other = byId.get(chat.members.find((m) => m.userId !== userId)?.userId ?? "");
+        if (!me || !other) continue;
+        const last = latestIn(id);
+        rows.push({
+          conversationId: id,
+          other: { id: other.id, name: other.name, username: other.username, lang: other.lang },
+          lastMessage: last
+            ? {
+                id: last.id,
+                senderId: last.senderId,
+                body: last.body,
+                translation: last.translation,
+              }
+            : null,
+          lastCall: null,
+          lastAt: last?.createdAt ?? chat.createdAt,
+          unread: messages.filter(
+            (m) =>
+              m.conversationId === id &&
+              m.senderId !== userId &&
+              (me.lastReadAt === null || m.createdAt > me.lastReadAt),
+          ).length,
+        });
+      }
+      return Promise.resolve(rows.sort((a, b) => +b.lastAt - +a.lastAt));
+    },
+
+    markSeen(conversationId, userId, kind, at) {
+      const me = chats.get(conversationId)?.members.find((m) => m.userId === userId);
+      if (me) {
+        if (!me.lastDeliveredAt || me.lastDeliveredAt < at) me.lastDeliveredAt = at;
+        if (kind === "read" && (!me.lastReadAt || me.lastReadAt < at)) me.lastReadAt = at;
+      }
+      return Promise.resolve();
+    },
+  };
+
+  const messageStore: MessageStore = {
+    insert(m) {
+      const existing = messages.find(
+        (x) =>
+          x.conversationId === m.conversationId &&
+          x.senderId === m.senderId &&
+          x.clientId === m.clientId,
+      );
+      if (existing) return Promise.resolve({ message: existing, created: false });
+      const message: StoredMessage = {
+        id: randomUUID(),
+        ...m,
+        translation: null,
+        translationLang: null,
+        createdAt: now(),
+      };
+      messages.push(message);
+      return Promise.resolve({ message, created: true });
+    },
+
+    setTranslation(id, outcome) {
+      const i = messages.findIndex((m) => m.id === id && m.translationStatus === "pending");
+      const current = messages[i];
+      if (!current) return Promise.resolve(null);
+      const next: StoredMessage =
+        outcome.status === "done"
+          ? {
+              ...current,
+              translationStatus: "done",
+              translation: outcome.translation,
+              translationLang: outcome.translationLang,
+            }
+          : { ...current, translationStatus: outcome.status };
+      messages[i] = next;
+      return Promise.resolve(next);
+    },
+
+    page(conversationId, { before, after, limit }) {
+      const mine = messages.filter((m) => m.conversationId === conversationId);
+      const page = after
+        ? mine.filter((m) => m.createdAt > after).sort((a, b) => +a.createdAt - +b.createdAt)
+        : mine
+            .filter((m) => !before || m.createdAt < before)
+            .sort((a, b) => +b.createdAt - +a.createdAt);
+      return Promise.resolve(page.slice(0, limit));
+    },
+  };
+
+  return { profiles, conversations, messages: messageStore };
+}

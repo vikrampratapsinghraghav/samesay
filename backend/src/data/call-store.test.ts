@@ -142,6 +142,15 @@ describe("Supabase call store", () => {
     );
   });
 
+  it("lists a chat's calls for its timeline, newest first", async () => {
+    const { store, seen } = fakeSupabase(() => ({ json: [ROW] }));
+    await expect(
+      store.listByConversation(ROW.conversation_id, { limit: 50 }),
+    ).resolves.toHaveLength(1);
+    expect(seen[0]?.search.get("conversation_id")).toBe(`eq.${ROW.conversation_id}`);
+    expect(seen[0]?.search.get("order")).toBe("created_at.desc");
+  });
+
   it("finds the call for a LiveKit room by its code", async () => {
     const { store, seen } = fakeSupabase(() => ({ json: [ROW] }));
     await expect(store.findByCode(ROW.code)).resolves.toMatchObject({ id: ROW.id });
