@@ -16,6 +16,9 @@ import { createClaudeTranslator } from "./services/claude-translate.js";
 import { createLiveListener } from "./services/elevenlabs-listen.js";
 import { createElevenLabsSpeech } from "./services/elevenlabs-speech.js";
 
+// Checked when the worker starts, so a missing key fails the deploy, not the first real call.
+const env = loadEnv();
+
 /**
  * Entry for each call the backend dispatches: read who speaks what from the job metadata, join
  * the room (audio only) and interpret until the call ends. Same-language calls need nothing.
@@ -24,11 +27,14 @@ export default defineAgent({
   entry: async (ctx: JobContext) => {
     const logger = log();
     const plan = parseCallPlan(ctx.job.metadata);
-    if (!plan) {
+    if (plan === "same-language") {
       logger.info({ room: ctx.job.room?.name }, "nothing to translate in this call");
       return;
     }
-    const env = loadEnv();
+    if (plan === "invalid") {
+      logger.warn({ room: ctx.job.room?.name }, "dispatch metadata doesn't match the translator");
+      return;
+    }
     await ctx.connect(undefined, AutoSubscribe.AUDIO_ONLY);
     await interpretRoom(ctx.room, plan, {
       // One sentence should translate in about a second; never let one stall the queue.

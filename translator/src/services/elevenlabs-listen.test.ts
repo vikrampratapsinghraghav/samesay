@@ -18,6 +18,7 @@ class FakeSocket extends EventEmitter {
 }
 
 function setup() {
+  let clock = 0;
   const sockets: { socket: FakeSocket; url: string; headers: Record<string, string> }[] = [];
   const sentences: string[] = [];
   const errors: string[] = [];
@@ -31,8 +32,17 @@ function setup() {
       sockets.push({ socket, url, headers });
       return socket;
     },
+    now: () => clock,
   });
-  return { listener, sockets, sentences, errors };
+  return {
+    listener,
+    sockets,
+    sentences,
+    errors,
+    wait: (ms: number) => {
+      clock += ms;
+    },
+  };
 }
 
 const tenMs = () => new Int16Array(160).fill(100);
@@ -74,13 +84,37 @@ describe("live listener (ElevenLabs Scribe)", () => {
     expect(sentences).toEqual(["Salom, qalaysiz?"]);
   });
 
-  it("reports errors and reconnects after a drop", () => {
-    const { listener, sockets, errors } = setup();
+  it("reports errors and reconnects after a drop, backing off while it keeps failing", () => {
+    const { listener, sockets, errors, wait } = setup();
     listener.endSentence();
     sockets[0]?.socket.reply({ message_type: "auth_error" });
     expect(errors).toEqual(["Listening failed: auth_error"]);
     sockets[0]?.socket.emit("close");
     listener.endSentence();
+    expect(sockets).toHaveLength(1); // waits 1 s before trying again
+    wait(1000);
+    listener.endSentence();
     expect(sockets).toHaveLength(2);
+    sockets[1]?.socket.emit("close");
+    wait(1000);
+    listener.endSentence();
+    expect(sockets).toHaveLength(2); // now 2 s
+    wait(1000);
+    listener.endSentence();
+    expect(sockets).toHaveLength(3);
+  });
+
+  it("a message that isn't JSON is reported, never thrown", () => {
+    const { listener, sockets, errors } = setup();
+    listener.endSentence();
+    expect(() => sockets[0]?.socket.emit("message", Buffer.from("<html>"))).not.toThrow();
+    expect(errors).toEqual(["Listening sent a message that isn't JSON"]);
+  });
+
+  it("while the socket is down, only the last ~3 seconds of audio are kept", () => {
+    const { listener, sockets } = setup();
+    for (let i = 0; i < 50; i++) listener.endSentence();
+    sockets[0]?.socket.emit("open");
+    expect(sockets[0]?.socket.sent).toHaveLength(30);
   });
 });

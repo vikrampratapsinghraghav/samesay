@@ -32,22 +32,26 @@ const metadataSchema = z.object({
   limitSeconds: z.number().int().min(60).max(86_400),
 });
 
-/** The plan for one call, or null when there's nothing to translate or the metadata is broken. */
-export function parseCallPlan(metadata: string): CallPlan | null {
+/**
+ * The plan for one call; "same-language" when there's nothing to translate; "invalid" when the
+ * metadata is broken (a backend/translator mismatch, worth a warning).
+ */
+export function parseCallPlan(metadata: string): CallPlan | "same-language" | "invalid" {
   let raw: unknown;
   try {
     raw = JSON.parse(metadata);
   } catch {
-    return null;
+    return "invalid";
   }
   const parsed = metadataSchema.safeParse(raw);
-  if (!parsed.success) return null;
+  if (!parsed.success) return "invalid";
   const [a, b] = parsed.data.participants.map((p): Person => ({
     userId: p.userId,
     lang: p.lang,
     voice: p.voiceId ?? STANDARD_VOICE,
   }));
-  if (!a || !b || a.lang === b.lang) return null;
+  if (!a || !b) return "invalid";
+  if (a.lang === b.lang) return "same-language";
   const people = new Map([
     [a.userId, a],
     [b.userId, b],

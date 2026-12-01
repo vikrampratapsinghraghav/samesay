@@ -16,7 +16,13 @@ export type TranslatorEnv = z.infer<typeof envSchema>;
 
 /** Validates the environment; throws (without echoing values) when something is missing. */
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): TranslatorEnv {
-  const parsed = envSchema.safeParse(source);
+  // `KEY=` or `KEY="  "` means unset, as in the backend.
+  const present = Object.fromEntries(
+    Object.entries(source)
+      .map(([key, value]) => [key, value?.trim()] as const)
+      .filter((entry): entry is readonly [string, string] => Boolean(entry[1])),
+  );
+  const parsed = envSchema.safeParse(present);
   if (!parsed.success) throw new Error(`Invalid environment:\n${z.prettifyError(parsed.error)}`);
   return parsed.data;
 }

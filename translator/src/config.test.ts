@@ -26,4 +26,8 @@ describe("translator settings", () => {
     expect(message).toMatch(/ELEVENLABS_API_KEY/);
     expect(message).not.toContain("short-secret");
   });
+
+  it("a blank value counts as missing", () => {
+    expect(() => loadEnv({ ...OK, ANTHROPIC_API_KEY: "   " })).toThrow(/ANTHROPIC_API_KEY/);
+  });
 });
