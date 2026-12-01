@@ -25,7 +25,7 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 - [x] A losing answer gets the true reason (cancelled or ended), not always "answered elsewhere"
 - [ ] Logs carry the request id; push failures log the call id and Apple's or Google's reason
 - [ ] Phone registration as one atomic database function
-- [ ] Shared contract package: agent name, translator metadata, LiveKit identity
+- [x] Shared contract package `@samesay/contracts`: agent name, translator metadata, LiveKit identity, data topics, caption shape
 - [ ] One `publicCall` schema for the API and Realtime (`answered_device` removed from the table: nothing needed it)
 - [x] Translator robustness: bad socket messages can't crash it; backoff (1–10 s) and a 3 s buffer on reconnect; Claude timeout; settings checked at startup; broken dispatch metadata logged as a warning
 - [ ] Tests for the translator's room wiring (needs a fake LiveKit room)

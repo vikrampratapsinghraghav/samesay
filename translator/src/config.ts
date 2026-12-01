@@ -1,8 +1,5 @@
 import { z } from "zod";
 
-/** The name the backend dispatches; only calls that ask for it get this translator. */
-export const AGENT_NAME = "samesay-translator";
-
 const envSchema = z.object({
   ELEVENLABS_API_KEY: z.string().min(20),
   ANTHROPIC_API_KEY: z.string().min(20),

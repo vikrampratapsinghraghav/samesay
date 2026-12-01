@@ -1,13 +1,5 @@
+import type { Caption } from "@samesay/contracts";
 import { languageName, type Person } from "./call-plan.js";
-
-/** What both screens show for one spoken sentence. `translated` is null when translation failed. */
-export interface Caption {
-  speaker: string;
-  original: string;
-  translated: string | null;
-  /** Language of the caption's main line. */
-  lang: string;
-}
 
 export interface InterpreterDeps {
   speaker: Person;

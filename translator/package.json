@@ -22,6 +22,7 @@
     "@anthropic-ai/sdk": "1.14.0",
     "@livekit/agents": "1.11.0",
     "@livekit/rtc-node": "1.2.3",
+    "@samesay/contracts": "workspace:*",
     "ws": "8.23.1",
     "zod": "4.6.7"
   },

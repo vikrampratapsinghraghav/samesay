@@ -12,18 +12,19 @@ import {
   type Room,
   type Track,
 } from "@livekit/rtc-node";
-import { userIdOf, type CallPlan, type Person } from "./call-plan.js";
-import { createInterpreter, type Caption, type InterpreterDeps } from "./interpreter.js";
+import {
+  CAPTIONS_TOPIC,
+  TRANSLATION_STATUS_TOPIC,
+  translationTrackName,
+  userIdOf,
+  type Caption,
+} from "@samesay/contracts";
+import type { CallPlan, Person } from "./call-plan.js";
+import { createInterpreter, type InterpreterDeps } from "./interpreter.js";
 import { splitFrames } from "./pcm.js";
 import { LISTEN_SAMPLE_RATE } from "./services/elevenlabs-listen.js";
 import { SPEECH_SAMPLE_RATE } from "./services/elevenlabs-speech.js";
 import { createUtteranceDetector } from "./utterance-detector.js";
-
-/** Apps subscribe to `translation:<their user id>` and the "captions" data topic. */
-export const translationTrackName = (listenerId: string): string => `translation:${listenerId}`;
-export const CAPTIONS_TOPIC = "captions";
-/** `{ "state": "limit-reached" }` when today's translation budget for this call is used up. */
-export const STATUS_TOPIC = "translation-status";
 
 export interface RoomServices {
   translate: InterpreterDeps["translate"];
@@ -69,7 +70,7 @@ export async function interpretRoom(room: Room, plan: CallPlan, services: RoomSe
     void local
       .publishData(new TextEncoder().encode(JSON.stringify({ state: "limit-reached" })), {
         reliable: true,
-        topic: STATUS_TOPIC,
+        topic: TRANSLATION_STATUS_TOPIC,
       })
       .catch(() => undefined);
   }, plan.limitSeconds * 1000);

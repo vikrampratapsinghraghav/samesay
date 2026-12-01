@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STANDARD_VOICE, languageName, parseCallPlan, userIdOf } from "./call-plan.js";
+import { STANDARD_VOICE, languageName, parseCallPlan } from "./call-plan.js";
 
 const META = JSON.stringify({
   participants: [
@@ -49,11 +49,6 @@ describe("call plan", () => {
     const noLimit = JSON.parse(META) as Record<string, unknown>;
     delete noLimit["limitSeconds"];
     expect(parseCallPlan(JSON.stringify(noLimit))).toBe("invalid");
-  });
-
-  it("finds the user behind a LiveKit identity (user:device)", () => {
-    expect(userIdOf("vikram:iphone-15")).toBe("vikram");
-    expect(userIdOf("agent-xyz")).toBe("agent-xyz");
   });
 
   it("names languages in English for the translation prompt", () => {

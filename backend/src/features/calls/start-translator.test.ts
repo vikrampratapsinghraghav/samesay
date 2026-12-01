@@ -40,7 +40,7 @@ function setup({
     dispatch: {
       start: (room, metadata) => {
         if (failDispatch) return Promise.reject(new Error("livekit down"));
-        dispatched.push({ room, metadata: JSON.parse(metadata) });
+        dispatched.push({ room, metadata });
         return Promise.resolve();
       },
     },

@@ -1,3 +1,4 @@
+import { callIdentity } from "@samesay/contracts";
 import type { CallStore } from "../../data/call-store.js";
 import { transition } from "../../domain/call-state.js";
 import { ConflictError, NotFoundError, ServiceUnavailableError } from "../../errors/app-error.js";
@@ -45,7 +46,7 @@ export function createJoinCall({
         });
         // One identity per person: joining from a second device replaces the first in the
         // room instead of adding another participant (and another paid translation stream).
-        return tokens.forCall({ room: call.code, identity: actorId });
+        return tokens.forCall({ room: call.code, identity: callIdentity(actorId) });
       }
     }
     throw new ConflictError("This call just changed. Try again");

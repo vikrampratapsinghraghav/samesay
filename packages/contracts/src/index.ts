@@ -1,0 +1,48 @@
+/**
+ * What the backend, the translator and the apps agree on. A change here is a change to all of
+ * them: the backend dispatches with these shapes, the translator reads them, apps listen to them.
+ */
+import { z } from "zod";
+
+/** The LiveKit agent the backend dispatches into answered calls. */
+export const TRANSLATOR_AGENT = "samesay-translator";
+
+/** Sent with the dispatch: who speaks what, in which voice, and how long translation may run. */
+export const translatorDispatchSchema = z.object({
+  participants: z
+    .array(
+      z.object({
+        userId: z.string().min(1),
+        lang: z.string().regex(/^[a-z]{2,3}$/),
+        voiceId: z.string().min(1).nullable(),
+      }),
+    )
+    .length(2),
+  limitSeconds: z.number().int().min(60).max(86_400),
+});
+export type TranslatorDispatch = z.infer<typeof translatorDispatchSchema>;
+
+/** A person's LiveKit identity in a call room: their user id, so a second device replaces the first. */
+export const callIdentity = (userId: string): string => userId;
+
+/** The user behind a LiveKit identity (older identities were "userId:device"). */
+export const userIdOf = (identity: string): string => identity.split(":")[0] ?? identity;
+
+/** The translator's audio track for one listener; apps subscribe only to their own. */
+export const translationTrackName = (listenerId: string): string => `translation:${listenerId}`;
+
+/** Data topic for captions: one JSON `Caption` per spoken sentence. */
+export const CAPTIONS_TOPIC = "captions";
+
+/** Data topic for translator status: `{ "state": "limit-reached" }`. */
+export const TRANSLATION_STATUS_TOPIC = "translation-status";
+
+export const captionSchema = z.object({
+  speaker: z.string(),
+  original: z.string(),
+  /** null when this sentence couldn't be translated. */
+  translated: z.string().nullable(),
+  /** Language of the caption's main line. */
+  lang: z.string(),
+});
+export type Caption = z.infer<typeof captionSchema>;

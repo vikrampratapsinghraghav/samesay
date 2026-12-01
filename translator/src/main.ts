@@ -10,7 +10,8 @@ import {
 } from "@livekit/agents";
 import WebSocket from "ws";
 import { parseCallPlan } from "./call-plan.js";
-import { AGENT_NAME, loadEnv } from "./config.js";
+import { TRANSLATOR_AGENT } from "@samesay/contracts";
+import { loadEnv } from "./config.js";
 import { interpretRoom } from "./room.js";
 import { createClaudeTranslator } from "./services/claude-translate.js";
 import { createLiveListener } from "./services/elevenlabs-listen.js";
@@ -57,4 +58,6 @@ export default defineAgent({
   },
 });
 
-cli.runApp(new ServerOptions({ agent: fileURLToPath(import.meta.url), agentName: AGENT_NAME }));
+cli.runApp(
+  new ServerOptions({ agent: fileURLToPath(import.meta.url), agentName: TRANSLATOR_AGENT }),
+);

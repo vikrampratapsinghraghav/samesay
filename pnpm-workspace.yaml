@@ -1,6 +1,7 @@
 packages:
   - backend
   - translator
+  - packages/*
 minimumReleaseAgeExclude:
   - hono@4.13.22
 allowBuilds:

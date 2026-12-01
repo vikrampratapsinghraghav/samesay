@@ -45,7 +45,7 @@ export function createStartTranslator({
       }
 
       const participants = people.map(({ userId, lang, voiceId }) => ({ userId, lang, voiceId }));
-      await dispatch.start(call.code, JSON.stringify({ participants, limitSeconds }));
+      await dispatch.start(call.code, { participants, limitSeconds });
       await markTranslated(call.id);
     } catch (err) {
       logger.error("translator not started", {

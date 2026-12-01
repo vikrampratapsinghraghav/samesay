@@ -3,7 +3,7 @@
 English ⇄ Uzbek chat and calls, each person heard in their own language and voice. This repo is a clean rebuild; `voice-bridge/` is the old app, kept read-only as a reference (git-ignored, own repo).
 
 ## Layout
-- pnpm workspace. `backend/`: Hono + TypeScript API on Node 24. `translator/`: LiveKit agent that interprets each call (speech to text → Claude → voice), dispatched by the backend when a call is answered.
+- pnpm workspace. `backend/`: Hono + TypeScript API on Node 24. `translator/`: LiveKit agent that interprets each call (speech to text → Claude → voice), dispatched by the backend when a call is answered. `packages/contracts/`: what backend, translator and apps agree on (agent name, dispatch metadata, LiveKit identity, data topics); change it there, never copy it.
 - Read `backend/ARCHITECTURE.md` before any backend change: layers, features, shared code, naming, enforcement, pipeline, error contract, fail-closed rules.
 - Structure rules live in `backend/architecture.js` (single source of truth); ESLint and `check:architecture` read it.
 - `src/app.ts` builds the app (`createApp(deps)`) with no side effects; `src/index.ts` is the only boot/env/wiring place.

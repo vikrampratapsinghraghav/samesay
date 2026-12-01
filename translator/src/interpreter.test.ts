@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Person } from "./call-plan.js";
-import { createInterpreter, type Caption } from "./interpreter.js";
+import type { Caption } from "@samesay/contracts";
+import { createInterpreter } from "./interpreter.js";
 
 const VIKRAM: Person = { userId: "vikram", lang: "en", voice: "voice-v" };
 const ANNA: Person = { userId: "anna", lang: "uz", voice: "voice-a" };
