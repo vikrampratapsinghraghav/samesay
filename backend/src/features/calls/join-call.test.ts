@@ -78,4 +78,26 @@ describe("join a call", () => {
       ServiceUnavailableError,
     );
   });
+  it("a call changed at the same moment is retried once, then 409", async () => {
+    const { store, ring } = setup();
+    const call = await ring();
+    let misses = 1;
+    const flaky = {
+      ...store,
+      updateIfState: (...args: Parameters<typeof store.updateIfState>) =>
+        misses-- > 0 ? Promise.resolve(null) : store.updateIfState(...args),
+    };
+    const tokens = { forCall: () => Promise.resolve({ token: "t", url: "wss://lk" }) };
+    const join = createJoinCall({ store: flaky, tokens, now: () => T0 });
+    await expect(join({ actorId: "a", callId: call.id })).resolves.toMatchObject({ token: "t" });
+
+    const fresh = setup();
+    const other = await fresh.ring();
+    const lost = createJoinCall({
+      store: { ...fresh.store, updateIfState: () => Promise.resolve(null) },
+      tokens,
+      now: () => T0,
+    });
+    await expect(lost({ actorId: "a", callId: other.id })).rejects.toBeInstanceOf(ConflictError);
+  });
 });

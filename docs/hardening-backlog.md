@@ -38,5 +38,5 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 - [x] `Ringer` interface in `domain/`; one shared `PushResult`; one device id schema; a `requireSecret` guard
 - [x] Remove the unused `SESSION_SECRET` (sign-in uses Supabase tokens)
 - [x] In-memory calls and chats helpers moved out of feature code into the tests that use them
-- [ ] Tests for untested branches (join retry, get race, sweep errors, FCM paths, missing profile, 200 on merge)
+- [x] Tests for untested branches: join retry, get race and outage, sweep skips settled calls, FCM sign-in failure, missing profile, 200 on merge
 - [ ] `glob` moderate advisory via `@livekit/agents` (watch for an update)

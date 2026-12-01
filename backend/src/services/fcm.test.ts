@@ -109,4 +109,12 @@ describe("Google push (FCM)", () => {
   it("other errors are failures", async () => {
     await expect(sender({ status: 503, json: {} }).fcm.send(PUSH)).resolves.toBe("failed");
   });
+  it("a failed sign-in with Google rejects, so the caller logs it", async () => {
+    const fcm = createFcmSender({
+      config: CONFIG(),
+      fetch: () => Promise.resolve(new Response("{}", { status: 401 })),
+      now: () => NOW,
+    });
+    await expect(fcm.send(PUSH)).rejects.toThrow(/FCM sign-in failed \(401\)/);
+  });
 });

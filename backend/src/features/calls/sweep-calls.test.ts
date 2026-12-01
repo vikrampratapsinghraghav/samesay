@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createMemoryCallStore } from "../../data/memory-call-store.js";
 import { createActOnCall } from "./act-on-call.js";
 import { createSweepCalls } from "./sweep-calls.js";
-import { ServiceUnavailableError } from "../../errors/app-error.js";
+import { ConflictError, ServiceUnavailableError } from "../../errors/app-error.js";
 import { createLogger } from "../../lib/logger.js";
 
 const T0 = new Date("2026-12-01T12:00:00Z");
@@ -90,5 +90,22 @@ describe("missed-call sweep", () => {
     });
     expect(await sweep()).toEqual({ expired: 1, failed: 1 });
     expect(logs[0]).toMatchObject({ msg: "sweep could not settle a call", callId: first.id });
+  });
+  it("a call someone else settled meanwhile is skipped, not counted as a failure", async () => {
+    const store = createMemoryCallStore({ members: { ab: ["a", "b"] }, now: () => T0 });
+    await store.start({
+      callerId: "a",
+      conversationId: "ab",
+      type: "audio",
+      code: "c-aaaaaaaaaaaa",
+      ringSeconds: 0,
+      ringLimit: 5,
+    });
+    const sweep = createSweepCalls({
+      store,
+      act: () => Promise.reject(new ConflictError("This call is no longer ringing")),
+      now: () => new Date(T0.getTime() + 1000),
+    });
+    expect(await sweep()).toEqual({ expired: 0, failed: 0 });
   });
 });

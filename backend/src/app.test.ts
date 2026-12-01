@@ -1,4 +1,5 @@
 import {
+  publicCallSchema,
   publicConversationSchema,
   publicMessageSchema,
   publicPersonSchema,
@@ -264,6 +265,16 @@ describe("call API (/api/calls)", () => {
     const late = await api(B, "POST", `/${id}/end`);
     expect(late.status).toBe(410);
     expect(await late.json()).toMatchObject({ error: { code: "GONE" } });
+  });
+
+  it("calling back while they're calling you is 200 with the same call, not a new one", async () => {
+    const api = callApi();
+    const first = await api(A, "POST", "", { conversationId: CONV, type: "audio" });
+    expect(first.status).toBe(201);
+    const back = await api(B, "POST", "", { conversationId: CONV, type: "audio" });
+    expect(back.status).toBe(200);
+    const id = (r: unknown) => z.object({ call: publicCallSchema }).parse(r).call.id;
+    expect(id(await back.json())).toBe(id(await first.json()));
   });
 
   it("a stranger gets 404 for a real call, same as for a made-up one", async () => {
