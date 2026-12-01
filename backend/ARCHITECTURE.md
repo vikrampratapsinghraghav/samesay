@@ -68,11 +68,12 @@ No bypasses: inline `eslint-disable` is turned off (`noInlineConfig`), every `@t
 Fixed order in `createApp`:
 
 1. `requestId`: reuses a well-formed `x-request-id`, otherwise generates one.
-2. `requestLogger`: one JSON line per request (path only, never the query string), logged after the error handler so it records the final status.
-3. `secureHeaders`: on every response, including 404 and 500. CSP `default-src 'none'`.
-4. `cors`: preflights answered; only `ALLOWED_ORIGINS` (web app, `capacitor://localhost`, `https://localhost`) get CORS headers. Empty list: no browser on another site can call the API.
-5. `bodyLimit`: `BODY_LIMIT_BYTES`, 413 before any route reads the body.
-6. Routes. Then `notFound` → 404 envelope, `onError` → envelope; unknown errors become a generic 500 and are logged with their cause.
+2. Log context: every log line written during the request carries its `requestId` (and `userId` once `requireAuth` passes), through `lib/log-context.ts`.
+3. `requestLogger`: one JSON line per request (path only, never the query string), logged after the error handler so it records the final status.
+4. `secureHeaders`: on every response, including 404 and 500. CSP `default-src 'none'`.
+5. `cors`: preflights answered; only `ALLOWED_ORIGINS` (web app, `capacitor://localhost`, `https://localhost`) get CORS headers. Empty list: no browser on another site can call the API.
+6. `bodyLimit`: `BODY_LIMIT_BYTES`, 413 before any route reads the body.
+7. Routes. Then `notFound` → 404 envelope, `onError` → envelope; unknown errors become a generic 500 and are logged with their cause.
 
 ## Error contract
 

@@ -31,6 +31,10 @@ function setup(overrides: Partial<AppDeps> = {}) {
   app.get("/test/boom", () => {
     throw new Error("secret internal detail");
   });
+  app.get("/test/logs", (c) => {
+    logger.info("inside a handler");
+    return c.text("ok");
+  });
   app.get("/test/limited", () => {
     throw new RateLimitedError();
   });
@@ -89,6 +93,14 @@ describe("app", () => {
       headers: { origin: "https://app.samesay.example" },
     });
     expect(res.headers.get("access-control-allow-origin")).toBeNull();
+  });
+
+  it("log lines written while handling a request carry its request id", async () => {
+    const { app, logs } = setup();
+    await app.request("/test/logs", { headers: { "x-request-id": "req-12345" } });
+    expect(logs.find((l) => l["msg"] === "inside a handler")).toMatchObject({
+      requestId: "req-12345",
+    });
   });
 
   it("unknown routes return the JSON error envelope", async () => {

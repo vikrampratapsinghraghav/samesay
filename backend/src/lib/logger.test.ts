@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { withLogContext } from "./log-context.js";
 import { createLogger } from "./logger.js";
 
 function capture(level: "debug" | "info" | "warn" | "error" = "info") {
@@ -18,6 +19,14 @@ describe("createLogger", () => {
       expect.objectContaining({ level: "info", msg: "hello", requestId: "r1" }),
     ]);
     expect(typeof lines[0]?.time).toBe("string");
+  });
+
+  it("carries the request's context on every line; the caller's fields win", () => {
+    const { logger, lines } = capture();
+    withLogContext({ requestId: "r9", userId: "u1" }, () => {
+      logger.info("push failed", { callId: "c1", userId: "override" });
+    });
+    expect(lines[0]).toMatchObject({ requestId: "r9", userId: "override", callId: "c1" });
   });
 
   it("drops messages below the configured level", () => {

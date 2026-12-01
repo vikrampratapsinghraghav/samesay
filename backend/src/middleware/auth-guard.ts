@@ -2,6 +2,7 @@ import type { MiddlewareHandler } from "hono";
 import type { AuthVerifier } from "../domain/guards.js";
 import { principalSchema, type Principal } from "../domain/principal.js";
 import { ServiceUnavailableError, UnauthorizedError } from "../errors/app-error.js";
+import { addLogContext } from "../lib/log-context.js";
 import { withTimeout } from "../lib/timeout.js";
 import type { AppEnv } from "./context.js";
 
@@ -36,6 +37,7 @@ export function requireAuth(
       throw new ServiceUnavailableError(undefined, { cause: parsed.error });
     }
     c.set("principal", parsed.data);
+    addLogContext({ userId: parsed.data.userId });
     await next();
   };
 }

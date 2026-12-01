@@ -6,6 +6,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { PayloadTooLargeError } from "./errors/app-error.js";
 import type { DependencyProbe } from "./domain/readiness.js";
 import { createReadinessCheck } from "./features/readiness/readiness.js";
+import { withLogContext } from "./lib/log-context.js";
 import type { Logger } from "./lib/logger.js";
 import type { AppEnv } from "./middleware/context.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
@@ -54,6 +55,8 @@ export function createApp({
   const app = new Hono<AppEnv>();
 
   app.use(requestId());
+  // Every log line written while handling this request carries its id.
+  app.use((c, next) => withLogContext({ requestId: c.get("requestId") }, next));
   app.use(requestLogger(logger));
   app.use(
     secureHeaders({
