@@ -44,7 +44,7 @@ export function createMessagePush({
       conversationId: message.conversationId,
       messageId: message.id,
     };
-    let result: PushResult | "skipped" = "skipped";
+    let result: PushResult | undefined;
     if (device.kind === "apns" && apns) {
       result = await apns.send({
         token: device.token,
@@ -64,9 +64,13 @@ export function createMessagePush({
         notification: { title, body, tag: message.conversationId },
       });
     }
-    if (result === "gone") await devices.drop(device.token);
-    if (result === "failed") {
-      logger.warn("message push failed", { messageId: message.id, platform: device.platform });
+    if (result?.outcome === "gone") await devices.drop(device.token);
+    if (result?.outcome === "failed") {
+      logger.warn("message push failed", {
+        messageId: message.id,
+        platform: device.platform,
+        reason: result.reason,
+      });
     }
   }
 

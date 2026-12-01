@@ -51,7 +51,7 @@ const PUSH = { token: "fcm-token", data: { event: "ring", callId: "c1" }, ttlSec
 describe("Google push (FCM)", () => {
   it("gets an access token with the service account, then sends a high-priority data message", async () => {
     const { fcm, seen } = sender({ status: 200, json: { name: "projects/x/messages/1" } });
-    await expect(fcm.send(PUSH)).resolves.toBe("sent");
+    await expect(fcm.send(PUSH)).resolves.toEqual({ outcome: "sent" });
 
     const [auth, send] = seen;
     expect(auth?.url).toBe("https://oauth2.googleapis.com/token");
@@ -80,7 +80,7 @@ describe("Google push (FCM)", () => {
   it("a notification shows a title and text, grouped by its tag", async () => {
     const { fcm, seen } = sender({ status: 200, json: { name: "projects/x/messages/2" } });
     const notification = { title: "Vikram", body: "Hi", tag: "chat-1" };
-    await expect(fcm.send({ ...PUSH, notification })).resolves.toBe("sent");
+    await expect(fcm.send({ ...PUSH, notification })).resolves.toEqual({ outcome: "sent" });
     expect(JSON.parse(seen[1]?.body ?? "")).toEqual({
       message: {
         token: "fcm-token",
@@ -103,11 +103,19 @@ describe("Google push (FCM)", () => {
       status: 404,
       json: { error: { status: "NOT_FOUND", details: [{ errorCode: "UNREGISTERED" }] } },
     };
-    await expect(sender(gone).fcm.send(PUSH)).resolves.toBe("gone");
+    await expect(sender(gone).fcm.send(PUSH)).resolves.toEqual({ outcome: "gone" });
   });
 
   it("other errors are failures", async () => {
-    await expect(sender({ status: 503, json: {} }).fcm.send(PUSH)).resolves.toBe("failed");
+    await expect(sender({ status: 503, json: {} }).fcm.send(PUSH)).resolves.toEqual({
+      outcome: "failed",
+      reason: "HTTP 503",
+    });
+    const denied = { status: 403, json: { error: { status: "PERMISSION_DENIED" } } };
+    await expect(sender(denied).fcm.send(PUSH)).resolves.toEqual({
+      outcome: "failed",
+      reason: "PERMISSION_DENIED",
+    });
   });
   it("a failed sign-in with Google rejects, so the caller logs it", async () => {
     const fcm = createFcmSender({

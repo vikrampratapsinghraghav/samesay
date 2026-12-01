@@ -97,13 +97,14 @@ export function createFcmSender({
           signal: AbortSignal.timeout(8000),
         },
       );
-      if (res.ok) return "sent";
+      if (res.ok) return { outcome: "sent" };
       const parsed = errorSchema.safeParse(await res.json().catch(() => null));
+      const error = parsed.success ? parsed.data.error : undefined;
       const unregistered =
-        parsed.success &&
-        (parsed.data.error.status === "NOT_FOUND" ||
-          parsed.data.error.details?.some((d) => d.errorCode === "UNREGISTERED") === true);
-      return unregistered ? "gone" : "failed";
+        error?.status === "NOT_FOUND" ||
+        error?.details?.some((d) => d.errorCode === "UNREGISTERED") === true;
+      if (unregistered) return { outcome: "gone" };
+      return { outcome: "failed", reason: error?.status ?? `HTTP ${String(res.status)}` };
     },
   };
 }

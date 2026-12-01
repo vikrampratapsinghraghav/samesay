@@ -24,7 +24,7 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 - [x] Busy calls count toward the ring limit (now passed in from the server); `start_call` ignores rang-out rows the sweep hasn't reached yet
 - [x] Only "already changed" and "ended" errors are swallowed; outages are logged and the sweep keeps going
 - [x] A losing answer gets the true reason (cancelled or ended), not always "answered elsewhere"
-- [x] Logs carry the request id and user id automatically (AsyncLocalStorage); push failures log the call id. Still open: Apple's or Google's exact reason in the log
+- [x] Logs carry the request id and user id automatically (AsyncLocalStorage); push failures log the call or message id and Apple's or Google's reason code
 - [x] Phone registration as one atomic database function (`register_device()`, row lock, 4 more pgTAP tests)
 - [x] Shared contract package `@samesay/contracts`: agent name, translator metadata, LiveKit identity, data topics, caption shape
 - [x] One `publicCall` schema in `@samesay/contracts`, returned by the API and checked in tests (`answered_device` removed from the table)

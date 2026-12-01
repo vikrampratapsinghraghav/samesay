@@ -30,7 +30,7 @@ const token = (deviceId: string, kind: DeviceToken["kind"]): DeviceToken => ({
 });
 
 function setup({
-  apnsResult = "sent",
+  apnsResult = { outcome: "sent" },
   failDevices = false,
 }: { apnsResult?: PushResult; failDevices?: boolean } = {}) {
   const apnsSent: Parameters<ApnsSender["send"]>[0][] = [];
@@ -65,7 +65,7 @@ function setup({
     fcm: {
       send: (push) => {
         fcmSent.push(push);
-        return Promise.resolve("sent");
+        return Promise.resolve({ outcome: "sent" });
       },
     },
     logger: createLogger({
@@ -122,9 +122,18 @@ describe("message push", () => {
   });
 
   it("a token Apple no longer knows is forgotten", async () => {
-    const { notify, dropped } = setup({ apnsResult: "gone" });
+    const { notify, dropped } = setup({ apnsResult: { outcome: "gone" } });
     await notify({ recipientId: "anna", message: MESSAGE });
     expect(dropped).toEqual(["iphone-apns"]);
+  });
+
+  it("a refused push is logged with Apple's reason", async () => {
+    const { notify, logs } = setup({ apnsResult: { outcome: "failed", reason: "BadTopic" } });
+    await notify({ recipientId: "anna", message: MESSAGE });
+    expect(logs.find((l) => l["level"] === "warn")).toMatchObject({
+      messageId: "m1",
+      reason: "BadTopic",
+    });
   });
 
   it("never rejects: a failure is logged with the message id only", async () => {

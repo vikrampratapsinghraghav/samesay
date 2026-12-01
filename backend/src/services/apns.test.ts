@@ -36,7 +36,7 @@ const PUSH = {
 describe("Apple VoIP push", () => {
   it("sends a VoIP push to Apple with the right headers and payload", async () => {
     const { apns, sent } = sender({ status: 200 });
-    await expect(apns.send(PUSH)).resolves.toBe("sent");
+    await expect(apns.send(PUSH)).resolves.toEqual({ outcome: "sent" });
     const req = sent[0];
     expect(req?.host).toBe("https://api.push.apple.com");
     expect(req?.path).toBe(`/3/device/${"a".repeat(64)}`);
@@ -52,7 +52,9 @@ describe("Apple VoIP push", () => {
   it("a notification goes to the app's own topic as an alert push", async () => {
     const { apns, sent } = sender({ status: 200 });
     const payload = { aps: { alert: { title: "Vikram", body: "Hi" } } };
-    await expect(apns.send({ ...PUSH, kind: "alert", payload })).resolves.toBe("sent");
+    await expect(apns.send({ ...PUSH, kind: "alert", payload })).resolves.toEqual({
+      outcome: "sent",
+    });
     expect(sent[0]?.headers).toMatchObject({
       "apns-topic": "com.samesay.app",
       "apns-push-type": "alert",
@@ -83,16 +85,22 @@ describe("Apple VoIP push", () => {
   });
 
   it("reports a token Apple no longer knows as gone", async () => {
-    await expect(sender({ status: 410, reason: "Unregistered" }).apns.send(PUSH)).resolves.toBe(
-      "gone",
-    );
-    await expect(sender({ status: 400, reason: "BadDeviceToken" }).apns.send(PUSH)).resolves.toBe(
-      "gone",
-    );
+    await expect(sender({ status: 410, reason: "Unregistered" }).apns.send(PUSH)).resolves.toEqual({
+      outcome: "gone",
+    });
+    await expect(
+      sender({ status: 400, reason: "BadDeviceToken" }).apns.send(PUSH),
+    ).resolves.toEqual({ outcome: "gone" });
   });
 
-  it("any other answer is a failure, not a lost token", async () => {
-    await expect(sender({ status: 500 }).apns.send(PUSH)).resolves.toBe("failed");
-    await expect(sender({ status: 0, reason: "timeout" }).apns.send(PUSH)).resolves.toBe("failed");
+  it("any other answer is a failure with Apple's reason, not a lost token", async () => {
+    await expect(sender({ status: 403, reason: "BadTopic" }).apns.send(PUSH)).resolves.toEqual({
+      outcome: "failed",
+      reason: "BadTopic",
+    });
+    await expect(sender({ status: 500 }).apns.send(PUSH)).resolves.toEqual({
+      outcome: "failed",
+      reason: "HTTP 500",
+    });
   });
 });

@@ -25,7 +25,7 @@ const device = (deviceId: string, platform: "ios" | "android"): DeviceToken => (
 });
 
 function setup({
-  apnsResult = "sent",
+  apnsResult = { outcome: "sent" },
   failDevices = false,
 }: { apnsResult?: PushResult; failDevices?: boolean } = {}) {
   const apnsSent: Parameters<ApnsSender["send"]>[0][] = [];
@@ -66,7 +66,7 @@ function setup({
     fcm: {
       send: (push) => {
         fcmSent.push(push);
-        return Promise.resolve("sent");
+        return Promise.resolve({ outcome: "sent" });
       },
     },
     logger: createLogger({
@@ -124,7 +124,7 @@ describe("push ringer", () => {
   });
 
   it("forgets tokens Apple says are gone", async () => {
-    const { ringer, dropped } = setup({ apnsResult: "gone" });
+    const { ringer, dropped } = setup({ apnsResult: { outcome: "gone" } });
     await ringer.ring(CALL);
     expect(dropped).toEqual(["iphone-token", "ipad-token"]);
   });
@@ -134,9 +134,11 @@ describe("push ringer", () => {
     await expect(failing.ringer.ring(CALL)).resolves.toBeUndefined();
     expect(failing.logs.some((l) => l["level"] === "error")).toBe(true);
 
-    const pushFails = setup({ apnsResult: "failed" });
+    const pushFails = setup({ apnsResult: { outcome: "failed", reason: "BadTopic" } });
     await pushFails.ringer.ring(CALL);
-    expect(pushFails.logs.filter((l) => l["level"] === "warn")).toHaveLength(2);
+    const warnings = pushFails.logs.filter((l) => l["level"] === "warn");
+    expect(warnings).toHaveLength(2);
+    expect(warnings[0]).toMatchObject({ callId: "call-1", reason: "BadTopic" });
   });
 
   it("a push that hangs never holds up the call for more than 4 seconds", async () => {

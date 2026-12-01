@@ -79,9 +79,9 @@ export function createApnsSender({
         },
         body: JSON.stringify(payload),
       });
-      if (status === 200) return "sent";
-      if (status === 410 || (reason !== undefined && GONE.has(reason))) return "gone";
-      return "failed";
+      if (status === 200) return { outcome: "sent" };
+      if (status === 410 || (reason !== undefined && GONE.has(reason))) return { outcome: "gone" };
+      return { outcome: "failed", reason: reason ?? `HTTP ${String(status)}` };
     },
   };
 }
