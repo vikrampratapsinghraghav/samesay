@@ -1,0 +1,77 @@
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--avatar-list);
+  height: var(--avatar-list);
+  border-radius: var(--radius-round);
+  background-size: cover;
+  background-position: center;
+  color: var(--avatar-ink);
+  font: var(--text-avatar);
+  user-select: none;
+}
+
+.md {
+  width: var(--avatar-list);
+  height: var(--avatar-list);
+}
+
+.sm {
+  width: var(--avatar-chat);
+  height: var(--avatar-chat);
+  font: var(--text-avatar-sm);
+}
+
+.lg {
+  width: 60px;
+  height: 60px;
+  font: var(--text-avatar-lg);
+}
+
+.xl {
+  width: 120px;
+  height: 120px;
+  font: var(--text-avatar-xl);
+}
+
+.hero {
+  width: 44px;
+  height: 44px;
+  font: var(--text-avatar-hero);
+}
+
+.online {
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-round);
+  background: var(--online);
+  border: 2.5px solid var(--page);
+}
+
+.sm .online {
+  width: 11px;
+  height: 11px;
+  border-width: 2px;
+}
+
+.speaking {
+  box-shadow: var(--ring-speak);
+  animation: speak 1.6s var(--ease) infinite alternate;
+}
+
+@keyframes speak {
+  to {
+    box-shadow: var(--ring-speak-wide);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speaking {
+    animation: none;
+  }
+}

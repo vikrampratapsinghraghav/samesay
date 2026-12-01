@@ -1,0 +1,27 @@
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: var(--s3) 14px;
+  border-radius: var(--radius-control);
+  font: var(--text-alert);
+}
+
+.icon {
+  margin-top: 1px;
+}
+
+.error {
+  background: var(--error-wash);
+  color: var(--error-text);
+}
+
+.info {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.warn {
+  background: var(--warn-wash);
+  color: var(--warn-text);
+}

@@ -1,0 +1,288 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--s3) var(--s4);
+  background: var(--wash);
+}
+
+.msg {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 84%;
+}
+
+.theirs {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.mine {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+/* 10px list gap + 8px = 18px between groups. */
+.first {
+  margin-top: var(--s2);
+}
+
+.author {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: 2px;
+}
+
+.authorName {
+  font: var(--text-lang);
+  color: var(--ink-2);
+}
+
+.bubble {
+  max-width: 100%;
+  border-radius: var(--radius-bubble);
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.mine .bubble {
+  background: linear-gradient(180deg, var(--accent-top), var(--accent-bottom));
+  color: var(--on-accent);
+}
+
+.theirs.first .bubble {
+  border-top-left-radius: var(--radius-bubble-tail);
+}
+
+.mine.first .bubble {
+  border-top-right-radius: var(--radius-bubble-tail);
+}
+
+/* The focus ring goes round the whole bubble, not just the text button. */
+.bubble:has(.content:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.content {
+  display: block;
+  width: 100%;
+  padding: 10px 14px 11px;
+  text-align: left;
+  border-radius: inherit;
+}
+
+button.content:focus-visible {
+  outline: none;
+}
+
+.voice + .content {
+  padding-top: 0;
+}
+
+.main {
+  display: block;
+  font: var(--text-message);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.transcript {
+  margin-top: 6px;
+}
+
+.alt {
+  display: block;
+  margin-top: var(--s2);
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+  font: var(--text-original);
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.alt[hidden] {
+  display: none;
+}
+
+.mine .alt {
+  color: var(--on-accent);
+  border-top-color: var(--on-accent-line);
+}
+
+.altLang {
+  display: block;
+  margin-bottom: 2px;
+  font: var(--text-lang);
+}
+
+/* Translating: two loading lines where the text will be. */
+.isTranslating {
+  min-width: 200px;
+}
+
+.loading {
+  display: block;
+  --skeleton: var(--skeleton-on-soft);
+  --skeleton-shine: var(--skeleton-on-soft-shine);
+}
+
+.loading + .alt {
+  margin-top: 6px;
+}
+
+.translating {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font: var(--text-meta);
+  color: var(--ink-2);
+}
+
+/* Failed: same colour, with an inner ring. */
+.failed {
+  box-shadow: var(--ring-failed);
+}
+
+.failRow {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.notSent {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: var(--text-meta);
+  font-weight: 600;
+  color: var(--error-text);
+}
+
+.retry {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--radius-round);
+  background: var(--error-wash);
+  color: var(--error-text);
+  font: var(--text-chip);
+}
+
+/* 44px tap area around the 36px chip. */
+.retry::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+
+/* Voice note */
+.voice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 210px;
+  padding: 10px 14px 0;
+  color: var(--accent);
+}
+
+.mine .voice {
+  color: var(--on-accent);
+}
+
+.play {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-round);
+  background: var(--page);
+  color: var(--accent);
+}
+
+.play::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.wave {
+  flex: 1;
+  height: 22px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 6px);
+  mask: linear-gradient(
+    90deg,
+    black 0 var(--played, 0%),
+    color-mix(in srgb, black 35%, transparent) var(--played, 0%)
+  );
+}
+
+.duration {
+  font: var(--text-meta);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.mine .duration {
+  color: var(--on-accent);
+}
+
+/* Photo: on top, full bubble width less a small inset. */
+.withPhoto {
+  width: 240px;
+}
+
+.photoWrap {
+  padding: 6px 6px 0;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.photoMock {
+  height: 150px;
+  background: var(--photo-mock);
+}
+
+.withPhoto .content {
+  padding-top: var(--s2);
+}
+
+/* Photo with no caption: keep a small inset below. */
+.photoWrap:last-child {
+  padding-bottom: 6px;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: 0 var(--s1);
+  font: var(--text-meta);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.tick {
+  color: var(--accent-press);
+}
+
+.tickPending {
+  color: var(--ink-3);
+}

@@ -1,0 +1,217 @@
+.demo {
+  position: relative;
+  height: 300px;
+  overflow: hidden;
+}
+
+@media (max-height: 700px) {
+  .demo {
+    height: 220px;
+  }
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+.avatar {
+  position: absolute;
+}
+
+.themAvatar {
+  left: 22px;
+  top: 40px;
+}
+
+.youAvatar {
+  right: 22px;
+  top: 188px;
+}
+
+.bub {
+  position: absolute;
+  max-width: 230px;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius-card);
+  font: var(--text-hero);
+  box-shadow: var(--shadow-hero);
+}
+
+.them {
+  left: 74px;
+  top: 40px;
+  min-width: 130px;
+  min-height: 48px;
+  background: var(--sheet);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-top-left-radius: var(--radius-bubble-tail);
+}
+
+.you {
+  right: 74px;
+  top: 178px;
+  background: linear-gradient(180deg, var(--accent-top), var(--accent-bottom));
+  color: var(--on-accent);
+  border-top-right-radius: var(--radius-bubble-tail);
+  opacity: 0;
+  animation: hero-you 8s infinite;
+}
+
+@media (max-height: 700px) {
+  .youAvatar {
+    top: 148px;
+  }
+
+  .you {
+    top: 138px;
+  }
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font: var(--text-lang);
+  color: var(--accent);
+}
+
+.you .note {
+  color: var(--on-accent);
+}
+
+.to,
+.toNote {
+  opacity: 0;
+  animation: hero-to 8s infinite;
+}
+
+.to {
+  display: block;
+}
+
+.from {
+  position: absolute;
+  opacity: 0;
+  animation: hero-from 8s infinite;
+}
+
+.typing {
+  display: flex;
+  gap: 4px;
+  padding: 6px 0;
+  animation: hero-typing 8s infinite;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-round);
+  background: var(--ink-3);
+  opacity: 0.5;
+  animation: hero-dot 1s infinite;
+}
+
+.dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes hero-dot {
+  50% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+@keyframes hero-typing {
+  0%,
+  14% {
+    opacity: 1;
+    height: 20px;
+  }
+  16%,
+  100% {
+    opacity: 0;
+    height: 0;
+    padding: 0;
+  }
+}
+
+@keyframes hero-from {
+  0%,
+  15% {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  20%,
+  36% {
+    opacity: 1;
+    filter: none;
+  }
+  42%,
+  100% {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+
+@keyframes hero-to {
+  0%,
+  40% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  46%,
+  94% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes hero-you {
+  0%,
+  58% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  64%,
+  94% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: no loop, the final still picture (translated bubble + reply). */
+@media (prefers-reduced-motion: reduce) {
+  .you,
+  .to,
+  .toNote,
+  .from,
+  .typing,
+  .dot {
+    animation: none;
+  }
+
+  .you,
+  .to,
+  .toNote {
+    opacity: 1;
+  }
+
+  .from,
+  .typing {
+    display: none;
+  }
+}

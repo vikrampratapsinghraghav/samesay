@@ -1,0 +1,35 @@
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex: none;
+  padding: calc(env(safe-area-inset-top) + 4px) var(--s3) 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--page);
+}
+
+.back {
+  margin-left: calc(-1 * var(--s1));
+}
+
+.who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.name {
+  font: var(--text-name);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status {
+  font: var(--text-meta);
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

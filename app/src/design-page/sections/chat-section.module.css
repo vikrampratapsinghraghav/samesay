@@ -1,0 +1,28 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s4) 0;
+  background: var(--page);
+  color: var(--ink);
+}
+
+.section h2 {
+  font: var(--text-title);
+  padding: 0 var(--s4);
+}
+
+.section h3 {
+  margin-top: var(--s4);
+  padding: 0 var(--s4);
+  font: var(--text-label);
+  color: var(--ink-2);
+}
+
+.section > div:not(.frame) {
+  margin: 0 var(--s3);
+}
+
+.frame {
+  border-top: 1px solid var(--line);
+}

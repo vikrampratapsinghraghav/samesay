@@ -1,0 +1,75 @@
+.list {
+  margin: 0;
+  padding: 0 var(--s4);
+  list-style: none;
+}
+
+.list > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 0;
+  text-align: left;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.name {
+  font: var(--text-name);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preview {
+  display: block;
+  font: var(--text-secondary);
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.you {
+  color: var(--ink);
+}
+
+.failed {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--error-text);
+  font-weight: 600;
+}
+
+.side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.time {
+  font: var(--text-meta);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.unread {
+  color: var(--accent-press);
+  font-weight: 700;
+}

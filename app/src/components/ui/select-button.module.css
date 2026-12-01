@@ -1,0 +1,22 @@
+.select {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--input-height);
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  border: 1.5px solid var(--line);
+  background: var(--page);
+  color: var(--ink);
+  font: var(--text-message);
+  text-align: left;
+}
+
+.value {
+  flex: 1;
+}
+
+.caret {
+  color: var(--ink-3);
+}

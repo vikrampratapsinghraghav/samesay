@@ -1,0 +1,9 @@
+.chip {
+  align-self: center;
+  padding: 6px var(--s3);
+  border-radius: var(--radius-round);
+  background: var(--page);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font: var(--text-tab);
+}

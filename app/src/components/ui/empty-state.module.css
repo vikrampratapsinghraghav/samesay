@@ -1,0 +1,30 @@
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: var(--s7) 34px;
+  text-align: center;
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 26px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.title {
+  font: var(--text-name);
+}
+
+.text {
+  font: var(--text-secondary);
+  color: var(--ink-2);
+  margin-bottom: var(--s2);
+}

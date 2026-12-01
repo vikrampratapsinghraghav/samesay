@@ -1,0 +1,23 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font: var(--text-label);
+  color: var(--ink);
+}
+
+.hint {
+  font: var(--text-help);
+  color: var(--ink-2);
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--text-small);
+  color: var(--error-text);
+}

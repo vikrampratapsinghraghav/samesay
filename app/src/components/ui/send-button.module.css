@@ -1,0 +1,28 @@
+.send {
+  width: var(--send-button);
+  height: var(--send-button);
+  border-radius: var(--radius-round);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--glow-accent);
+  display: grid;
+  place-items: center;
+  flex: none;
+  transition: transform var(--dur) var(--ease);
+}
+
+.send:active {
+  background: var(--accent-press);
+  transform: scale(0.94);
+}
+
+/* Both icons share one cell and cross-fade. */
+.face {
+  grid-area: 1 / 1;
+  display: grid;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.face[data-shown="false"] {
+  opacity: 0;
+}

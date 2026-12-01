@@ -1,0 +1,12 @@
+.badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: var(--radius-round);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: var(--text-count);
+  font-variant-numeric: tabular-nums;
+}

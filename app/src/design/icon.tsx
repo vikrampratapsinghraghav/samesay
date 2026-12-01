@@ -11,9 +11,11 @@ import {
   CaretDownIcon,
   CaretRightIcon,
   ChatCircleDotsIcon,
+  ChatsCircleIcon,
   CheckIcon,
   ChecksIcon,
   ClosedCaptioningIcon,
+  CopyIcon,
   DotsThreeIcon,
   FileIcon,
   GearIcon,
@@ -25,9 +27,11 @@ import {
   MagnifyingGlassIcon,
   MicrophoneIcon,
   MicrophoneSlashIcon,
+  MicrophoneStageIcon,
   PaperclipIcon,
   PauseIcon,
   PencilSimpleIcon,
+  PhoneCallIcon,
   PhoneDisconnectIcon,
   PhoneIcon,
   PhoneIncomingIcon,
@@ -104,6 +108,11 @@ const ICONS = {
   "sign-out": SignOutIcon,
   next: CaretRightIcon,
   contact: AddressBookIcon,
+  // App-icon tiles on the welcome screen (SPEC 4.20).
+  chats: ChatsCircleIcon,
+  "phone-call": PhoneCallIcon,
+  "mic-stage": MicrophoneStageIcon,
+  copy: CopyIcon,
 } satisfies Record<string, PhosphorIcon>;
 
 export type IconName = keyof typeof ICONS;
@@ -120,7 +129,7 @@ type IconProps = {
   size?: IconSize;
   /** Spoken name. Leave out when the icon is decorative or its button already has a label. */
   label?: string;
-  className?: string;
+  className?: string | undefined;
 };
 
 /** A Phosphor icon in `currentColor`. Decorative unless it has a `label`. */

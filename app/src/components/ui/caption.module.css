@@ -1,0 +1,39 @@
+.cap {
+  padding: 14px var(--s4);
+  border-radius: var(--radius-card);
+  background: var(--caption-bg);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--on-call);
+}
+
+.light {
+  background: var(--caption-light);
+}
+
+.who {
+  display: block;
+  margin-bottom: 6px;
+  font: var(--text-tab);
+  opacity: 0.8;
+}
+
+.text,
+.orig {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.text {
+  font: var(--text-caption);
+}
+
+.orig {
+  margin-top: 6px;
+  font: var(--text-original);
+  opacity: 0.85;
+}
