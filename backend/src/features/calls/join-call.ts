@@ -1,6 +1,7 @@
 import type { CallStore } from "../../data/call-store.js";
 import { transition } from "../../domain/call-state.js";
 import { ConflictError, NotFoundError, ServiceUnavailableError } from "../../errors/app-error.js";
+import type { Logger } from "../../lib/logger.js";
 import type { CallTokens } from "../../services/livekit-token.js";
 import { isParticipant, refusalError, toCallRecord } from "./call-view.js";
 
@@ -13,10 +14,12 @@ export function createJoinCall({
   store,
   tokens,
   now,
+  logger,
 }: {
   store: CallStore;
   tokens: CallTokens | undefined;
   now: () => Date;
+  logger?: Logger;
 }) {
   return async ({
     actorId,
@@ -36,7 +39,14 @@ export function createJoinCall({
       const saved =
         Object.keys(result.patch).length === 0 ||
         (await store.updateIfState(call.id, call.state, result.patch)) !== null;
-      if (saved) return tokens.forCall({ room: call.code, identity: `${actorId}:${device}` });
+      if (saved) {
+        logger?.info("call joined", {
+          callId: call.id,
+          side: actorId === call.callerId ? "caller" : "callee",
+          rejoin: Object.keys(result.patch).length === 0,
+        });
+        return tokens.forCall({ room: call.code, identity: `${actorId}:${device}` });
+      }
     }
     throw new ConflictError("This call just changed. Try again");
   };

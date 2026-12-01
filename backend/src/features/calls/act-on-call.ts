@@ -1,6 +1,7 @@
 import type { CallStore, StoredCall } from "../../data/call-store.js";
 import { transition } from "../../domain/call-state.js";
 import { AppError, ConflictError, NotFoundError } from "../../errors/app-error.js";
+import type { Logger } from "../../lib/logger.js";
 import type { Ringer } from "../../services/ringer.js";
 import { isParticipant, refusalError, ringTarget, toCallRecord } from "./call-view.js";
 
@@ -24,12 +25,15 @@ export function createActOnCall({
   ringer,
   now,
   onAccepted = () => Promise.resolve(),
+  logger,
 }: {
   store: CallStore;
   ringer: Ringer;
   now: () => Date;
   /** Runs once a call is answered (starts the translator); must never reject. */
   onAccepted?: (call: StoredCall) => Promise<void>;
+  /** Call events for tracing and call quality: ids and states only, never names. */
+  logger?: Logger;
 }) {
   async function act({ actorId, callId, action, device }: CallActionInput): Promise<StoredCall> {
     const call = await store.find(callId);
@@ -54,6 +58,13 @@ export function createActOnCall({
           : "This call just changed. Check it again",
       );
     }
+    logger?.info("call state changed", {
+      callId: saved.id,
+      action,
+      from: call.state,
+      to: saved.state,
+      ...(saved.seconds === null ? {} : { seconds: saved.seconds }),
+    });
     if (saved.state === "accepted" && call.state === "ringing") await onAccepted(saved);
     if (call.state === "ringing" && saved.state !== "ringing") {
       await ringer.stop(

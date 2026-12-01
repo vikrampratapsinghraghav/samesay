@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import type { CallStore, StoredCall } from "../../data/call-store.js";
 import { RING_MS } from "../../domain/call-state.js";
+import type { Logger } from "../../lib/logger.js";
 import type { Ringer } from "../../services/ringer.js";
 import { ringTarget } from "./call-view.js";
 
@@ -20,10 +21,12 @@ export function createStartCall({
   store,
   ringer,
   newCode = newCallCode,
+  logger,
 }: {
   store: CallStore;
   ringer: Ringer;
   newCode?: () => string;
+  logger?: Logger;
 }) {
   return async (input: {
     callerId: string;
@@ -33,6 +36,11 @@ export function createStartCall({
     const code = newCode();
     const call = await store.start({ ...input, code, ringSeconds: RING_MS / 1000 });
     const created = call.code === code;
+    logger?.info(created ? "call started" : "call merged", {
+      callId: call.id,
+      type: call.type,
+      state: call.state,
+    });
     if (created && call.state === "ringing") await ringer.ring(ringTarget(call));
     return { call, created };
   };

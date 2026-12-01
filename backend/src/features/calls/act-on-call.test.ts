@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createMemoryCallStore } from "../../data/memory-call-store.js";
 import { ConflictError, ForbiddenError, GoneError, NotFoundError } from "../../errors/app-error.js";
+import { createLogger } from "../../lib/logger.js";
 import type { Ringer, RingTarget } from "../../services/ringer.js";
 import { createActOnCall } from "./act-on-call.js";
 
@@ -77,6 +78,44 @@ describe("act on a call", () => {
     await act({ actorId: "b", callId: call.id, action: "answer", device: "iphone" });
     await act({ actorId: "a", callId: call.id, action: "end" });
     expect(started).toEqual([call.id]);
+  });
+
+  it("logs each change with ids and states only", async () => {
+    let clock = T0;
+    const lines: Record<string, unknown>[] = [];
+    const store = createMemoryCallStore({ members: { ab: ["a", "b"] }, now: () => clock });
+    const act = createActOnCall({
+      store,
+      ringer: { ring: () => Promise.resolve(), stop: () => Promise.resolve() },
+      now: () => clock,
+      logger: createLogger({
+        level: "info",
+        write: (l) => lines.push(JSON.parse(l) as Record<string, unknown>),
+      }),
+    });
+    const call = await store.start({
+      callerId: "a",
+      conversationId: "ab",
+      type: "audio",
+      code: "c-aaaaaaaaaaaa",
+      ringSeconds: 45,
+    });
+    await act({ actorId: "b", callId: call.id, action: "answer", device: "iphone" });
+    clock = new Date(T0.getTime() + 61_000);
+    await act({ actorId: "a", callId: call.id, action: "end" });
+    expect(
+      lines.map(({ msg, action, from, to, seconds }) => ({ msg, action, from, to, seconds })),
+    ).toEqual([
+      {
+        msg: "call state changed",
+        action: "answer",
+        from: "ringing",
+        to: "accepted",
+        seconds: undefined,
+      },
+      { msg: "call state changed", action: "end", from: "accepted", to: "ended", seconds: 61 },
+    ]);
+    expect(JSON.stringify(lines)).not.toContain("iphone");
   });
 
   it("a second device answering gets 409 and the first answer stands", async () => {

@@ -104,6 +104,7 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
         store: createSupabaseCallStore(db),
         ringer,
         tokens,
+        logger: log,
         ...(translator
           ? { onAccepted: createStartTranslator({ profiles, dispatch: translator, logger: log }) }
           : {}),
