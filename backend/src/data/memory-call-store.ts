@@ -6,7 +6,7 @@ import type { CallChanges, CallStore, StoredCall } from "./call-store.js";
  * In-memory `CallStore` with the same rules as `start_call()` and `updateIfState()` in the
  * database: same-moment calls merge, a busy person gives a busy record, at most `ringLimit`
  * calls an hour to the same person (busy ones included), first writer wins.
- * For tests and local runs without Supabase.
+ * For tests.
  */
 export function createMemoryCallStore({
   members,

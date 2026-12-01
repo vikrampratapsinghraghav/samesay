@@ -12,8 +12,11 @@ import { readinessReportSchema } from "./domain/readiness.js";
 import { RateLimitedError } from "./errors/app-error.js";
 import { errorEnvelopeSchema } from "./errors/envelope.js";
 import type { AuthVerifier } from "./domain/guards.js";
-import { createInMemoryCalls } from "./features/calls/create-calls.js";
-import { createInMemoryChats } from "./features/conversations/create-chats.js";
+import { createCalls } from "./features/calls/create-calls.js";
+import { createMemoryCallStore } from "./data/memory-call-store.js";
+import { createMemoryChatStores } from "./data/memory-chat-stores.js";
+import { realtimeOnlyRinger } from "./domain/ringer.js";
+import { createChats } from "./features/conversations/create-chats.js";
 import { createDevices } from "./features/devices/devices.js";
 import { createLogger } from "./lib/logger.js";
 import { requireAuth } from "./middleware/auth-guard.js";
@@ -189,8 +192,11 @@ describe("call API (/api/calls)", () => {
       verify: (token) =>
         Promise.resolve([A, B, Z].includes(token) ? { userId: token, kind: "user" } : null),
     };
-    const calls = createInMemoryCalls({
-      members: { [CONV]: [A, B] },
+    const now = () => new Date();
+    const calls = createCalls({
+      store: createMemoryCallStore({ members: { [CONV]: [A, B] }, now }),
+      ringer: realtimeOnlyRinger,
+      now,
       tokens: { forCall: () => Promise.resolve({ token: "lk", url: "wss://lk" }) },
     });
     const { app } = setup({
@@ -428,9 +434,13 @@ describe("people and chats (/api/people, /api/conversations)", () => {
           [VIKRAM.id, ANNA.id, EVE.id].includes(token) ? { userId: token, kind: "user" } : null,
         ),
     };
-    const chats = createInMemoryChats({
-      people: [VIKRAM, ANNA, EVE],
+    const now = () => new Date();
+    const chats = createChats({
+      ...createMemoryChatStores({ people: [VIKRAM, ANNA, EVE], now }),
+      calls: createMemoryCallStore({ members: {}, now }),
+      budget: { take: (_key, max) => Promise.resolve(max) },
       translator: { translate: ({ text }) => Promise.resolve(`uz:${text}`) },
+      now,
     });
     const auth = requireAuth(verifier, { timeoutMs: 100 });
     const limit = requireQuota(allowAll, { cost: 1, timeoutMs: 100 });

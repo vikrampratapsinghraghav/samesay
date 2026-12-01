@@ -16,7 +16,7 @@ interface Membership {
 /**
  * In-memory people, chats and messages with the same rules as the database: one chat per
  * pair, no self-chat, a resend with the same client id never doubles, translations only land
- * on pending messages, marks only move forward. For tests and local runs without Supabase.
+ * on pending messages, marks only move forward. For tests.
  */
 export function createMemoryChatStores({
   people,

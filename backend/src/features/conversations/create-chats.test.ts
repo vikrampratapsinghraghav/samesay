@@ -1,5 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { createInMemoryChats } from "./create-chats.js";
+import { createMemoryCallStore } from "../../data/memory-call-store.js";
+import { createMemoryChatStores, type MemoryPerson } from "../../data/memory-chat-stores.js";
+import type { RateLimitStore } from "../../data/rate-limit-store.js";
+import type { ChatTranslator } from "../../services/chat-translate.js";
+import { createChats } from "./create-chats.js";
+
+/** Chats wired to in-memory stores, with a daily budget counted in memory. */
+function inMemoryChats(people: readonly MemoryPerson[], translator: ChatTranslator) {
+  const now = () => new Date();
+  const used = new Map<string, number>();
+  const budget: RateLimitStore = {
+    take: (key, max, _windowSeconds, cost = 1) => {
+      const total = (used.get(key) ?? 0) + cost;
+      used.set(key, total);
+      return Promise.resolve(max - total);
+    },
+  };
+  return createChats({
+    ...createMemoryChatStores({ people, now }),
+    calls: createMemoryCallStore({ members: {}, now }),
+    budget,
+    translator,
+    now,
+  });
+}
 
 const VIKRAM = {
   id: "a0000000-0000-4000-8000-000000000001",
@@ -14,11 +38,10 @@ const ANNA = {
   lang: "uz",
 };
 
-describe("chats in memory", () => {
+describe("chats wired together", () => {
   it("open, send, list and read, end to end", async () => {
-    const chats = createInMemoryChats({
-      people: [VIKRAM, ANNA],
-      translator: { translate: ({ text }) => Promise.resolve(`uz:${text}`) },
+    const chats = inMemoryChats([VIKRAM, ANNA], {
+      translate: ({ text }) => Promise.resolve(`uz:${text}`),
     });
     const { conversationId } = await chats.open({ userId: VIKRAM.id, username: "anna" });
     await chats.send({
@@ -37,10 +60,9 @@ describe("chats in memory", () => {
     expect((await chats.list(ANNA.id))[0]?.unread).toBe(0);
   });
 
-  it("the in-memory budget runs out like the real one", async () => {
-    const chats = createInMemoryChats({
-      people: [VIKRAM, ANNA],
-      translator: { translate: ({ text }) => Promise.resolve(`uz:${text}`) },
+  it("the daily budget is passed through: past it, messages arrive untranslated", async () => {
+    const chats = inMemoryChats([VIKRAM, ANNA], {
+      translate: ({ text }) => Promise.resolve(`uz:${text}`),
     });
     const { conversationId } = await chats.open({ userId: VIKRAM.id, username: "anna" });
     const long = "x".repeat(2000);
