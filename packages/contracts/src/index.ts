@@ -46,3 +46,36 @@ export const captionSchema = z.object({
   lang: z.string(),
 });
 export type Caption = z.infer<typeof captionSchema>;
+
+/** States a call moves through; the last five are final. */
+export const callStateSchema = z.enum([
+  "ringing",
+  "accepted",
+  "declined",
+  "busy",
+  "missed",
+  "cancelled",
+  "ended",
+]);
+export type CallState = z.infer<typeof callStateSchema>;
+
+const isoDate = z.iso.datetime({ offset: true });
+
+/** A call as the API returns it (`{ call }` from /api/calls). Dates are ISO strings. */
+export const publicCallSchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  conversationId: z.uuid(),
+  callerId: z.uuid(),
+  calleeId: z.uuid(),
+  type: z.enum(["audio", "video"]),
+  state: callStateSchema,
+  createdAt: isoDate,
+  ringExpiresAt: isoDate,
+  answeredAt: isoDate.nullable(),
+  callerJoinedAt: isoDate.nullable(),
+  calleeJoinedAt: isoDate.nullable(),
+  endedAt: isoDate.nullable(),
+  seconds: z.number().int().nonnegative().nullable(),
+});
+export type PublicCall = z.infer<typeof publicCallSchema>;

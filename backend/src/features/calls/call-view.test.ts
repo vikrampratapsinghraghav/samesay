@@ -1,3 +1,4 @@
+import { publicCallSchema } from "@samesay/contracts";
 import { describe, expect, it } from "vitest";
 import type { StoredCall } from "../../data/call-store.js";
 import { ConflictError, ForbiddenError, GoneError, NotFoundError } from "../../errors/app-error.js";
@@ -50,6 +51,17 @@ describe("call view", () => {
       answeredAt: "2026-12-01T12:00:00.000Z",
       endedAt: null,
     });
+  });
+
+  it("matches the shared public call contract", () => {
+    const real = {
+      ...CALL,
+      id: "9b2c1f4e-0000-4000-8000-000000000001",
+      conversationId: "9b2c1f4e-0000-4000-8000-0000000000c1",
+      callerId: "9b2c1f4e-0000-4000-8000-0000000000a1",
+      calleeId: "9b2c1f4e-0000-4000-8000-0000000000b1",
+    };
+    expect(publicCallSchema.safeParse(toPublicCall(real)).success).toBe(true);
   });
 
   it("knows who is in the call", () => {
