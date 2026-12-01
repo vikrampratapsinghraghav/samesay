@@ -4,6 +4,7 @@ English ⇄ Uzbek chat and calls, each person heard in their own language and vo
 
 ## Layout
 - pnpm workspace. `backend/`: Hono + TypeScript API on Node 24. `translator/`: LiveKit agent that interprets each call (speech to text → Claude → voice), dispatched by the backend when a call is answered. `packages/contracts/`: what backend, translator and apps agree on (agent name, dispatch metadata, LiveKit identity, data topics); change it there, never copy it.
+- `app/`: the Samesay app (React + Vite + TypeScript, wrapped for iPhone and Android with Capacitor 8; app id `com.vikrampratap.voicebridge`). Design: `docs/design/08-app.md`; folders `src/screens`, `src/calls`, `src/api`, `src/lib`; env vars documented in `app/.env.example`.
 - Read `backend/ARCHITECTURE.md` before any backend change: layers, features, shared code, naming, enforcement, pipeline, error contract, fail-closed rules.
 - Structure rules live in `backend/architecture.js` (single source of truth); ESLint and `check:architecture` read it.
 - `src/app.ts` builds the app (`createApp(deps)`) with no side effects; `src/index.ts` is the only boot/env/wiring place.
@@ -12,6 +13,9 @@ English ⇄ Uzbek chat and calls, each person heard in their own language and vo
 ## Commands
 - `pnpm --filter @samesay/backend dev`: run locally
 - `pnpm --filter @samesay/translator dev`: run the translator against LiveKit Cloud (needs `translator/.env`)
+- `pnpm --filter @samesay/app dev`: run the app in a browser (needs `app/.env.local`)
+- `pnpm --filter @samesay/app cap:sync`: build the app and copy it into the iOS and Android projects
+- `pnpm --filter @samesay/app exec cap open ios` / `cap open android`: open the native project in Xcode / Android Studio
 - `pnpm --filter @samesay/backend new:feature <kebab-name>`: scaffold a feature (always use it; never hand-make feature folders)
 - `pnpm verify`: architecture check + lint (0 warnings) + format + typecheck + tests + knip. Pre-commit, pre-push and CI run it.
 
