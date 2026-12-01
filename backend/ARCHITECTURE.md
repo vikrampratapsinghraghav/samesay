@@ -79,6 +79,8 @@ Fixed order in `createApp`:
 
 Every error response is `{ "error": { "code", "message", "requestId", "details?" } }` (`errors/envelope.ts`). `message` is always safe to show; internal messages stay in logs.
 
+Stores never write words for people. An outage or odd data is `ServiceUnavailableError` (503, via `data/postgrest.ts`); a database rule saying no is a `StoreRefusal` with a code (`NOT_A_MEMBER`, `RING_LIMIT`, `TOKEN_TAKEN`), and the feature turns it into a 403, 409 or 429 with its own message. An unmapped refusal is a 500, so a new code can't slip through silently.
+
 ## Fail-closed rules
 
 - `requireAuth(verifier)`: only a schema-valid principal passes. Missing/bad token or rejected token → 401; verifier error, timeout or malformed answer → 503.

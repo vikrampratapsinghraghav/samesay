@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createMemoryCallStore } from "../../data/memory-call-store.js";
+import { StoreRefusal } from "../../data/store-refusal.js";
+import { ForbiddenError, RateLimitedError } from "../../errors/app-error.js";
 import type { Ringer, RingTarget } from "../../domain/ringer.js";
 import { createStartCall, newCallCode } from "./start-call.js";
 
@@ -51,5 +53,19 @@ describe("start a call", () => {
     const codes = new Set(Array.from({ length: 50 }, newCallCode));
     expect(codes.size).toBe(50);
     for (const code of codes) expect(code).toMatch(/^c-[a-z0-9]{12}$/);
+  });
+  it("calling into a chat you're not in is 403; too many rings an hour is 429", async () => {
+    const { start } = setup();
+    await expect(start({ callerId: "z", conversationId: "ab", type: "audio" })).rejects.toEqual(
+      new ForbiddenError("You can only call people you chat with"),
+    );
+    const store = createMemoryCallStore({ members: { ab: ["a", "b"] }, now: () => new Date() });
+    const limited = createStartCall({
+      store: { ...store, start: () => Promise.reject(new StoreRefusal("RING_LIMIT")) },
+      ringer: { ring: () => Promise.resolve(), stop: () => Promise.resolve() },
+    });
+    await expect(limited({ callerId: "a", conversationId: "ab", type: "audio" })).rejects.toEqual(
+      new RateLimitedError("You've called them a lot this hour. Try again later"),
+    );
   });
 });

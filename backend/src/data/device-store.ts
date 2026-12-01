@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { ConflictError } from "../errors/app-error.js";
 import { check, parseRows } from "./postgrest.js";
+import { StoreRefusal } from "./store-refusal.js";
 import type { SupabaseAdmin } from "./supabase-client.js";
 
 const deviceRowSchema = z
@@ -29,7 +29,7 @@ export interface DeviceStore {
   /**
    * Saves this install's token for the person, in one transaction (`register_device()`): a token
    * registered to another account moves only when the same install (device id) asks, e.g. a new
-   * sign-in on that phone, otherwise 409; a new token replaces the install's old one; each
+   * sign-in on that phone, otherwise it refuses (TOKEN_TAKEN); a new token replaces the install's old one; each
    * person keeps their 5 most recent phones.
    */
   register(device: DeviceToken): Promise<void>;
@@ -54,7 +54,7 @@ export function createSupabaseDeviceStore(db: SupabaseAdmin): DeviceStore {
         p_environment: d.environment,
       });
       if (error?.message === "TOKEN_TAKEN") {
-        throw new ConflictError("This phone is registered to another account");
+        throw new StoreRefusal("TOKEN_TAKEN");
       }
       check(error);
     },

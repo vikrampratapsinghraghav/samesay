@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ConflictError, ServiceUnavailableError } from "../errors/app-error.js";
+import { ServiceUnavailableError } from "../errors/app-error.js";
+import { StoreRefusal } from "./store-refusal.js";
 import { createSupabaseDeviceStore } from "./device-store.js";
 import { createSupabaseAdmin } from "./supabase-client.js";
 
@@ -93,7 +94,7 @@ describe("Supabase device store", () => {
       status: 400,
       json: { code: "P0001", message: "TOKEN_TAKEN", details: null, hint: null },
     }));
-    await expect(store.register(PHONE)).rejects.toBeInstanceOf(ConflictError);
+    await expect(store.register(PHONE)).rejects.toEqual(new StoreRefusal("TOKEN_TAKEN"));
   });
 
   it("any other database error while registering is an outage", async () => {

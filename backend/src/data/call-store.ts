@@ -1,8 +1,9 @@
 import { z } from "zod";
 import type { Database } from "./database-types.js";
 import type { SupabaseAdmin } from "./supabase-client.js";
-import { ForbiddenError, RateLimitedError, ServiceUnavailableError } from "../errors/app-error.js";
+import { ServiceUnavailableError } from "../errors/app-error.js";
 import { dbDate, parseRows } from "./postgrest.js";
+import { StoreRefusal } from "./store-refusal.js";
 
 const STATES = ["ringing", "accepted", "declined", "busy", "missed", "cancelled", "ended"] as const;
 type StoredState = (typeof STATES)[number];
@@ -59,7 +60,10 @@ export interface CallChanges {
 }
 
 export interface CallStore {
-  /** Starts a call (or returns the open one between the two, or a busy record). Forbidden if not a member. */
+  /**
+   * Starts a call (or returns the open one between the two, or a busy record). Refuses
+   * (`StoreRefusal`) NOT_A_MEMBER, or RING_LIMIT past `ringLimit` calls an hour to the same person.
+   */
   start(input: {
     callerId: string;
     conversationId: string;
@@ -119,12 +123,8 @@ export function createSupabaseCallStore(db: SupabaseAdmin): CallStore {
         p_ring_seconds: ringSeconds,
         p_ring_limit: ringLimit,
       });
-      if (result.error?.message === "NOT_A_MEMBER") {
-        throw new ForbiddenError("You can only call people you chat with");
-      }
-      if (result.error?.message === "RING_LIMIT") {
-        throw new RateLimitedError("You've called them a lot this hour. Try again later");
-      }
+      const refusal = result.error?.message;
+      if (refusal === "NOT_A_MEMBER" || refusal === "RING_LIMIT") throw new StoreRefusal(refusal);
       const call = first({ data: result.error ? null : [result.data], error: result.error });
       if (!call) throw new ServiceUnavailableError();
       return call;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ForbiddenError, RateLimitedError, ServiceUnavailableError } from "../errors/app-error.js";
+import { ServiceUnavailableError } from "../errors/app-error.js";
+import { StoreRefusal } from "./store-refusal.js";
 import { createSupabaseCallStore } from "./call-store.js";
 import { createSupabaseAdmin } from "./supabase-client.js";
 
@@ -86,7 +87,7 @@ describe("Supabase call store", () => {
       status: 400,
       json: { code: "P0001", message: "NOT_A_MEMBER", details: null, hint: null },
     }));
-    await expect(store.start(START)).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(store.start(START)).rejects.toEqual(new StoreRefusal("NOT_A_MEMBER"));
   });
 
   it("ringing the same person a 6th time in an hour is refused (429)", async () => {
@@ -94,7 +95,7 @@ describe("Supabase call store", () => {
       status: 400,
       json: { code: "P0001", message: "RING_LIMIT", details: null, hint: null },
     }));
-    await expect(store.start(START)).rejects.toBeInstanceOf(RateLimitedError);
+    await expect(store.start(START)).rejects.toEqual(new StoreRefusal("RING_LIMIT"));
   });
 
   it("finds a call by id, or null when there is none", async () => {

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { ForbiddenError, RateLimitedError } from "../errors/app-error.js";
 import type { CallChanges, CallStore, StoredCall } from "./call-store.js";
+import { StoreRefusal } from "./store-refusal.js";
 
 /**
  * In-memory `CallStore` with the same rules as `start_call()` and `updateIfState()` in the
@@ -28,7 +28,7 @@ export function createMemoryCallStore({
     start({ callerId, conversationId, type, code, ringSeconds, ringLimit }) {
       const pair = members[conversationId];
       if (!pair?.includes(callerId)) {
-        return Promise.reject(new ForbiddenError("You can only call people you chat with"));
+        return Promise.reject(new StoreRefusal("NOT_A_MEMBER"));
       }
       const calleeId = pair[0] === callerId ? pair[1] : pair[0];
       const between = open().find(
@@ -44,9 +44,7 @@ export function createMemoryCallStore({
           c.callerId === callerId && c.calleeId === calleeId && c.createdAt.getTime() > hourAgo,
       ).length;
       if (rangLastHour >= ringLimit) {
-        return Promise.reject(
-          new RateLimitedError("You've called them a lot this hour. Try again later"),
-        );
+        return Promise.reject(new StoreRefusal("RING_LIMIT"));
       }
       const busy = open().some((c) =>
         [c.callerId, c.calleeId].some((id) => id === callerId || id === calleeId),

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DeviceStore, DeviceToken } from "../../data/device-store.js";
+import { StoreRefusal } from "../../data/store-refusal.js";
+import { ConflictError } from "../../errors/app-error.js";
 import { createDevices } from "./devices.js";
 
 function setup() {
@@ -84,5 +86,24 @@ describe("devices", () => {
     const { devices, removed } = setup();
     await devices.remove({ userId: "u1", token: "abc" });
     expect(removed).toEqual([["u1", "abc"]]);
+  });
+  it("a token registered to another phone's account is 409", async () => {
+    const devices = createDevices({
+      store: {
+        register: () => Promise.reject(new StoreRefusal("TOKEN_TAKEN")),
+        remove: () => Promise.resolve(),
+        forUser: () => Promise.resolve([]),
+        drop: () => Promise.resolve(),
+      },
+    });
+    await expect(
+      devices.register({
+        userId: "u1",
+        token: "t".repeat(64),
+        deviceId: "iphone-15",
+        platform: "ios",
+        environment: "production",
+      }),
+    ).rejects.toEqual(new ConflictError("This phone is registered to another account"));
   });
 });

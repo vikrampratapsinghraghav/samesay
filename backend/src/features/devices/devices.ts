@@ -1,4 +1,6 @@
 import type { DeviceStore } from "../../data/device-store.js";
+import { StoreRefusal } from "../../data/store-refusal.js";
+import { ConflictError } from "../../errors/app-error.js";
 
 /**
  * Phones that ring and notify a person. An iPhone registers two tokens: its VoIP token rings for
@@ -18,11 +20,18 @@ export function createDevices({ store }: { store: DeviceStore }) {
     }) => {
       const { purpose = "calls", ...device } = input;
       const ios = device.platform === "ios";
-      return store.register({
-        ...device,
-        kind: ios ? (purpose === "calls" ? "voip" : "apns") : "fcm",
-        environment: ios ? device.environment : "production",
-      });
+      return store
+        .register({
+          ...device,
+          kind: ios ? (purpose === "calls" ? "voip" : "apns") : "fcm",
+          environment: ios ? device.environment : "production",
+        })
+        .catch((err: unknown) => {
+          if (err instanceof StoreRefusal && err.code === "TOKEN_TAKEN") {
+            throw new ConflictError("This phone is registered to another account");
+          }
+          throw err;
+        });
     },
     remove: ({ userId, token }: { userId: string; token: string }) => store.remove(userId, token),
   };
