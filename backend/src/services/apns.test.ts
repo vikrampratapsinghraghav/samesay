@@ -1,0 +1,87 @@
+import { decodeProtectedHeader, exportPKCS8, generateKeyPair, jwtVerify } from "jose";
+import { beforeAll, describe, expect, it } from "vitest";
+import { createApnsSender, type ApnsRequest } from "./apns.js";
+
+let keyPem: string;
+let publicKey: Awaited<ReturnType<typeof generateKeyPair>>["publicKey"];
+
+beforeAll(async () => {
+  const pair = await generateKeyPair("ES256", { extractable: true });
+  keyPem = await exportPKCS8(pair.privateKey);
+  publicKey = pair.publicKey;
+});
+
+const NOW = new Date("2026-12-01T12:00:00Z");
+
+function sender(answer: { status: number; reason?: string }) {
+  const sent: ApnsRequest[] = [];
+  const apns = createApnsSender({
+    config: { keyPem, keyId: "KEY123", teamId: "6SS66MSQXJ", topic: "com.samesay.app.voip" },
+    transport: (req) => {
+      sent.push(req);
+      return Promise.resolve(answer);
+    },
+    now: () => NOW,
+  });
+  return { apns, sent };
+}
+
+const PUSH = {
+  token: "a".repeat(64),
+  environment: "production" as const,
+  payload: { event: "ring", callId: "c1" },
+  expiresAt: new Date("2026-12-01T12:00:45Z"),
+};
+
+describe("Apple VoIP push", () => {
+  it("sends a VoIP push to Apple with the right headers and payload", async () => {
+    const { apns, sent } = sender({ status: 200 });
+    await expect(apns.send(PUSH)).resolves.toBe("sent");
+    const req = sent[0];
+    expect(req?.host).toBe("https://api.push.apple.com");
+    expect(req?.path).toBe(`/3/device/${"a".repeat(64)}`);
+    expect(req?.headers).toMatchObject({
+      "apns-topic": "com.samesay.app.voip",
+      "apns-push-type": "voip",
+      "apns-priority": "10",
+      "apns-expiration": String(Date.parse("2026-12-01T12:00:45Z") / 1000),
+    });
+    expect(JSON.parse(req?.body ?? "")).toEqual({ event: "ring", callId: "c1" });
+  });
+
+  it("signs with the team's key (ES256, key id, team as issuer)", async () => {
+    const { apns, sent } = sender({ status: 200 });
+    await apns.send(PUSH);
+    const jwt = (sent[0]?.headers.authorization ?? "").replace(/^bearer /, "");
+    expect(decodeProtectedHeader(jwt)).toMatchObject({ alg: "ES256", kid: "KEY123" });
+    const { payload } = await jwtVerify(jwt, publicKey, { currentDate: NOW });
+    expect(payload.iss).toBe("6SS66MSQXJ");
+  });
+
+  it("reuses the signed token (Apple rejects refreshing it too often)", async () => {
+    const { apns, sent } = sender({ status: 200 });
+    await apns.send(PUSH);
+    await apns.send(PUSH);
+    expect(sent[0]?.headers.authorization).toBe(sent[1]?.headers.authorization);
+  });
+
+  it("debug builds go to Apple's sandbox", async () => {
+    const { apns, sent } = sender({ status: 200 });
+    await apns.send({ ...PUSH, environment: "sandbox" });
+    expect(sent[0]?.host).toBe("https://api.sandbox.push.apple.com");
+  });
+
+  it("reports a token Apple no longer knows as gone", async () => {
+    await expect(sender({ status: 410, reason: "Unregistered" }).apns.send(PUSH)).resolves.toBe(
+      "gone",
+    );
+    await expect(sender({ status: 400, reason: "BadDeviceToken" }).apns.send(PUSH)).resolves.toBe(
+      "gone",
+    );
+  });
+
+  it("any other answer is a failure, not a lost token", async () => {
+    await expect(sender({ status: 500 }).apns.send(PUSH)).resolves.toBe("failed");
+    await expect(sender({ status: 0, reason: "timeout" }).apns.send(PUSH)).resolves.toBe("failed");
+  });
+});

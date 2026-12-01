@@ -1,0 +1,128 @@
+import { describe, expect, it } from "vitest";
+import type { DeviceStore, DeviceToken } from "../../data/device-store.js";
+import { createLogger } from "../../lib/logger.js";
+import type { ApnsSender, PushResult } from "../../services/apns.js";
+import type { FcmSender } from "../../services/fcm.js";
+import { createPushRinger } from "./push-ringer.js";
+
+const NOW = new Date("2026-12-01T12:00:00Z");
+const CALL = {
+  callId: "call-1",
+  code: "c-abcdefghjkmn",
+  type: "video" as const,
+  callerId: "vikram",
+  calleeId: "anna",
+  ringExpiresAt: new Date("2026-12-01T12:00:45Z"),
+};
+const device = (deviceId: string, platform: "ios" | "android"): DeviceToken => ({
+  token: `${deviceId}-token`,
+  userId: "anna",
+  deviceId,
+  platform,
+  kind: platform === "ios" ? "voip" : "fcm",
+  environment: "production",
+});
+
+function setup({
+  apnsResult = "sent",
+  failDevices = false,
+}: { apnsResult?: PushResult; failDevices?: boolean } = {}) {
+  const apnsSent: Parameters<ApnsSender["send"]>[0][] = [];
+  const fcmSent: Parameters<FcmSender["send"]>[0][] = [];
+  const dropped: string[] = [];
+  const logs: Record<string, unknown>[] = [];
+  const devices: DeviceStore = {
+    register: () => Promise.resolve(),
+    remove: () => Promise.resolve(),
+    drop: (token) => {
+      dropped.push(token);
+      return Promise.resolve();
+    },
+    forUser: () =>
+      failDevices
+        ? Promise.reject(new Error("db down"))
+        : Promise.resolve([
+            device("iphone", "ios"),
+            device("ipad", "ios"),
+            device("pixel", "android"),
+          ]),
+  };
+  const ringer = createPushRinger({
+    devices,
+    names: { displayName: () => Promise.resolve("Vikram") },
+    apns: {
+      send: (push) => {
+        apnsSent.push(push);
+        return Promise.resolve(apnsResult);
+      },
+    },
+    fcm: {
+      send: (push) => {
+        fcmSent.push(push);
+        return Promise.resolve("sent");
+      },
+    },
+    logger: createLogger({
+      level: "debug",
+      write: (line) => logs.push(JSON.parse(line) as Record<string, unknown>),
+    }),
+    now: () => NOW,
+  });
+  return { ringer, apnsSent, fcmSent, dropped, logs };
+}
+
+describe("push ringer", () => {
+  it("rings every phone of the callee: iPhones by VoIP push, Androids by FCM", async () => {
+    const { ringer, apnsSent, fcmSent } = setup();
+    await ringer.ring(CALL);
+    expect(apnsSent.map((p) => p.token)).toEqual(["iphone-token", "ipad-token"]);
+    expect(apnsSent[0]).toMatchObject({
+      environment: "production",
+      expiresAt: CALL.ringExpiresAt,
+      payload: {
+        event: "ring",
+        callId: "call-1",
+        code: "c-abcdefghjkmn",
+        type: "video",
+        callerName: "Vikram",
+      },
+    });
+    expect(fcmSent).toEqual([
+      {
+        token: "pixel-token",
+        ttlSeconds: 45,
+        data: {
+          event: "ring",
+          callId: "call-1",
+          code: "c-abcdefghjkmn",
+          type: "video",
+          callerName: "Vikram",
+        },
+      },
+    ]);
+  });
+
+  it("stop skips the phone that answered and reaches the rest", async () => {
+    const { ringer, apnsSent, fcmSent } = setup();
+    await ringer.stop(CALL, { exceptDevice: "iphone" });
+    expect(apnsSent.map((p) => p.token)).toEqual(["ipad-token"]);
+    expect(apnsSent[0]?.payload).toMatchObject({ event: "stop", callId: "call-1" });
+    expect(fcmSent.map((p) => p.data["event"])).toEqual(["stop"]);
+  });
+
+  it("forgets tokens Apple says are gone", async () => {
+    const { ringer, dropped } = setup({ apnsResult: "gone" });
+    await ringer.ring(CALL);
+    expect(dropped).toEqual(["iphone-token", "ipad-token"]);
+  });
+
+  it("never rejects: failures are logged and the call goes on", async () => {
+    const failing = setup({ failDevices: true });
+    await expect(failing.ringer.ring(CALL)).resolves.toBeUndefined();
+    expect(failing.logs.some((l) => l["level"] === "error")).toBe(true);
+
+    const pushFails = setup({ apnsResult: "failed" });
+    await pushFails.ringer.ring(CALL);
+    expect(pushFails.logs.filter((l) => l["level"] === "warn")).toHaveLength(2);
+  });
+});

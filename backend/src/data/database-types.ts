@@ -41,6 +41,7 @@ export type Database = {
       };
       device_tokens: {
         Row: {
+          device_id: string;
           environment: string;
           kind: string;
           platform: string;
@@ -49,6 +50,7 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          device_id: string;
           environment: string;
           kind: string;
           platform: string;
@@ -57,6 +59,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          device_id?: string;
           environment?: string;
           kind?: string;
           platform?: string;

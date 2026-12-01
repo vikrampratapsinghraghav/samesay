@@ -98,4 +98,21 @@ describe("loadEnv", () => {
       /SUPABASE_URL/,
     );
   });
+
+  it("Apple push settings go together, and escaped newlines in the key become real ones", () => {
+    const apns = {
+      APNS_KEY: "-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----", // forge-ignore: fake fixture, not a key
+      APNS_KEY_ID: "KEY1234567",
+      APNS_TEAM_ID: "6SS66MSQXJ",
+      APNS_TOPIC: "com.samesay.app.voip",
+    };
+    expect(loadEnv(apns).APNS_KEY).toBe(
+      "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----", // forge-ignore: fake fixture, not a key
+    );
+    expect(() => loadEnv({ APNS_KEY_ID: "KEY1234567" })).toThrow(/APNS_KEY/);
+  });
+
+  it("FCM settings go together", () => {
+    expect(() => loadEnv({ FCM_PROJECT_ID: "samesay" })).toThrow(/FCM_CLIENT_EMAIL/);
+  });
 });

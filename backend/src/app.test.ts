@@ -6,6 +6,7 @@ import { RateLimitedError } from "./errors/app-error.js";
 import { errorEnvelopeSchema } from "./errors/envelope.js";
 import type { AuthVerifier } from "./domain/guards.js";
 import { createInMemoryCalls } from "./features/calls/create-calls.js";
+import { createDevices } from "./features/devices/devices.js";
 import { createLogger } from "./lib/logger.js";
 import { requireAuth } from "./middleware/auth-guard.js";
 
@@ -235,5 +236,69 @@ describe("call API (/api/calls)", () => {
     const ok = await api(null, "POST", "/sweep", undefined, { "x-sweep-secret": SWEEP });
     expect(ok.status).toBe(200);
     expect(await ok.json()).toEqual({ expired: 0 });
+  });
+});
+
+describe("device registration (/api/devices)", () => {
+  const U = "aaaaaaaa-0000-4000-8000-000000000001";
+
+  function deviceApi() {
+    const calls: { op: string; args: unknown }[] = [];
+    const devices = createDevices({
+      store: {
+        register: (d) => {
+          calls.push({ op: "register", args: d });
+          return Promise.resolve();
+        },
+        remove: (userId, token) => {
+          calls.push({ op: "remove", args: { userId, token } });
+          return Promise.resolve();
+        },
+        forUser: () => Promise.resolve([]),
+        drop: () => Promise.resolve(),
+      },
+    });
+    const verifier: AuthVerifier = {
+      verify: (t) => Promise.resolve(t === U ? { userId: U, kind: "user" } : null),
+    };
+    const { app } = setup({
+      devices: { ...devices, auth: requireAuth(verifier, { timeoutMs: 100 }) },
+    });
+    const send = (as: string | null, method: string, json: unknown) =>
+      app.request("/api/devices", {
+        method,
+        headers: {
+          "content-type": "application/json",
+          ...(as ? { authorization: `Bearer ${as}` } : {}),
+        },
+        body: JSON.stringify(json),
+      });
+    return { send, calls };
+  }
+
+  const PHONE = {
+    token: "a".repeat(64),
+    deviceId: "iphone-15",
+    platform: "ios",
+    environment: "production",
+  };
+
+  it("a signed-in phone registers (204) and it's saved for that person", async () => {
+    const { send, calls } = deviceApi();
+    expect((await send(U, "POST", PHONE)).status).toBe(204);
+    expect(calls[0]).toMatchObject({ op: "register", args: { userId: U, kind: "voip" } });
+  });
+
+  it("sign-out forgets the token (204)", async () => {
+    const { send, calls } = deviceApi();
+    expect((await send(U, "DELETE", { token: PHONE.token })).status).toBe(204);
+    expect(calls[0]).toEqual({ op: "remove", args: { userId: U, token: PHONE.token } });
+  });
+
+  it("needs sign-in and a real-looking token", async () => {
+    const { send } = deviceApi();
+    expect((await send(null, "POST", PHONE)).status).toBe(401);
+    expect((await send(U, "POST", { ...PHONE, token: "short" })).status).toBe(400);
+    expect((await send(U, "POST", { ...PHONE, platform: "windows" })).status).toBe(400);
   });
 });

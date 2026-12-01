@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+// Hosting dashboards keep a PEM key on one line with \n escapes.
+const pem = z
+  .string()
+  .transform((v) => v.replace(/\\n/g, "\n"))
+  .pipe(z.string().regex(/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "must be a PEM private key"));
+
 const secret = (min: number) => z.string().min(min, `must be at least ${String(min)} characters`);
 
 const envSchema = z
@@ -24,6 +30,23 @@ const envSchema = z
     LIVEKIT_API_SECRET: secret(20).optional(),
     // Sent by the scheduled job that ends rang-out calls (POST /api/calls/sweep)
     SWEEP_SECRET: secret(32).optional(),
+    // Lock-screen ringing. Without them calls ring only in open apps and browsers.
+    APNS_KEY: pem.optional(),
+    APNS_KEY_ID: z
+      .string()
+      .regex(/^[A-Z0-9]{10}$/)
+      .optional(),
+    APNS_TEAM_ID: z
+      .string()
+      .regex(/^[A-Z0-9]{10}$/)
+      .optional(),
+    APNS_TOPIC: z
+      .string()
+      .regex(/^[A-Za-z0-9.-]+\.voip$/, "the app bundle id + .voip")
+      .optional(),
+    FCM_PROJECT_ID: z.string().min(1).optional(),
+    FCM_CLIENT_EMAIL: z.email().optional(),
+    FCM_PRIVATE_KEY: pem.optional(),
   })
   .superRefine((env, ctx) => {
     const require = (key: keyof typeof env, why: string) => {
@@ -41,10 +64,14 @@ const envSchema = z
     if (env.SUPABASE_URL !== undefined) require("SUPABASE_SECRET_KEY", "set with SUPABASE_URL");
     if (env.SUPABASE_SECRET_KEY !== undefined)
       require("SUPABASE_URL", "set with SUPABASE_SECRET_KEY");
-    const livekit = ["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"] as const;
-    if (livekit.some((key) => env[key] !== undefined)) {
-      for (const key of livekit) require(key, "set all three LiveKit values together");
-    }
+    const together = (keys: readonly (keyof typeof env)[], what: string) => {
+      if (keys.some((key) => env[key] !== undefined)) {
+        for (const key of keys) require(key, `set all ${what} values together`);
+      }
+    };
+    together(["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"], "LiveKit");
+    together(["APNS_KEY", "APNS_KEY_ID", "APNS_TEAM_ID", "APNS_TOPIC"], "Apple push");
+    together(["FCM_PROJECT_ID", "FCM_CLIENT_EMAIL", "FCM_PRIVATE_KEY"], "FCM");
   });
 
 export type Env = z.infer<typeof envSchema>;

@@ -28,6 +28,7 @@ export const ringTarget = (c: StoredCall): RingTarget => ({
   type: c.type,
   callerId: c.callerId,
   calleeId: c.calleeId,
+  ringExpiresAt: c.ringExpiresAt,
 });
 
 const iso = (d: Date | null): string | null => d?.toISOString() ?? null;

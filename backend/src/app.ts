@@ -10,6 +10,7 @@ import type { AppEnv } from "./middleware/context.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { requestLogger } from "./middleware/request-logger.js";
 import { callsRoute, type CallsRouteDeps } from "./routes/calls.js";
+import { devicesRoute, type DevicesRouteDeps } from "./routes/devices.js";
 import { health } from "./routes/health.js";
 import { readyRoute } from "./routes/ready.js";
 
@@ -20,6 +21,8 @@ export interface AppDeps {
   readinessTimeoutMs: number;
   /** Call API; left out when the database isn't configured. */
   calls?: CallsRouteDeps;
+  /** Phones registering for ringing; left out when the database isn't configured. */
+  devices?: DevicesRouteDeps;
 }
 
 /**
@@ -36,6 +39,7 @@ export function createApp({
   readinessProbes,
   readinessTimeoutMs,
   calls,
+  devices,
 }: AppDeps) {
   const app = new Hono<AppEnv>();
 
@@ -58,6 +62,7 @@ export function createApp({
   app.route("/api/health", health);
   app.route("/api/ready", readyRoute(createReadinessCheck(readinessProbes, readinessTimeoutMs)));
   if (calls) app.route("/api/calls", callsRoute(calls));
+  if (devices) app.route("/api/devices", devicesRoute(devices));
 
   app.notFound(notFoundHandler);
   app.onError(errorHandler(logger));

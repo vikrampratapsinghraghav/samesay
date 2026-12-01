@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ForbiddenError } from "../errors/app-error.js";
+import { ForbiddenError, RateLimitedError } from "../errors/app-error.js";
 import { createMemoryCallStore } from "./memory-call-store.js";
 
 const T0 = new Date("2026-12-01T12:00:00Z");
@@ -40,6 +40,15 @@ describe("memory call store (same rules as the database)", () => {
     await expect(start(store(), "c", "ab", "c-cccccccccccc")).rejects.toBeInstanceOf(
       ForbiddenError,
     );
+  });
+
+  it("a 6th ring to the same person within an hour is refused", async () => {
+    const s = store();
+    for (let i = 0; i < 5; i++) {
+      const call = await start(s, "a", "ab", `c-${String(i).repeat(12)}`);
+      await s.updateIfState(call.id, "ringing", { state: "cancelled", endedAt: T0, seconds: 0 });
+    }
+    await expect(start(s, "a", "ab", "c-zzzzzzzzzzzz")).rejects.toBeInstanceOf(RateLimitedError);
   });
 
   it("first writer wins", async () => {

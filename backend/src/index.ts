@@ -2,15 +2,20 @@ import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 import { loadEnv, type Env } from "./config/env.js";
 import { createSupabaseCallStore } from "./data/call-store.js";
-import { createSupabaseAdmin } from "./data/supabase-client.js";
+import { createSupabaseDeviceStore } from "./data/device-store.js";
+import { createSupabaseProfileStore } from "./data/profile-store.js";
+import { createSupabaseAdmin, type SupabaseAdmin } from "./data/supabase-client.js";
 import { createSupabaseDatabaseHealth } from "./data/supabase-database-health.js";
 import { createCalls } from "./features/calls/create-calls.js";
+import { createDevices } from "./features/devices/devices.js";
 import { databaseProbe } from "./features/readiness/database-probe.js";
+import { createPushRinger } from "./features/ringing/push-ringer.js";
 import { createSignInCheck } from "./features/sign-in-check/sign-in-check.js";
-import { createLogger } from "./lib/logger.js";
+import { createLogger, type Logger } from "./lib/logger.js";
 import { requireAuth } from "./middleware/auth-guard.js";
+import { createApnsSender } from "./services/apns.js";
+import { createFcmSender } from "./services/fcm.js";
 import { createLiveKitTokens } from "./services/livekit-token.js";
-import { realtimeOnlyRinger } from "./services/ringer.js";
 import { createSupabaseTokenVerifier, supabaseSigningKeys } from "./services/supabase-token.js";
 
 /** How long a sign-in check may take before the request is answered 503. */
@@ -28,16 +33,6 @@ function loadEnvOrExit(): Env {
 const env = loadEnvOrExit();
 const logger = createLogger({ level: env.LOG_LEVEL });
 
-// Without Supabase settings (local dev before .env is filled in) /api/ready reports
-// "not configured" and the call API isn't mounted.
-const supabase =
-  env.SUPABASE_URL && env.SUPABASE_SECRET_KEY
-    ? {
-        url: env.SUPABASE_URL,
-        db: createSupabaseAdmin({ url: env.SUPABASE_URL, secretKey: env.SUPABASE_SECRET_KEY }),
-      }
-    : undefined;
-
 // Without LiveKit settings calls still ring and settle, but joining answers 503.
 const tokens =
   env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
@@ -48,32 +43,80 @@ const tokens =
       })
     : undefined;
 
-const calls = supabase && {
-  ...createCalls({
-    store: createSupabaseCallStore(supabase.db),
-    ringer: realtimeOnlyRinger,
-    tokens,
-  }),
-  auth: requireAuth(
+// Without Apple or FCM settings, phones of that kind ring only while the app is open.
+const apns =
+  env.APNS_KEY && env.APNS_KEY_ID && env.APNS_TEAM_ID && env.APNS_TOPIC
+    ? createApnsSender({
+        config: {
+          keyPem: env.APNS_KEY,
+          keyId: env.APNS_KEY_ID,
+          teamId: env.APNS_TEAM_ID,
+          topic: env.APNS_TOPIC,
+        },
+      })
+    : undefined;
+const fcm =
+  env.FCM_PROJECT_ID && env.FCM_CLIENT_EMAIL && env.FCM_PRIVATE_KEY
+    ? createFcmSender({
+        config: {
+          projectId: env.FCM_PROJECT_ID,
+          clientEmail: env.FCM_CLIENT_EMAIL,
+          privateKeyPem: env.FCM_PRIVATE_KEY,
+        },
+      })
+    : undefined;
+
+/** Everything that needs the database: the call API and phone registration. */
+function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
+  const auth = requireAuth(
     createSignInCheck(
       createSupabaseTokenVerifier({
-        supabaseUrl: supabase.url,
-        keys: supabaseSigningKeys(supabase.url, AUTH_TIMEOUT_MS),
+        supabaseUrl: url,
+        keys: supabaseSigningKeys(url, AUTH_TIMEOUT_MS),
       }),
     ),
     { timeoutMs: AUTH_TIMEOUT_MS },
-  ),
-  sweepSecret: env.SWEEP_SECRET,
-};
+  );
+  const devices = createSupabaseDeviceStore(db);
+  const ringer = createPushRinger({
+    devices,
+    names: createSupabaseProfileStore(db),
+    logger: log,
+    ...(apns ? { apns } : {}),
+    ...(fcm ? { fcm } : {}),
+  });
+  return {
+    calls: {
+      ...createCalls({ store: createSupabaseCallStore(db), ringer, tokens }),
+      auth,
+      sweepSecret: env.SWEEP_SECRET,
+    },
+    devices: { ...createDevices({ store: devices }), auth },
+  };
+}
+
+// Without Supabase settings (local dev before .env is filled in) /api/ready reports
+// "not configured" and the call and device APIs aren't mounted.
+const db =
+  env.SUPABASE_URL && env.SUPABASE_SECRET_KEY
+    ? createSupabaseAdmin({ url: env.SUPABASE_URL, secretKey: env.SUPABASE_SECRET_KEY })
+    : undefined;
 
 const app = createApp({
   logger,
   bodyLimitBytes: env.BODY_LIMIT_BYTES,
-  readinessProbes: [databaseProbe(supabase && createSupabaseDatabaseHealth(supabase.db))],
+  readinessProbes: [databaseProbe(db && createSupabaseDatabaseHealth(db))],
   readinessTimeoutMs: env.READINESS_TIMEOUT_MS,
-  ...(calls ? { calls } : {}),
+  ...(db && env.SUPABASE_URL ? apiOnSupabase(env.SUPABASE_URL, db, logger) : {}),
 });
 
 serve({ fetch: app.fetch, port: env.PORT }, (info) => {
-  logger.info("server started", { port: info.port, nodeEnv: env.NODE_ENV });
+  logger.info("server started", {
+    port: info.port,
+    nodeEnv: env.NODE_ENV,
+    database: Boolean(db),
+    livekit: Boolean(tokens),
+    applePush: Boolean(apns),
+    androidPush: Boolean(fcm),
+  });
 });

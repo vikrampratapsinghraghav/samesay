@@ -77,6 +77,7 @@ describe("call view", () => {
       type: "video",
       callerId: "a",
       calleeId: "b",
+      ringExpiresAt: CALL.ringExpiresAt,
     });
   });
 });

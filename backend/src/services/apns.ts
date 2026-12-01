@@ -1,0 +1,143 @@
+import { connect, type ClientHttp2Session } from "node:http2";
+import { SignJWT, importPKCS8 } from "jose";
+
+export type PushResult = "sent" | "gone" | "failed";
+
+export interface ApnsConfig {
+  /** The .p8 key's PEM text from Apple Developer. */
+  keyPem: string;
+  keyId: string;
+  teamId: string;
+  /** App bundle id + ".voip". */
+  topic: string;
+}
+
+export interface ApnsRequest {
+  host: string;
+  path: string;
+  headers: Record<string, string>;
+  body: string;
+}
+
+/** Sends one HTTP/2 request to Apple; resolves (never rejects) with the status and Apple's reason. */
+export type ApnsTransport = (req: ApnsRequest) => Promise<{ status: number; reason?: string }>;
+
+export interface ApnsSender {
+  send(push: {
+    token: string;
+    environment: "sandbox" | "production";
+    payload: Record<string, unknown>;
+    /** Apple drops the push if it can't be delivered by then. */
+    expiresAt: Date;
+  }): Promise<PushResult>;
+}
+
+const HOSTS = {
+  production: "https://api.push.apple.com",
+  sandbox: "https://api.sandbox.push.apple.com",
+};
+// Apple accepts a token for an hour and rejects refreshing it more than every 20 minutes.
+const TOKEN_REUSE_MS = 40 * 60_000;
+const GONE = new Set(["BadDeviceToken", "Unregistered", "DeviceTokenNotForTopic"]);
+
+export function createApnsSender({
+  config,
+  transport = http2Transport(),
+  now = () => new Date(),
+}: {
+  config: ApnsConfig;
+  transport?: ApnsTransport;
+  now?: () => Date;
+}): ApnsSender {
+  let signed: { at: number; jwt: string } | undefined;
+
+  async function authToken(): Promise<string> {
+    const t = now().getTime();
+    if (signed && t - signed.at < TOKEN_REUSE_MS) return signed.jwt;
+    const key = await importPKCS8(config.keyPem, "ES256");
+    const jwt = await new SignJWT({})
+      .setProtectedHeader({ alg: "ES256", kid: config.keyId })
+      .setIssuer(config.teamId)
+      .setIssuedAt(Math.floor(t / 1000))
+      .sign(key);
+    signed = { at: t, jwt };
+    return jwt;
+  }
+
+  return {
+    async send({ token, environment, payload, expiresAt }) {
+      const { status, reason } = await transport({
+        host: HOSTS[environment],
+        path: `/3/device/${token}`,
+        headers: {
+          authorization: `bearer ${await authToken()}`,
+          "apns-topic": config.topic,
+          "apns-push-type": "voip",
+          "apns-priority": "10",
+          "apns-expiration": String(Math.floor(expiresAt.getTime() / 1000)),
+        },
+        body: JSON.stringify(payload),
+      });
+      if (status === 200) return "sent";
+      if (status === 410 || (reason !== undefined && GONE.has(reason))) return "gone";
+      return "failed";
+    },
+  };
+}
+
+/** One kept-alive HTTP/2 connection per Apple host, reopened when it closes. */
+function http2Transport(): ApnsTransport {
+  const sessions = new Map<string, ClientHttp2Session>();
+  const session = (host: string) => {
+    const open = sessions.get(host);
+    if (open && !open.closed && !open.destroyed) return open;
+    const s = connect(host);
+    s.on("error", () => {
+      s.destroy();
+    });
+    s.setTimeout(5 * 60_000, () => {
+      s.close();
+    });
+    sessions.set(host, s);
+    return s;
+  };
+  return (req) =>
+    new Promise((resolve) => {
+      let status = 0;
+      let data = "";
+      const stream = session(req.host).request({
+        ":method": "POST",
+        ":path": req.path,
+        ...req.headers,
+      });
+      stream.setTimeout(8000, () => {
+        stream.close();
+        resolve({ status: 0, reason: "timeout" });
+      });
+      stream.on("response", (headers) => {
+        status = headers[":status"] ?? 0;
+      });
+      stream.on("data", (chunk: Buffer) => {
+        data += chunk.toString();
+      });
+      stream.on("end", () => {
+        const reason = appleReason(data);
+        resolve(reason === undefined ? { status } : { status, reason });
+      });
+      stream.on("error", (err: Error) => {
+        resolve({ status: 0, reason: err.message });
+      });
+      stream.end(req.body);
+    });
+}
+
+function appleReason(body: string): string | undefined {
+  try {
+    const parsed: unknown = JSON.parse(body);
+    return typeof parsed === "object" && parsed !== null && "reason" in parsed
+      ? String(parsed.reason)
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}

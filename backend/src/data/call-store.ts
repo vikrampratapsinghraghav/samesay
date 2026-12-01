@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Database } from "./database-types.js";
 import type { SupabaseAdmin } from "./supabase-client.js";
-import { ForbiddenError, ServiceUnavailableError } from "../errors/app-error.js";
+import { ForbiddenError, RateLimitedError, ServiceUnavailableError } from "../errors/app-error.js";
 
 const STATES = ["ringing", "accepted", "declined", "busy", "missed", "cancelled", "ended"] as const;
 type StoredState = (typeof STATES)[number];
@@ -116,6 +116,9 @@ export function createSupabaseCallStore(db: SupabaseAdmin): CallStore {
       });
       if (result.error?.message === "NOT_A_MEMBER") {
         throw new ForbiddenError("You can only call people you chat with");
+      }
+      if (result.error?.message === "RING_LIMIT") {
+        throw new RateLimitedError("You've called them a lot this hour. Try again later");
       }
       const call = first({ data: result.error ? null : [result.data], error: result.error });
       if (!call) throw new ServiceUnavailableError();

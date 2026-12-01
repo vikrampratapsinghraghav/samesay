@@ -5,6 +5,8 @@ export interface RingTarget {
   type: "audio" | "video";
   callerId: string;
   calleeId: string;
+  /** When ringing gives up; a ring push is useless after this. */
+  ringExpiresAt: Date;
 }
 
 /**

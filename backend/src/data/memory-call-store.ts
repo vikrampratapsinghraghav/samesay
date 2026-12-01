@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { ForbiddenError } from "../errors/app-error.js";
+import { ForbiddenError, RateLimitedError } from "../errors/app-error.js";
 import type { CallChanges, CallStore, StoredCall } from "./call-store.js";
 
 const OPEN = new Set(["ringing", "accepted"]);
 
 /**
  * In-memory `CallStore` with the same rules as `start_call()` and `updateIfState()` in the
- * database: same-moment calls merge, a busy person gives a busy record, first writer wins.
+ * database: same-moment calls merge, a busy person gives a busy record, at most 5 rings an
+ * hour to the same person, first writer wins.
  * For tests and local runs without Supabase.
  */
 export function createMemoryCallStore({
@@ -34,6 +35,19 @@ export function createMemoryCallStore({
       );
       if (between) return Promise.resolve(between);
       const t = now();
+      const hourAgo = t.getTime() - 3_600_000;
+      const rangLastHour = [...calls.values()].filter(
+        (c) =>
+          c.callerId === callerId &&
+          c.calleeId === calleeId &&
+          c.state !== "busy" &&
+          c.createdAt.getTime() > hourAgo,
+      ).length;
+      if (rangLastHour >= 5) {
+        return Promise.reject(
+          new RateLimitedError("You've called them a lot this hour. Try again later"),
+        );
+      }
       const busy = open().some((c) =>
         [c.callerId, c.calleeId].some((id) => id === callerId || id === calleeId),
       );

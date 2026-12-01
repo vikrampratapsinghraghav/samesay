@@ -1,15 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { z } from "zod";
-import {
-  NotFoundError,
-  ServiceUnavailableError,
-  UnauthorizedError,
-  ValidationError,
-} from "../errors/app-error.js";
+import { NotFoundError, ServiceUnavailableError, UnauthorizedError } from "../errors/app-error.js";
 import { toPublicCall } from "../features/calls/call-view.js";
 import type { Calls } from "../features/calls/create-calls.js";
 import type { AppEnv } from "../middleware/context.js";
+import { body, me } from "./request.js";
 
 export interface CallsRouteDeps extends Calls {
   auth: MiddlewareHandler<AppEnv>;
@@ -21,24 +17,6 @@ const device = z.string().regex(/^[A-Za-z0-9._-]{1,64}$/, "letters, digits, . _ 
 const startSchema = z.strictObject({ conversationId: z.uuid(), type: z.enum(["audio", "video"]) });
 const deviceSchema = z.strictObject({ device });
 const callId = z.uuid();
-
-async function body<T>(c: Context<AppEnv>, schema: z.ZodType<T>): Promise<T> {
-  const raw: unknown = await c.req.json().catch(() => undefined);
-  const parsed = schema.safeParse(raw ?? {});
-  if (!parsed.success) {
-    throw new ValidationError(
-      "Invalid request",
-      parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
-    );
-  }
-  return parsed.data;
-}
-
-const me = (c: Context<AppEnv>): string => {
-  const principal = c.get("principal");
-  if (!principal) throw new UnauthorizedError();
-  return principal.userId;
-};
 
 const idParam = (c: Context<AppEnv>): string => {
   const parsed = callId.safeParse(c.req.param("id"));

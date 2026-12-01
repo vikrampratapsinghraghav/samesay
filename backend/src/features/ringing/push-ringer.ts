@@ -1,0 +1,83 @@
+import type { DeviceStore, DeviceToken } from "../../data/device-store.js";
+import type { ProfileStore } from "../../data/profile-store.js";
+import type { Logger } from "../../lib/logger.js";
+import type { ApnsSender, PushResult } from "../../services/apns.js";
+import type { FcmSender } from "../../services/fcm.js";
+import type { Ringer, RingTarget } from "../../services/ringer.js";
+
+/** A "stop" is still worth delivering a little after the ring time is up. */
+const STOP_TTL_MS = 2 * 60_000;
+
+/**
+ * Rings and stops ringing the callee's phones: iPhones through Apple VoIP push, Androids through
+ * FCM. A sender that isn't configured is skipped. Never rejects; every failure is logged.
+ */
+export function createPushRinger({
+  devices,
+  names,
+  apns,
+  fcm,
+  logger,
+  now = () => new Date(),
+}: {
+  devices: DeviceStore;
+  names: ProfileStore;
+  apns?: ApnsSender;
+  fcm?: FcmSender;
+  logger: Logger;
+  now?: () => Date;
+}): Ringer {
+  async function push(device: DeviceToken, data: Record<string, string>, expiresAt: Date) {
+    let result: PushResult | "skipped" = "skipped";
+    if (device.kind === "voip" && apns) {
+      result = await apns.send({
+        token: device.token,
+        environment: device.environment,
+        payload: data,
+        expiresAt,
+      });
+    } else if (device.kind === "fcm" && fcm) {
+      const ttlSeconds = Math.max(1, Math.round((expiresAt.getTime() - now().getTime()) / 1000));
+      result = await fcm.send({ token: device.token, data, ttlSeconds });
+    }
+    if (result === "gone") await devices.drop(device.token);
+    if (result === "failed") {
+      logger.warn("push failed", { event: data["event"], platform: device.platform });
+    }
+  }
+
+  async function send(
+    call: RingTarget,
+    event: "ring" | "stop",
+    expiresAt: Date,
+    exceptDevice?: string,
+  ) {
+    try {
+      const [targets, callerName] = await Promise.all([
+        devices.forUser(call.calleeId),
+        names.displayName(call.callerId),
+      ]);
+      const data = {
+        event,
+        callId: call.callId,
+        code: call.code,
+        type: call.type,
+        callerName: callerName ?? "Samesay",
+      };
+      await Promise.all(
+        targets.filter((d) => d.deviceId !== exceptDevice).map((d) => push(d, data, expiresAt)),
+      );
+    } catch (err) {
+      logger.error("ringing failed", {
+        event,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  return {
+    ring: (call) => send(call, "ring", call.ringExpiresAt),
+    stop: (call, options) =>
+      send(call, "stop", new Date(now().getTime() + STOP_TTL_MS), options?.exceptDevice),
+  };
+}
