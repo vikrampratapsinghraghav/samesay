@@ -26,3 +26,17 @@ jobs:
         run: pnpm verify
       - name: Dependency audit
         run: pnpm audit --prod
+
+  # Database rules (start_call, row-level security, column grants) on a real Postgres built
+  # from supabase/migrations, with the pgTAP tests in supabase/tests.
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start a local database from the migrations
+        run: supabase db start
+      - name: Database tests (pgTAP)
+        run: supabase test db
