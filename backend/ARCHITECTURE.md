@@ -68,20 +68,24 @@ No bypasses: inline `eslint-disable` is turned off (`noInlineConfig`), every `@t
 Fixed order in `createApp`:
 
 1. `requestId`: reuses a well-formed `x-request-id`, otherwise generates one.
-2. `requestLogger`: one JSON line per request (path only, never the query string), logged after the error handler so it records the final status.
-3. `secureHeaders`: on every response, including 404 and 500. CSP `default-src 'none'`.
-4. `cors`: preflights answered; only `ALLOWED_ORIGINS` (web app, `capacitor://localhost`, `https://localhost`) get CORS headers. Empty list: no browser on another site can call the API.
-5. `bodyLimit`: `BODY_LIMIT_BYTES`, 413 before any route reads the body.
-6. Routes. Then `notFound` → 404 envelope, `onError` → envelope; unknown errors become a generic 500 and are logged with their cause.
+2. Log context: every log line written during the request carries its `requestId` (and `userId` once `requireAuth` passes), through `lib/log-context.ts`.
+3. `requestLogger`: one JSON line per request (path only, never the query string), logged after the error handler so it records the final status.
+4. `secureHeaders`: on every response, including 404 and 500. CSP `default-src 'none'`.
+5. `cors`: preflights answered; only `ALLOWED_ORIGINS` (web app, `capacitor://localhost`, `https://localhost`) get CORS headers. Empty list: no browser on another site can call the API.
+6. `bodyLimit`: `BODY_LIMIT_BYTES`, 413 before any route reads the body.
+7. Routes. Then `notFound` → 404 envelope, `onError` → envelope; unknown errors become a generic 500 and are logged with their cause.
 
 ## Error contract
 
 Every error response is `{ "error": { "code", "message", "requestId", "details?" } }` (`errors/envelope.ts`). `message` is always safe to show; internal messages stay in logs.
 
+Stores never write words for people. An outage or odd data is `ServiceUnavailableError` (503, via `data/postgrest.ts`); a database rule saying no is a `StoreRefusal` with a code (`NOT_A_MEMBER`, `RING_LIMIT`, `TOKEN_TAKEN`), and the feature turns it into a 403, 409 or 429 with its own message. An unmapped refusal is a 500, so a new code can't slip through silently.
+
 ## Fail-closed rules
 
 - `requireAuth(verifier)`: only a schema-valid principal passes. Missing/bad token or rejected token → 401; verifier error, timeout or malformed answer → 503.
 - `requireQuota(store)`: needs a principal (401 otherwise). Used-up budget → 429; store error, timeout or ambiguous answer → 503.
+- `requireSecret(header, secret)`: server-to-server only (the scheduler). Compared in constant time; missing or wrong → 401; no secret configured → 503.
 - Defaults `denyAllVerifier` and `unavailableQuotaStore` deny everything until real ones are wired.
 - `/api/ready`: 200 only when at least one probe exists and every probe returns exactly `ok: true`. The database probe also requires RLS on every table. Probe errors are reported as `error`/`timeout`, never with their message.
 
@@ -92,6 +96,9 @@ Every error response is `{ "error": { "code", "message", "requestId", "details?"
 - `/api/calls` (sign-in required): start, `GET /:id`, `/:id/answer`, `/:id/decline`, `/:id/cancel`, `/:id/end`, `/:id/join` (LiveKit token: 10 min, identity = user id so a second device replaces the first, microphone and camera only, no data). Not in the call → 404; changed meanwhile → 409 `CONFLICT`; finished → 410 `GONE`. See `docs/design/02-call-api.md`.
 - `POST /api/calls/sweep`: scheduler only (`x-sweep-secret`): rang-out and never-joined calls become missed, calls past 4 hours are ended.
 - `POST /api/livekit/webhook`: LiveKit Cloud only (signed with the API secret). `room_finished` ends a call still marked as going. A call reaching a final state closes its LiveKit room.
-- `/api/devices` (sign-in required): `POST` registers a phone for ringing (`token`, `deviceId`, `platform`, `environment`); a token moves to another account only from the same install. `DELETE` forgets it on sign-out.
+- `/api/devices` (sign-in required): `POST` registers a phone (`token`, `deviceId`, `platform`, `environment`, `purpose`). An iPhone sends two tokens: `calls` (VoIP, rings) and `messages` (notifications); an Android phone's one FCM token does both. A token moves to another account only from the same install; each person keeps their 5 most recent installs. `DELETE` forgets a token on sign-out.
+- New messages notify the reader's phones (Apple notification or FCM, in the reader's language, 4 s cap, never fails the send).
+- `GET /api/people/:username` (sign-in required): one person by exact username (name, username, language). No search or listing.
+- `/api/conversations` (sign-in required): `POST { username }` opens the chat (one per pair); `GET` lists chats with the last message or call and unread count; `GET /:id/messages?before|after&limit` is the timeline (messages and calls; `after` catches up oldest first); `POST /:id/messages { text, clientId }` saves (201, or 200 for a resend), then translates with Claude within the sender's daily character budget, `failed` when it can't; `POST /:id/delivered|read { upTo }` moves the ticks forward. Not in the chat → 404. Live updates come from Supabase Realtime. See `docs/design/09-conversations.md`.
 - Ringing: a new call rings every callee phone (Apple VoIP push, FCM); answering, declining, cancelling or missing it sends "stop" to all phones but the one that answered.
 - Translation: when a call is answered and the two people speak different languages, the backend dispatches the `samesay-translator` LiveKit agent (`translator/`) into the room with each person's language and voice.

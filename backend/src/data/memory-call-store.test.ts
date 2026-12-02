@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ForbiddenError, RateLimitedError } from "../errors/app-error.js";
+import { StoreRefusal } from "./store-refusal.js";
 import { createMemoryCallStore } from "./memory-call-store.js";
 
 const T0 = new Date("2026-12-01T12:00:00Z");
@@ -37,8 +37,8 @@ describe("memory call store (same rules as the database)", () => {
   });
 
   it("refuses a caller who isn't in the conversation", async () => {
-    await expect(start(store(), "c", "ab", "c-cccccccccccc")).rejects.toBeInstanceOf(
-      ForbiddenError,
+    await expect(start(store(), "c", "ab", "c-cccccccccccc")).rejects.toEqual(
+      new StoreRefusal("NOT_A_MEMBER"),
     );
   });
 
@@ -48,7 +48,9 @@ describe("memory call store (same rules as the database)", () => {
       const call = await start(s, "a", "ab", `c-${String(i).repeat(12)}`);
       await s.updateIfState(call.id, "ringing", { state: "cancelled", endedAt: T0, seconds: 0 });
     }
-    await expect(start(s, "a", "ab", "c-zzzzzzzzzzzz")).rejects.toBeInstanceOf(RateLimitedError);
+    await expect(start(s, "a", "ab", "c-zzzzzzzzzzzz")).rejects.toEqual(
+      new StoreRefusal("RING_LIMIT"),
+    );
   });
 
   it("finds a call by its code", async () => {
@@ -75,7 +77,9 @@ describe("memory call store (same rules as the database)", () => {
       const busy = await start(s, "c", "cb", `c-${String(i).repeat(12)}`);
       expect(busy.state).toBe("busy");
     }
-    await expect(start(s, "c", "cb", "c-zzzzzzzzzzzz")).rejects.toBeInstanceOf(RateLimitedError);
+    await expect(start(s, "c", "cb", "c-zzzzzzzzzzzz")).rejects.toEqual(
+      new StoreRefusal("RING_LIMIT"),
+    );
   });
 
   it("first writer wins", async () => {

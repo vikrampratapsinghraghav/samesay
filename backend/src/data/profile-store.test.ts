@@ -45,4 +45,20 @@ describe("Supabase profile store", () => {
     await expect(store(200, 300).translatedSecondsToday("a")).resolves.toBe(300);
     await expect(store(200, -5).translatedSecondsToday("a")).rejects.toThrow();
   });
+
+  it("finds someone by exact username, lowercased", async () => {
+    const row = {
+      id: "9b2c1f4e-0000-4000-8000-0000000000b1",
+      display_name: "Anna",
+      username: "anna",
+      lang: "uz",
+    };
+    await expect(store(200, [row]).findByUsername("Anna")).resolves.toEqual({
+      id: row.id,
+      name: "Anna",
+      username: "anna",
+      lang: "uz",
+    });
+    await expect(store(200, []).findByUsername("nobody")).resolves.toBeNull();
+  });
 });

@@ -1,11 +1,23 @@
+import {
+  publicCallSchema,
+  publicConversationSchema,
+  publicMessageSchema,
+  publicPersonSchema,
+  timelineItemSchema,
+} from "@samesay/contracts";
 import { HTTPException } from "hono/http-exception";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { createApp, type AppDeps } from "./app.js";
 import { readinessReportSchema } from "./domain/readiness.js";
 import { RateLimitedError } from "./errors/app-error.js";
 import { errorEnvelopeSchema } from "./errors/envelope.js";
 import type { AuthVerifier } from "./domain/guards.js";
-import { createInMemoryCalls } from "./features/calls/create-calls.js";
+import { createCalls } from "./features/calls/create-calls.js";
+import { createMemoryCallStore } from "./data/memory-call-store.js";
+import { createMemoryChatStores } from "./data/memory-chat-stores.js";
+import { realtimeOnlyRinger } from "./domain/ringer.js";
+import { createChats } from "./features/conversations/create-chats.js";
 import { createDevices } from "./features/devices/devices.js";
 import { createLogger } from "./lib/logger.js";
 import { requireAuth } from "./middleware/auth-guard.js";
@@ -30,6 +42,10 @@ function setup(overrides: Partial<AppDeps> = {}) {
   });
   app.get("/test/boom", () => {
     throw new Error("secret internal detail");
+  });
+  app.get("/test/logs", (c) => {
+    logger.info("inside a handler");
+    return c.text("ok");
   });
   app.get("/test/limited", () => {
     throw new RateLimitedError();
@@ -89,6 +105,14 @@ describe("app", () => {
       headers: { origin: "https://app.samesay.example" },
     });
     expect(res.headers.get("access-control-allow-origin")).toBeNull();
+  });
+
+  it("log lines written while handling a request carry its request id", async () => {
+    const { app, logs } = setup();
+    await app.request("/test/logs", { headers: { "x-request-id": "req-12345" } });
+    expect(logs.find((l) => l["msg"] === "inside a handler")).toMatchObject({
+      requestId: "req-12345",
+    });
   });
 
   it("unknown routes return the JSON error envelope", async () => {
@@ -169,8 +193,11 @@ describe("call API (/api/calls)", () => {
       verify: (token) =>
         Promise.resolve([A, B, Z].includes(token) ? { userId: token, kind: "user" } : null),
     };
-    const calls = createInMemoryCalls({
-      members: { [CONV]: [A, B] },
+    const now = () => new Date();
+    const calls = createCalls({
+      store: createMemoryCallStore({ members: { [CONV]: [A, B] }, now }),
+      ringer: realtimeOnlyRinger,
+      now,
       tokens: { forCall: () => Promise.resolve({ token: "lk", url: "wss://lk" }) },
     });
     const { app } = setup({
@@ -238,6 +265,16 @@ describe("call API (/api/calls)", () => {
     const late = await api(B, "POST", `/${id}/end`);
     expect(late.status).toBe(410);
     expect(await late.json()).toMatchObject({ error: { code: "GONE" } });
+  });
+
+  it("calling back while they're calling you is 200 with the same call, not a new one", async () => {
+    const api = callApi();
+    const first = await api(A, "POST", "", { conversationId: CONV, type: "audio" });
+    expect(first.status).toBe(201);
+    const back = await api(B, "POST", "", { conversationId: CONV, type: "audio" });
+    expect(back.status).toBe(200);
+    const id = (r: unknown) => z.object({ call: publicCallSchema }).parse(r).call.id;
+    expect(id(await back.json())).toBe(id(await first.json()));
   });
 
   it("a stranger gets 404 for a real call, same as for a made-up one", async () => {
@@ -337,6 +374,13 @@ describe("device registration (/api/devices)", () => {
     expect(calls[0]).toMatchObject({ op: "register", args: { userId: U, kind: "voip" } });
   });
 
+  it("an iPhone registers its notification token for messages", async () => {
+    const { send, calls } = deviceApi();
+    expect((await send(U, "POST", { ...PHONE, purpose: "messages" })).status).toBe(204);
+    expect(calls[0]).toMatchObject({ op: "register", args: { kind: "apns" } });
+    expect((await send(U, "POST", { ...PHONE, purpose: "texts" })).status).toBe(400);
+  });
+
   it("sign-out forgets the token (204)", async () => {
     const { send, calls } = deviceApi();
     expect((await send(U, "DELETE", { token: PHONE.token })).status).toBe(204);
@@ -369,5 +413,171 @@ describe("LiveKit webhook (/api/livekit/webhook)", () => {
     expect(seen).toEqual(['{"event":"room_finished"}']);
     const bad = await app.request("/api/livekit/webhook", { method: "POST", body: "{}" });
     expect(bad.status).toBe(401);
+  });
+});
+
+describe("people and chats (/api/people, /api/conversations)", () => {
+  const VIKRAM = {
+    id: "aaaaaaaa-0000-4000-8000-000000000001",
+    name: "Vikram",
+    username: "vikram",
+    lang: "en",
+  };
+  const ANNA = {
+    id: "bbbbbbbb-0000-4000-8000-000000000002",
+    name: "Anna",
+    username: "anna",
+    lang: "uz",
+  };
+  const EVE = {
+    id: "eeeeeeee-0000-4000-8000-000000000005",
+    name: "Eve",
+    username: "eve",
+    lang: "en",
+  };
+  const CLIENT = "cccccccc-0000-4000-8000-000000000003";
+
+  function chatApi() {
+    // For the test only: the bearer token is the user id.
+    const verifier: AuthVerifier = {
+      verify: (token) =>
+        Promise.resolve(
+          [VIKRAM.id, ANNA.id, EVE.id].includes(token) ? { userId: token, kind: "user" } : null,
+        ),
+    };
+    const now = () => new Date();
+    const chats = createChats({
+      ...createMemoryChatStores({ people: [VIKRAM, ANNA, EVE], now }),
+      calls: createMemoryCallStore({ members: {}, now }),
+      budget: { take: (_key, max) => Promise.resolve(max) },
+      translator: { translate: ({ text }) => Promise.resolve(`uz:${text}`) },
+      now,
+    });
+    const auth = requireAuth(verifier, { timeoutMs: 100 });
+    const limit = requireQuota(allowAll, { cost: 1, timeoutMs: 100 });
+    const { app } = setup({
+      bodyLimitBytes: 64 * 1024,
+      people: { findPerson: chats.findPerson, auth, limit },
+      conversations: { ...chats, auth, limit },
+    });
+    return (as: string | null, method: string, path: string, json?: unknown) =>
+      app.request(path, {
+        method,
+        headers: {
+          ...(as ? { authorization: `Bearer ${as}` } : {}),
+          ...(json === undefined ? {} : { "content-type": "application/json" }),
+        },
+        ...(json === undefined ? {} : { body: JSON.stringify(json) }),
+      });
+  }
+
+  async function openChat(api: ReturnType<typeof chatApi>): Promise<string> {
+    const res = await api(VIKRAM.id, "POST", "/api/conversations", { username: "anna" });
+    expect(res.status).toBe(200);
+    return z.object({ conversationId: z.uuid() }).parse(await res.json()).conversationId;
+  }
+
+  it("every route needs sign-in", async () => {
+    const api = chatApi();
+    expect((await api(null, "GET", "/api/people/anna")).status).toBe(401);
+    expect((await api(null, "GET", "/api/conversations")).status).toBe(401);
+  });
+
+  it("finds a person by username, without anything private", async () => {
+    const api = chatApi();
+    const res = await api(VIKRAM.id, "GET", "/api/people/Anna");
+    expect(await res.json()).toEqual({ person: publicPersonSchema.parse(ANNA) });
+    expect((await api(VIKRAM.id, "GET", "/api/people/nobody")).status).toBe(404);
+    expect((await api(VIKRAM.id, "GET", "/api/people/no%20pe")).status).toBe(404);
+  });
+
+  it("send, list and read: the reader sees the translation and the unread count", async () => {
+    const api = chatApi();
+    const chat = await openChat(api);
+    const sent = await api(VIKRAM.id, "POST", `/api/conversations/${chat}/messages`, {
+      text: "See you at 7",
+      clientId: CLIENT,
+    });
+    expect(sent.status).toBe(201);
+    const { message } = z.object({ message: publicMessageSchema }).parse(await sent.json());
+    expect(message).toMatchObject({ translation: "uz:See you at 7", translationStatus: "done" });
+
+    const list = z
+      .object({ conversations: z.array(publicConversationSchema) })
+      .parse(await (await api(ANNA.id, "GET", "/api/conversations")).json());
+    expect(list.conversations[0]).toMatchObject({
+      id: chat,
+      unread: 1,
+      other: { username: "vikram" },
+    });
+
+    const read = await api(ANNA.id, "POST", `/api/conversations/${chat}/read`, {
+      upTo: new Date().toISOString(),
+    });
+    expect(read.status).toBe(204);
+    const after = z
+      .object({ conversations: z.array(publicConversationSchema) })
+      .parse(await (await api(ANNA.id, "GET", "/api/conversations")).json());
+    expect(after.conversations[0]?.unread).toBe(0);
+  });
+
+  it("a resend with the same clientId returns the first message (200), never a second one", async () => {
+    const api = chatApi();
+    const chat = await openChat(api);
+    const send = () =>
+      api(VIKRAM.id, "POST", `/api/conversations/${chat}/messages`, {
+        text: "Hi",
+        clientId: CLIENT,
+      });
+    expect((await send()).status).toBe(201);
+    expect((await send()).status).toBe(200);
+    const page = z
+      .object({ items: z.array(timelineItemSchema) })
+      .parse(await (await api(ANNA.id, "GET", `/api/conversations/${chat}/messages`)).json());
+    expect(page.items).toHaveLength(1);
+  });
+
+  it("messages are 1 to 2,000 characters", async () => {
+    const api = chatApi();
+    const chat = await openChat(api);
+    const send = (text: string) =>
+      api(VIKRAM.id, "POST", `/api/conversations/${chat}/messages`, { text, clientId: CLIENT });
+    expect((await send("x".repeat(2001))).status).toBe(400);
+    expect((await send("   ")).status).toBe(400);
+    expect((await send("x".repeat(2000))).status).toBe(201);
+  });
+
+  it("a stranger gets 404 on every chat route", async () => {
+    const api = chatApi();
+    const chat = await openChat(api);
+    const base = `/api/conversations/${chat}`;
+    const upTo = { upTo: new Date().toISOString() };
+    expect((await api(EVE.id, "GET", `${base}/messages`)).status).toBe(404);
+    expect(
+      (await api(EVE.id, "POST", `${base}/messages`, { text: "Hi", clientId: CLIENT })).status,
+    ).toBe(404);
+    expect((await api(EVE.id, "POST", `${base}/delivered`, upTo)).status).toBe(404);
+    expect((await api(EVE.id, "POST", `${base}/read`, upTo)).status).toBe(404);
+    expect((await api(EVE.id, "GET", "/api/conversations/not-a-uuid/messages")).status).toBe(404);
+  });
+
+  it("a bad page query is 400", async () => {
+    const api = chatApi();
+    const chat = await openChat(api);
+    const at = new Date().toISOString();
+    const res = await api(
+      VIKRAM.id,
+      "GET",
+      `/api/conversations/${chat}/messages?before=${at}&after=${at}`,
+    );
+    expect(res.status).toBe(400);
+    expect(
+      (await api(VIKRAM.id, "GET", `/api/conversations/${chat}/messages?limit=500`)).status,
+    ).toBe(400);
+  });
+
+  it("nobody can open a chat with themselves", async () => {
+    const res = await chatApi()(VIKRAM.id, "POST", "/api/conversations", { username: "vikram" });
+    expect(res.status).toBe(400);
   });
 });

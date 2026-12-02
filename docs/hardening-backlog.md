@@ -14,8 +14,9 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 - [x] **Calls that never end.** A LiveKit webhook ends the call when its room empties, the sweep ends calls older than 4 hours, ending a call closes the LiveKit room, and tokens last 10 minutes
 - [x] **One LiveKit identity per person.** A second device replaces the first instead of adding to it
 - [x] **Timeouts everywhere.** Database 5 s, LiveKit 5 s, ringing capped at 4 s, Claude 8 s with one retry; the answer stops ringing before starting the translator
-- [ ] **Real SQL tests.** `start_call`, the RLS rules and the column grants run against a real Postgres in CI, not only in fakes.
-- [ ] **Conversations API.** Start a chat, find someone by username, list chats and calls. This blocks app phase 2.
+- [x] **Real SQL tests.** 16 pgTAP tests (`supabase/tests/calls_test.sql`): start_call (ring, merge, busy, stranger, stale ring, limit), profiles, budget, rate limit, RLS and grants. Passed on samesay-dev (rolled back); CI runs them on a fresh database
+- [x] **Conversations API.** Start a chat, find someone by username, list chats and calls, send translated messages, ticks.
+- [x] **Message push notifications.** iPhones register a second, notification token (`purpose: "messages"`); a new message notifies the reader in their language (APNs alert, FCM notification). 21 pgTAP tests pass on samesay-dev
 
 ## Medium
 
@@ -23,18 +24,19 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 - [x] Busy calls count toward the ring limit (now passed in from the server); `start_call` ignores rang-out rows the sweep hasn't reached yet
 - [x] Only "already changed" and "ended" errors are swallowed; outages are logged and the sweep keeps going
 - [x] A losing answer gets the true reason (cancelled or ended), not always "answered elsewhere"
-- [ ] Logs carry the request id; push failures log the call id and Apple's or Google's reason
-- [ ] Phone registration as one atomic database function
+- [x] Logs carry the request id and user id automatically (AsyncLocalStorage); push failures log the call or message id and Apple's or Google's reason code
+- [x] Phone registration as one atomic database function (`register_device()`, row lock, 4 more pgTAP tests)
 - [x] Shared contract package `@samesay/contracts`: agent name, translator metadata, LiveKit identity, data topics, caption shape
-- [ ] One `publicCall` schema for the API and Realtime (`answered_device` removed from the table: nothing needed it)
+- [x] One `publicCall` schema in `@samesay/contracts`, returned by the API and checked in tests (`answered_device` removed from the table)
 - [x] Translator robustness: bad socket messages can't crash it; backoff (1–10 s) and a 3 s buffer on reconnect; Claude timeout; settings checked at startup; broken dispatch metadata logged as a warning
-- [ ] Tests for the translator's room wiring (needs a fake LiveKit room)
+- [x] Tests for the translator's room wiring: a fake LiveKit room covers tracks per listener, captions, one pipeline per person, reconnects, ignored tracks, joining late, budget end
 - [x] LiveKit tokens: apps can publish only microphone and camera, no data. Still to do in the app: accept translations and captions only from the translator
 
 ## Low
 
-- [ ] Stores throw typed errors and the feature writes the wording; one shared Postgrest helper
-- [ ] `Ringer` interface in `domain/`; one shared `PushResult`; one device id schema; a `requireSecret` guard
-- [ ] Remove the unused `SESSION_SECRET`; move the in-memory calls helper out of production code
-- [ ] Tests for untested branches (join retry, get race, sweep errors, FCM paths, missing profile, 200 on merge)
-- [ ] `glob` moderate advisory via `@livekit/agents` (watch for an update)
+- [x] One shared Postgrest helper for every store (f68d2fc); stores refuse with a code (`StoreRefusal`) and the feature writes the wording
+- [x] `Ringer` interface in `domain/`; one shared `PushResult`; one device id schema; a `requireSecret` guard
+- [x] Remove the unused `SESSION_SECRET` (sign-in uses Supabase tokens)
+- [x] In-memory calls and chats helpers moved out of feature code into the tests that use them
+- [x] Tests for untested branches: join retry, get race and outage, sweep skips settled calls, FCM sign-in failure, missing profile, 200 on merge
+- [x] `glob` advisory via `@livekit/agents`: pinned to 14.0.6 for the transformer (only its unused CLI loads glob); `pnpm audit` is clean. Drop the override when `@livekit/agents` updates

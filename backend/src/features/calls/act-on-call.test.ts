@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createMemoryCallStore } from "../../data/memory-call-store.js";
 import { ConflictError, ForbiddenError, GoneError, NotFoundError } from "../../errors/app-error.js";
 import { createLogger } from "../../lib/logger.js";
-import type { Ringer, RingTarget } from "../../services/ringer.js";
+import type { Ringer, RingTarget } from "../../domain/ringer.js";
 import { createActOnCall } from "./act-on-call.js";
 
 const T0 = new Date("2026-12-01T12:00:00Z");

@@ -1,9 +1,7 @@
 import { z } from "zod";
-import { ConflictError, ServiceUnavailableError } from "../errors/app-error.js";
+import { check, parseRows } from "./postgrest.js";
+import { StoreRefusal } from "./store-refusal.js";
 import type { SupabaseAdmin } from "./supabase-client.js";
-
-/** Keep the 5 most recent phones per person; older ones stop ringing. */
-const MAX_DEVICES = 5;
 
 const deviceRowSchema = z
   .object({
@@ -11,7 +9,7 @@ const deviceRowSchema = z
     user_id: z.uuid(),
     device_id: z.string(),
     platform: z.enum(["ios", "android"]),
-    kind: z.enum(["voip", "fcm"]),
+    kind: z.enum(["voip", "apns", "fcm"]),
     environment: z.enum(["sandbox", "production"]),
     updated_at: z.string(),
   })
@@ -29,8 +27,10 @@ export type DeviceToken = z.output<typeof deviceRowSchema>;
 
 export interface DeviceStore {
   /**
-   * Saves this install's token for the person. A token registered to another account moves only
-   * when the same install (device id) asks, e.g. a new sign-in on that phone; otherwise 409.
+   * Saves this install's token for the person, in one transaction (`register_device()`): a token
+   * registered to another account moves only when the same install (device id) asks, e.g. a new
+   * sign-in on that phone, otherwise it refuses (TOKEN_TAKEN); a new token replaces the install's old one; each
+   * person keeps their 5 most recent phones.
    */
   register(device: DeviceToken): Promise<void>;
   /** Forgets one of the person's own tokens (sign-out). */
@@ -41,52 +41,22 @@ export interface DeviceStore {
   drop(token: string): Promise<void>;
 }
 
-function check(error: { message: string } | null): void {
-  if (error) throw new ServiceUnavailableError(undefined, { cause: error });
-}
-
 export function createSupabaseDeviceStore(db: SupabaseAdmin): DeviceStore {
   const table = () => db.from("device_tokens");
   return {
     async register(d) {
-      const owner = await table().select("user_id, device_id").eq("token", d.token).limit(1);
-      check(owner.error);
-      const owners = z
-        .array(z.object({ user_id: z.string(), device_id: z.string() }))
-        .safeParse(owner.data);
-      if (!owners.success) throw new ServiceUnavailableError(undefined, { cause: owners.error });
-      const current = owners.data[0];
-      if (current && current.user_id !== d.userId && current.device_id !== d.deviceId) {
-        throw new ConflictError("This phone is registered to another account");
+      const { error } = await db.rpc("register_device", {
+        p_user: d.userId,
+        p_token: d.token,
+        p_device_id: d.deviceId,
+        p_platform: d.platform,
+        p_kind: d.kind,
+        p_environment: d.environment,
+      });
+      if (error?.message === "TOKEN_TAKEN") {
+        throw new StoreRefusal("TOKEN_TAKEN");
       }
-      // A new token for the same install replaces the old one.
-      check(
-        (
-          await table()
-            .delete()
-            .eq("user_id", d.userId)
-            .eq("device_id", d.deviceId)
-            .neq("token", d.token)
-        ).error,
-      );
-      check(
-        (
-          await table().upsert(
-            {
-              token: d.token,
-              user_id: d.userId,
-              device_id: d.deviceId,
-              platform: d.platform,
-              kind: d.kind,
-              environment: d.environment,
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: "token" },
-          )
-        ).error,
-      );
-      const extra = (await this.forUser(d.userId)).slice(MAX_DEVICES).map((x) => x.token);
-      if (extra.length) check((await table().delete().in("token", extra)).error);
+      check(error);
     },
 
     async remove(userId, token) {
@@ -94,14 +64,10 @@ export function createSupabaseDeviceStore(db: SupabaseAdmin): DeviceStore {
     },
 
     async forUser(userId) {
-      const { data, error } = await table()
-        .select("*")
-        .eq("user_id", userId)
-        .order("updated_at", { ascending: false });
-      check(error);
-      const parsed = z.array(deviceRowSchema).safeParse(data);
-      if (!parsed.success) throw new ServiceUnavailableError(undefined, { cause: parsed.error });
-      return parsed.data;
+      return parseRows(
+        deviceRowSchema,
+        await table().select("*").eq("user_id", userId).order("updated_at", { ascending: false }),
+      );
     },
 
     async drop(token) {

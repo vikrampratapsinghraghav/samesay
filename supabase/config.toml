@@ -1,0 +1,6 @@
+# Local Supabase for database tests (`supabase db start`, `supabase test db`), used by CI.
+# The hosted projects are configured in the dashboard; only the database matters here.
+project_id = "samesay"
+
+[db]
+major_version = 17

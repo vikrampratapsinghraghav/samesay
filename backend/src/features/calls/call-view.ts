@@ -1,3 +1,4 @@
+import type { PublicCall } from "@samesay/contracts";
 import type { StoredCall } from "../../data/call-store.js";
 import type { CallRecord, CallRejection } from "../../domain/call-state.js";
 import {
@@ -7,7 +8,7 @@ import {
   NotFoundError,
   type AppError,
 } from "../../errors/app-error.js";
-import type { RingTarget } from "../../services/ringer.js";
+import type { RingTarget } from "../../domain/ringer.js";
 
 export const toCallRecord = (c: StoredCall): CallRecord => ({
   state: c.state,
@@ -33,8 +34,8 @@ export const ringTarget = (c: StoredCall): RingTarget => ({
 
 const iso = (d: Date | null): string | null => d?.toISOString() ?? null;
 
-/** What apps see of a call. */
-export function toPublicCall(c: StoredCall) {
+/** What apps see of a call: the shared `PublicCall` shape from @samesay/contracts. */
+export function toPublicCall(c: StoredCall): PublicCall {
   return {
     id: c.id,
     code: c.code,

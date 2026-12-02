@@ -1,8 +1,11 @@
 import type { DeviceStore } from "../../data/device-store.js";
+import { StoreRefusal } from "../../data/store-refusal.js";
+import { ConflictError } from "../../errors/app-error.js";
 
 /**
- * Phones that ring for a person. iPhones ring through Apple VoIP push (their build decides
- * sandbox or production); Android phones through FCM, which has only one environment.
+ * Phones that ring and notify a person. An iPhone registers two tokens: its VoIP token rings for
+ * calls, its notification token shows messages (its build decides sandbox or production). An
+ * Android phone's one FCM token does both, and FCM has only one environment.
  */
 export function createDevices({ store }: { store: DeviceStore }) {
   return {
@@ -12,12 +15,24 @@ export function createDevices({ store }: { store: DeviceStore }) {
       deviceId: string;
       platform: "ios" | "android";
       environment: "sandbox" | "production";
-    }) =>
-      store.register({
-        ...input,
-        kind: input.platform === "ios" ? "voip" : "fcm",
-        environment: input.platform === "ios" ? input.environment : "production",
-      }),
+      /** What the token is for; default "calls". */
+      purpose?: "calls" | "messages";
+    }) => {
+      const { purpose = "calls", ...device } = input;
+      const ios = device.platform === "ios";
+      return store
+        .register({
+          ...device,
+          kind: ios ? (purpose === "calls" ? "voip" : "apns") : "fcm",
+          environment: ios ? device.environment : "production",
+        })
+        .catch((err: unknown) => {
+          if (err instanceof StoreRefusal && err.code === "TOKEN_TAKEN") {
+            throw new ConflictError("This phone is registered to another account");
+          }
+          throw err;
+        });
+    },
     remove: ({ userId, token }: { userId: string; token: string }) => store.remove(userId, token),
   };
 }

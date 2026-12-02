@@ -2,9 +2,10 @@ import type { DeviceStore, DeviceToken } from "../../data/device-store.js";
 import type { ProfileStore } from "../../data/profile-store.js";
 import type { Logger } from "../../lib/logger.js";
 import { withTimeout } from "../../lib/timeout.js";
-import type { ApnsSender, PushResult } from "../../services/apns.js";
+import type { ApnsSender } from "../../services/apns.js";
+import type { PushResult } from "../../services/push.js";
 import type { FcmSender } from "../../services/fcm.js";
-import type { Ringer, RingTarget } from "../../services/ringer.js";
+import type { Ringer, RingTarget } from "../../domain/ringer.js";
 
 /** A "stop" is still worth delivering a little after the ring time is up. */
 const STOP_TTL_MS = 2 * 60_000;
@@ -31,7 +32,7 @@ export function createPushRinger({
   now?: () => Date;
 }): Ringer {
   async function push(device: DeviceToken, data: Record<string, string>, expiresAt: Date) {
-    let result: PushResult | "skipped" = "skipped";
+    let result: PushResult | undefined;
     if (device.kind === "voip" && apns) {
       result = await apns.send({
         token: device.token,
@@ -43,12 +44,13 @@ export function createPushRinger({
       const ttlSeconds = Math.max(1, Math.round((expiresAt.getTime() - now().getTime()) / 1000));
       result = await fcm.send({ token: device.token, data, ttlSeconds });
     }
-    if (result === "gone") await devices.drop(device.token);
-    if (result === "failed") {
+    if (result?.outcome === "gone") await devices.drop(device.token);
+    if (result?.outcome === "failed") {
       logger.warn("push failed", {
         callId: data["callId"],
         event: data["event"],
         platform: device.platform,
+        reason: result.reason,
       });
     }
   }

@@ -26,16 +26,34 @@ export type Database = {
         Relationships: [];
       };
       conversation_members: {
-        Row: { conversation_id: string; joined_at: string; user_id: string };
-        Insert: { conversation_id: string; joined_at?: string; user_id: string };
-        Update: { conversation_id?: string; joined_at?: string; user_id?: string };
+        Row: {
+          conversation_id: string;
+          joined_at: string;
+          user_id: string;
+          last_delivered_at: string | null;
+          last_read_at: string | null;
+        };
+        Insert: {
+          conversation_id: string;
+          joined_at?: string;
+          user_id: string;
+          last_delivered_at?: string | null;
+          last_read_at?: string | null;
+        };
+        Update: {
+          conversation_id?: string;
+          joined_at?: string;
+          user_id?: string;
+          last_delivered_at?: string | null;
+          last_read_at?: string | null;
+        };
         ComputedFields: never;
         Relationships: [];
       };
       conversations: {
-        Row: { created_at: string; id: string };
-        Insert: { created_at?: string; id?: string };
-        Update: { created_at?: string; id?: string };
+        Row: { created_at: string; id: string; pair_key: string | null };
+        Insert: { created_at?: string; id?: string; pair_key?: string | null };
+        Update: { created_at?: string; id?: string; pair_key?: string | null };
         ComputedFields: never;
         Relationships: [];
       };
@@ -70,6 +88,17 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      messages: {
+        Row: MessageRow;
+        Insert: Partial<MessageRow> &
+          Pick<
+            MessageRow,
+            "body" | "client_id" | "conversation_id" | "lang" | "sender_id" | "translation_status"
+          >;
+        Update: Partial<MessageRow>;
+        ComputedFields: never;
+        Relationships: [];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -77,6 +106,7 @@ export type Database = {
           id: string;
           is_guest: boolean;
           lang: string;
+          last_seen_at: string | null;
           username: string;
           voice_id: string | null;
         };
@@ -106,8 +136,21 @@ export type Database = {
     Functions: {
       rls_on_all_tables: { Args: Record<PropertyKey, never>; Returns: boolean };
       translated_seconds_today: { Args: { p_user: string }; Returns: number };
+      register_device: {
+        Args: {
+          p_user: string;
+          p_token: string;
+          p_device_id: string;
+          p_platform: string;
+          p_kind: string;
+          p_environment: string;
+        };
+        Returns: undefined;
+      };
+      open_conversation: { Args: { p_user: string; p_other: string }; Returns: string };
+      my_conversations: { Args: { p_user: string }; Returns: ConversationListRow[] };
       take_rate_limit: {
-        Args: { p_key: string; p_max: number; p_window_seconds: number };
+        Args: { p_key: string; p_max: number; p_window_seconds: number; p_cost?: number };
         Returns: number;
       };
       start_call: {
@@ -143,4 +186,33 @@ type CallRow = {
   state: string;
   translated: boolean;
   type: string;
+};
+
+type MessageRow = {
+  body: string;
+  client_id: string;
+  conversation_id: string;
+  created_at: string;
+  id: string;
+  lang: string;
+  sender_id: string;
+  translation: string | null;
+  translation_lang: string | null;
+  translation_status: string;
+};
+
+type ConversationListRow = {
+  conversation_id: string;
+  other_id: string;
+  other_name: string;
+  other_username: string;
+  other_lang: string;
+  last_message_id: string | null;
+  last_sender_id: string | null;
+  last_body: string | null;
+  last_translation: string | null;
+  last_call_type: string | null;
+  last_call_state: string | null;
+  last_at: string;
+  unread: number;
 };

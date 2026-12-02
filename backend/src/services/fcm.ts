@@ -1,6 +1,6 @@
 import { SignJWT, importPKCS8 } from "jose";
 import { z } from "zod";
-import type { PushResult } from "./apns.js";
+import type { PushResult } from "./push.js";
 
 export interface FcmConfig {
   projectId: string;
@@ -10,11 +10,15 @@ export interface FcmConfig {
 }
 
 export interface FcmSender {
-  /** A high-priority data message; Android drops it after `ttlSeconds`. Data values are strings. */
+  /**
+   * A high-priority data message; Android drops it after `ttlSeconds`. Data values are strings.
+   * With `notification`, Android also shows it, replacing an earlier one with the same tag.
+   */
   send(push: {
     token: string;
     data: Record<string, string>;
     ttlSeconds: number;
+    notification?: { title: string; body: string; tag: string };
   }): Promise<PushResult>;
 }
 
@@ -70,7 +74,8 @@ export function createFcmSender({
   }
 
   return {
-    async send({ token, data, ttlSeconds }) {
+    async send({ token, data, ttlSeconds, notification }) {
+      const android = { priority: "HIGH", ttl: `${String(ttlSeconds)}s` };
       const res = await fetch(
         `https://fcm.googleapis.com/v1/projects/${config.projectId}/messages:send`,
         {
@@ -80,18 +85,26 @@ export function createFcmSender({
             "content-type": "application/json",
           },
           body: JSON.stringify({
-            message: { token, data, android: { priority: "HIGH", ttl: `${String(ttlSeconds)}s` } },
+            message: notification
+              ? {
+                  token,
+                  data,
+                  notification: { title: notification.title, body: notification.body },
+                  android: { ...android, notification: { tag: notification.tag } },
+                }
+              : { token, data, android },
           }),
           signal: AbortSignal.timeout(8000),
         },
       );
-      if (res.ok) return "sent";
+      if (res.ok) return { outcome: "sent" };
       const parsed = errorSchema.safeParse(await res.json().catch(() => null));
+      const error = parsed.success ? parsed.data.error : undefined;
       const unregistered =
-        parsed.success &&
-        (parsed.data.error.status === "NOT_FOUND" ||
-          parsed.data.error.details?.some((d) => d.errorCode === "UNREGISTERED") === true);
-      return unregistered ? "gone" : "failed";
+        error?.status === "NOT_FOUND" ||
+        error?.details?.some((d) => d.errorCode === "UNREGISTERED") === true;
+      if (unregistered) return { outcome: "gone" };
+      return { outcome: "failed", reason: error?.status ?? `HTTP ${String(res.status)}` };
     },
   };
 }

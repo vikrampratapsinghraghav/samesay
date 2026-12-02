@@ -1,11 +1,11 @@
-import { timingSafeEqual } from "node:crypto";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { z } from "zod";
-import { NotFoundError, ServiceUnavailableError, UnauthorizedError } from "../errors/app-error.js";
+import { NotFoundError } from "../errors/app-error.js";
 import { toPublicCall } from "../features/calls/call-view.js";
 import type { Calls } from "../features/calls/create-calls.js";
 import type { AppEnv } from "../middleware/context.js";
-import { body, me } from "./request.js";
+import { requireSecret } from "../middleware/secret-guard.js";
+import { body, deviceId, me } from "./request.js";
 
 export interface CallsRouteDeps extends Calls {
   auth: MiddlewareHandler<AppEnv>;
@@ -15,9 +15,8 @@ export interface CallsRouteDeps extends Calls {
   sweepSecret: string | undefined;
 }
 
-const device = z.string().regex(/^[A-Za-z0-9._-]{1,64}$/, "letters, digits, . _ - only (max 64)");
 const startSchema = z.strictObject({ conversationId: z.uuid(), type: z.enum(["audio", "video"]) });
-const deviceSchema = z.strictObject({ device });
+const deviceSchema = z.strictObject({ device: deviceId });
 const callId = z.uuid();
 
 const idParam = (c: Context<AppEnv>): string => {
@@ -25,12 +24,6 @@ const idParam = (c: Context<AppEnv>): string => {
   if (!parsed.success) throw new NotFoundError("Call not found");
   return parsed.data;
 };
-
-function sameSecret(given: string, expected: string): boolean {
-  const a = Buffer.from(given);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 /** /api/calls: every call action for the two people in it, plus the scheduler's sweep. */
 export function callsRoute(deps: CallsRouteDeps) {
@@ -68,12 +61,8 @@ export function callsRoute(deps: CallsRouteDeps) {
   }
 
   return new Hono<AppEnv>()
-    .post("/sweep", async (c) => {
-      if (!deps.sweepSecret) throw new ServiceUnavailableError();
-      if (!sameSecret(c.req.header("x-sweep-secret") ?? "", deps.sweepSecret)) {
-        throw new UnauthorizedError();
-      }
-      return c.json(await deps.sweep());
-    })
+    .post("/sweep", requireSecret("x-sweep-secret", deps.sweepSecret), async (c) =>
+      c.json(await deps.sweep()),
+    )
     .route("/", people);
 }

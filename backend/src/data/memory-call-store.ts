@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { ForbiddenError, RateLimitedError } from "../errors/app-error.js";
 import type { CallChanges, CallStore, StoredCall } from "./call-store.js";
+import { StoreRefusal } from "./store-refusal.js";
 
 /**
  * In-memory `CallStore` with the same rules as `start_call()` and `updateIfState()` in the
  * database: same-moment calls merge, a busy person gives a busy record, at most `ringLimit`
  * calls an hour to the same person (busy ones included), first writer wins.
- * For tests and local runs without Supabase.
+ * For tests.
  */
 export function createMemoryCallStore({
   members,
@@ -28,7 +28,7 @@ export function createMemoryCallStore({
     start({ callerId, conversationId, type, code, ringSeconds, ringLimit }) {
       const pair = members[conversationId];
       if (!pair?.includes(callerId)) {
-        return Promise.reject(new ForbiddenError("You can only call people you chat with"));
+        return Promise.reject(new StoreRefusal("NOT_A_MEMBER"));
       }
       const calleeId = pair[0] === callerId ? pair[1] : pair[0];
       const between = open().find(
@@ -44,9 +44,7 @@ export function createMemoryCallStore({
           c.callerId === callerId && c.calleeId === calleeId && c.createdAt.getTime() > hourAgo,
       ).length;
       if (rangLastHour >= ringLimit) {
-        return Promise.reject(
-          new RateLimitedError("You've called them a lot this hour. Try again later"),
-        );
+        return Promise.reject(new StoreRefusal("RING_LIMIT"));
       }
       const busy = open().some((c) =>
         [c.callerId, c.calleeId].some((id) => id === callerId || id === calleeId),
@@ -81,6 +79,16 @@ export function createMemoryCallStore({
       const next: StoredCall = { ...call, ...changes };
       calls.set(id, next);
       return Promise.resolve(next);
+    },
+
+    listByConversation(conversationId, { before, after, limit }) {
+      const mine = [...calls.values()].filter((c) => c.conversationId === conversationId);
+      const page = after
+        ? mine.filter((c) => c.createdAt > after).sort((a, b) => +a.createdAt - +b.createdAt)
+        : mine
+            .filter((c) => !before || c.createdAt < before)
+            .sort((a, b) => +b.createdAt - +a.createdAt);
+      return Promise.resolve(page.slice(0, limit));
     },
 
     findByCode(code) {

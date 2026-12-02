@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ForbiddenError, RateLimitedError, ServiceUnavailableError } from "../errors/app-error.js";
+import { ServiceUnavailableError } from "../errors/app-error.js";
+import { StoreRefusal } from "./store-refusal.js";
 import { createSupabaseCallStore } from "./call-store.js";
 import { createSupabaseAdmin } from "./supabase-client.js";
 
@@ -86,7 +87,7 @@ describe("Supabase call store", () => {
       status: 400,
       json: { code: "P0001", message: "NOT_A_MEMBER", details: null, hint: null },
     }));
-    await expect(store.start(START)).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(store.start(START)).rejects.toEqual(new StoreRefusal("NOT_A_MEMBER"));
   });
 
   it("ringing the same person a 6th time in an hour is refused (429)", async () => {
@@ -94,7 +95,7 @@ describe("Supabase call store", () => {
       status: 400,
       json: { code: "P0001", message: "RING_LIMIT", details: null, hint: null },
     }));
-    await expect(store.start(START)).rejects.toBeInstanceOf(RateLimitedError);
+    await expect(store.start(START)).rejects.toEqual(new StoreRefusal("RING_LIMIT"));
   });
 
   it("finds a call by id, or null when there is none", async () => {
@@ -140,6 +141,15 @@ describe("Supabase call store", () => {
         "and(state.eq.accepted,answered_at.lte.2026-12-01T12:00:30.000Z,or(caller_joined_at.is.null,callee_joined_at.is.null))," +
         "and(state.eq.accepted,answered_at.lte.2026-12-01T08:01:00.000Z))",
     );
+  });
+
+  it("lists a chat's calls for its timeline, newest first", async () => {
+    const { store, seen } = fakeSupabase(() => ({ json: [ROW] }));
+    await expect(
+      store.listByConversation(ROW.conversation_id, { limit: 50 }),
+    ).resolves.toHaveLength(1);
+    expect(seen[0]?.search.get("conversation_id")).toBe(`eq.${ROW.conversation_id}`);
+    expect(seen[0]?.search.get("order")).toBe("created_at.desc");
   });
 
   it("finds the call for a LiveKit room by its code", async () => {

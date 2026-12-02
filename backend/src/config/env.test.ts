@@ -10,7 +10,6 @@ const livekit = {
 };
 const prod = {
   NODE_ENV: "production",
-  SESSION_SECRET: SECRET,
   SWEEP_SECRET: SECRET,
   ...supabase,
   ...livekit,
@@ -29,27 +28,19 @@ describe("loadEnv", () => {
   });
 
   it("treats empty strings as unset", () => {
-    expect(loadEnv({ PORT: "", SESSION_SECRET: "" }).PORT).toBe(3000);
+    expect(loadEnv({ PORT: "", SWEEP_SECRET: "" }).PORT).toBe(3000);
   });
 
   it("treats whitespace-only values as unset", () => {
-    expect(() =>
-      loadEnv({ NODE_ENV: "production", SESSION_SECRET: " ".repeat(40), ...supabase }),
-    ).toThrow(/SESSION_SECRET/);
+    expect(() => loadEnv({ ...prod, SWEEP_SECRET: " ".repeat(40) })).toThrow(/SWEEP_SECRET/);
   });
 
   it("rejects an invalid port", () => {
     expect(() => loadEnv({ PORT: "abc" })).toThrow(/Invalid environment/);
   });
 
-  it("requires SESSION_SECRET in production", () => {
-    expect(() => loadEnv({ NODE_ENV: "production", ...supabase })).toThrow(/SESSION_SECRET/);
-  });
-
   it("requires the database in production", () => {
-    expect(() => loadEnv({ NODE_ENV: "production", SESSION_SECRET: SECRET })).toThrow(
-      /SUPABASE_URL/,
-    );
+    expect(() => loadEnv({ NODE_ENV: "production", SWEEP_SECRET: SECRET })).toThrow(/SUPABASE_URL/);
   });
 
   it("accepts a complete production config", () => {
@@ -74,16 +65,16 @@ describe("loadEnv", () => {
     );
   });
 
-  it("rejects a short SESSION_SECRET without echoing it", () => {
+  it("rejects a short secret without echoing it", () => {
     const message = (() => {
       try {
-        loadEnv({ SESSION_SECRET: "tooshort-value" });
+        loadEnv({ SWEEP_SECRET: "tooshort-value" });
         return "";
       } catch (err) {
         return (err as Error).message;
       }
     })();
-    expect(message).toMatch(/SESSION_SECRET/);
+    expect(message).toMatch(/SWEEP_SECRET/);
     expect(message).not.toContain("tooshort-value");
   });
 

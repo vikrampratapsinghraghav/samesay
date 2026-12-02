@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DeviceStore, DeviceToken } from "../../data/device-store.js";
 import { createLogger } from "../../lib/logger.js";
-import type { ApnsSender, PushResult } from "../../services/apns.js";
+import type { ApnsSender } from "../../services/apns.js";
+import type { PushResult } from "../../services/push.js";
 import type { FcmSender } from "../../services/fcm.js";
 import { createPushRinger } from "./push-ringer.js";
 
@@ -24,7 +25,7 @@ const device = (deviceId: string, platform: "ios" | "android"): DeviceToken => (
 });
 
 function setup({
-  apnsResult = "sent",
+  apnsResult = { outcome: "sent" },
   failDevices = false,
 }: { apnsResult?: PushResult; failDevices?: boolean } = {}) {
   const apnsSent: Parameters<ApnsSender["send"]>[0][] = [];
@@ -45,6 +46,7 @@ function setup({
             device("iphone", "ios"),
             device("ipad", "ios"),
             device("pixel", "android"),
+            { ...device("iphone", "ios"), token: "iphone-notify", kind: "apns" },
           ]),
   };
   const ringer = createPushRinger({
@@ -53,6 +55,7 @@ function setup({
       displayName: () => Promise.resolve("Vikram"),
       languages: () => Promise.resolve([]),
       translatedSecondsToday: () => Promise.resolve(0),
+      findByUsername: () => Promise.resolve(null),
     },
     apns: {
       send: (push) => {
@@ -63,7 +66,7 @@ function setup({
     fcm: {
       send: (push) => {
         fcmSent.push(push);
-        return Promise.resolve("sent");
+        return Promise.resolve({ outcome: "sent" });
       },
     },
     logger: createLogger({
@@ -76,6 +79,12 @@ function setup({
 }
 
 describe("push ringer", () => {
+  it("never rings through an iPhone's notification token (that one is for messages)", async () => {
+    const { ringer, apnsSent } = setup();
+    await ringer.ring(CALL);
+    expect(apnsSent.map((p) => p.token)).not.toContain("iphone-notify");
+  });
+
   it("rings every phone of the callee: iPhones by VoIP push, Androids by FCM", async () => {
     const { ringer, apnsSent, fcmSent } = setup();
     await ringer.ring(CALL);
@@ -115,7 +124,7 @@ describe("push ringer", () => {
   });
 
   it("forgets tokens Apple says are gone", async () => {
-    const { ringer, dropped } = setup({ apnsResult: "gone" });
+    const { ringer, dropped } = setup({ apnsResult: { outcome: "gone" } });
     await ringer.ring(CALL);
     expect(dropped).toEqual(["iphone-token", "ipad-token"]);
   });
@@ -125,9 +134,11 @@ describe("push ringer", () => {
     await expect(failing.ringer.ring(CALL)).resolves.toBeUndefined();
     expect(failing.logs.some((l) => l["level"] === "error")).toBe(true);
 
-    const pushFails = setup({ apnsResult: "failed" });
+    const pushFails = setup({ apnsResult: { outcome: "failed", reason: "BadTopic" } });
     await pushFails.ringer.ring(CALL);
-    expect(pushFails.logs.filter((l) => l["level"] === "warn")).toHaveLength(2);
+    const warnings = pushFails.logs.filter((l) => l["level"] === "warn");
+    expect(warnings).toHaveLength(2);
+    expect(warnings[0]).toMatchObject({ callId: "call-1", reason: "BadTopic" });
   });
 
   it("a push that hangs never holds up the call for more than 4 seconds", async () => {
@@ -144,6 +155,7 @@ describe("push ringer", () => {
         displayName: () => Promise.resolve("Vikram"),
         languages: () => Promise.resolve([]),
         translatedSecondsToday: () => Promise.resolve(0),
+        findByUsername: () => Promise.resolve(null),
       },
       logger: createLogger({
         level: "debug",

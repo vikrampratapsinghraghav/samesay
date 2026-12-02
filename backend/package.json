@@ -21,6 +21,7 @@
     "new:feature": "node scripts/new-feature.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
     "@hono/node-server": "2.1.11",
     "@samesay/contracts": "workspace:*",
     "@supabase/supabase-js": "2.119.2",

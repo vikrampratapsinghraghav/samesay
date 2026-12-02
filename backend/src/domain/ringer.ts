@@ -19,7 +19,7 @@ export interface Ringer {
   stop(call: RingTarget, options?: { exceptDevice?: string }): Promise<void>;
 }
 
-/** Until Apple and Google push are set up: open apps and browsers learn from Realtime only. */
+/** Rings no phone: open apps and browsers learn from Realtime only. For tests. */
 export const realtimeOnlyRinger: Ringer = {
   ring: () => Promise.resolve(),
   stop: () => Promise.resolve(),

@@ -2,7 +2,9 @@ import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 import { loadEnv, type Env } from "./config/env.js";
 import { createSupabaseCallStore } from "./data/call-store.js";
+import { createSupabaseConversationStore } from "./data/conversation-store.js";
 import { createSupabaseDeviceStore } from "./data/device-store.js";
+import { createSupabaseMessageStore } from "./data/message-store.js";
 import { createSupabaseProfileStore } from "./data/profile-store.js";
 import { createSupabaseRateLimitStore } from "./data/rate-limit-store.js";
 import { createSupabaseAdmin, type SupabaseAdmin } from "./data/supabase-client.js";
@@ -10,7 +12,9 @@ import { createSupabaseDatabaseHealth } from "./data/supabase-database-health.js
 import { createCalls } from "./features/calls/create-calls.js";
 import { createLiveKitEvents } from "./features/calls/livekit-events.js";
 import { createStartTranslator } from "./features/calls/start-translator.js";
+import { createChats } from "./features/conversations/create-chats.js";
 import { createDevices } from "./features/devices/devices.js";
+import { createMessagePush } from "./features/message-push/message-push.js";
 import { databaseProbe } from "./features/readiness/database-probe.js";
 import { createRateLimit } from "./features/rate-limit/rate-limit.js";
 import { createPushRinger } from "./features/ringing/push-ringer.js";
@@ -19,6 +23,7 @@ import { createLogger, type Logger } from "./lib/logger.js";
 import { requireAuth } from "./middleware/auth-guard.js";
 import { requireQuota } from "./middleware/quota-guard.js";
 import { createApnsSender } from "./services/apns.js";
+import { createClaudeChatTranslator } from "./services/chat-translate.js";
 import { createFcmSender } from "./services/fcm.js";
 import { createCallRooms, createRoomWebhooks } from "./services/livekit-rooms.js";
 import { createLiveKitTokens } from "./services/livekit-token.js";
@@ -76,7 +81,11 @@ const fcm =
       })
     : undefined;
 
-/** Everything that needs the database: the call API and phone registration. */
+const chatTranslator = env.ANTHROPIC_API_KEY
+  ? createClaudeChatTranslator({ apiKey: env.ANTHROPIC_API_KEY })
+  : undefined;
+
+/** Everything that needs the database: calls, chats and phone registration. */
 function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
   const auth = requireAuth(
     createSignInCheck(
@@ -87,7 +96,8 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
     ),
     { timeoutMs: AUTH_TIMEOUT_MS },
   );
-  const limit = requireQuota(createRateLimit({ store: createSupabaseRateLimitStore(db) }), {
+  const rateLimits = createSupabaseRateLimitStore(db);
+  const limit = requireQuota(createRateLimit({ store: rateLimits }), {
     cost: 1,
     timeoutMs: AUTH_TIMEOUT_MS,
   });
@@ -128,6 +138,22 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
         }
       : {}),
   });
+  const chats = createChats({
+    profiles,
+    conversations: createSupabaseConversationStore(db),
+    messages: createSupabaseMessageStore(db),
+    calls: callStore,
+    budget: rateLimits,
+    translator: chatTranslator,
+    onSent: createMessagePush({
+      devices,
+      names: profiles,
+      logger: log,
+      ...(apns ? { apns } : {}),
+      ...(fcm ? { fcm } : {}),
+    }),
+    logger: log,
+  });
   return {
     calls: {
       ...calls,
@@ -136,6 +162,8 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
       sweepSecret: env.SWEEP_SECRET,
     },
     devices: { ...createDevices({ store: devices }), auth, limit },
+    people: { findPerson: chats.findPerson, auth, limit },
+    conversations: { ...chats, auth, limit },
     ...(livekit
       ? {
           livekitEvents: createLiveKitEvents({
@@ -171,5 +199,6 @@ serve({ fetch: app.fetch, port: env.PORT }, (info) => {
     livekit: Boolean(livekit),
     applePush: Boolean(apns),
     androidPush: Boolean(fcm),
+    chatTranslation: Boolean(chatTranslator),
   });
 });

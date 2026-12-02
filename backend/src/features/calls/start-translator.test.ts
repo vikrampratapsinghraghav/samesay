@@ -32,6 +32,7 @@ function setup({
           })),
         ),
       translatedSecondsToday: (id) => Promise.resolve(usedToday[id] ?? 0),
+      findByUsername: () => Promise.resolve(null),
     },
     markTranslated: (callId) => {
       marked.push(callId);
@@ -100,5 +101,27 @@ describe("start the translator", () => {
     await expect(start()).resolves.toBeUndefined();
     expect(logs.some((l) => l["level"] === "error")).toBe(true);
     expect(marked).toEqual([]);
+  });
+  it("a missing profile means no translator, never a guess", async () => {
+    const dispatched: unknown[] = [];
+    const start = createStartTranslator({
+      profiles: {
+        displayName: () => Promise.resolve(null),
+        languages: () =>
+          Promise.resolve([{ userId: "vikram", lang: "en", voiceId: null, isGuest: false }]),
+        translatedSecondsToday: () => Promise.resolve(0),
+        findByUsername: () => Promise.resolve(null),
+      },
+      markTranslated: () => Promise.resolve(),
+      dispatch: {
+        start: (room) => {
+          dispatched.push(room);
+          return Promise.resolve();
+        },
+      },
+      logger: createLogger({ level: "error", write: () => undefined }),
+    });
+    await start(CALL);
+    expect(dispatched).toEqual([]);
   });
 });

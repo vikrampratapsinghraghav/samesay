@@ -1,0 +1,132 @@
+import { z } from "zod";
+import { ServiceUnavailableError } from "../errors/app-error.js";
+import { dbDate, parseRows } from "./postgrest.js";
+import type { SupabaseAdmin } from "./supabase-client.js";
+
+const STATUSES = ["pending", "done", "failed", "none"] as const;
+type TranslationStatus = (typeof STATUSES)[number];
+
+const messageRowSchema = z
+  .object({
+    id: z.uuid(),
+    conversation_id: z.uuid(),
+    sender_id: z.uuid(),
+    client_id: z.uuid(),
+    body: z.string(),
+    lang: z.string(),
+    translation: z.string().nullable(),
+    translation_lang: z.string().nullable(),
+    translation_status: z.enum(STATUSES),
+    created_at: dbDate,
+  })
+  .transform((r) => ({
+    id: r.id,
+    conversationId: r.conversation_id,
+    senderId: r.sender_id,
+    clientId: r.client_id,
+    body: r.body,
+    lang: r.lang,
+    translation: r.translation,
+    translationLang: r.translation_lang,
+    translationStatus: r.translation_status,
+    createdAt: r.created_at,
+  }));
+
+/** A message as stored in the `messages` table. */
+export type StoredMessage = z.output<typeof messageRowSchema>;
+
+interface NewMessage {
+  conversationId: string;
+  senderId: string;
+  clientId: string;
+  body: string;
+  lang: string;
+  translationStatus: "pending" | "none";
+}
+
+export interface MessageStore {
+  /** Saves a message; the same sender and client id again returns the first one (`created: false`). */
+  insert(message: NewMessage): Promise<{ message: StoredMessage; created: boolean }>;
+  /** Records the translation outcome of a message still pending. */
+  setTranslation(
+    id: string,
+    outcome:
+      | { status: "done"; translation: string; translationLang: string }
+      | { status: Exclude<TranslationStatus, "done" | "pending"> },
+  ): Promise<StoredMessage | null>;
+  /**
+   * A page of a chat's messages: newest first before `before` (or now), or oldest first after
+   * `after` (catching up after a reconnect).
+   */
+  page(
+    conversationId: string,
+    cursor: { before?: Date; after?: Date; limit: number },
+  ): Promise<StoredMessage[]>;
+}
+
+export function createSupabaseMessageStore(db: SupabaseAdmin): MessageStore {
+  const table = () => db.from("messages");
+  return {
+    async insert(m) {
+      const inserted = parseRows(
+        messageRowSchema,
+        await table()
+          .upsert(
+            {
+              conversation_id: m.conversationId,
+              sender_id: m.senderId,
+              client_id: m.clientId,
+              body: m.body,
+              lang: m.lang,
+              translation_status: m.translationStatus,
+            },
+            { onConflict: "conversation_id,sender_id,client_id", ignoreDuplicates: true },
+          )
+          .select("*"),
+      )[0];
+      if (inserted) return { message: inserted, created: true };
+      // Already there: a resend of the same message.
+      const existing = parseRows(
+        messageRowSchema,
+        await table()
+          .select("*")
+          .eq("conversation_id", m.conversationId)
+          .eq("sender_id", m.senderId)
+          .eq("client_id", m.clientId)
+          .limit(1),
+      )[0];
+      if (!existing) throw new ServiceUnavailableError();
+      return { message: existing, created: false };
+    },
+
+    async setTranslation(id, outcome) {
+      const update =
+        outcome.status === "done"
+          ? {
+              translation_status: "done",
+              translation: outcome.translation,
+              translation_lang: outcome.translationLang,
+            }
+          : { translation_status: outcome.status };
+      return (
+        parseRows(
+          messageRowSchema,
+          await table().update(update).eq("id", id).eq("translation_status", "pending").select("*"),
+        )[0] ?? null
+      );
+    },
+
+    async page(conversationId, { before, after, limit }) {
+      let query = table().select("*").eq("conversation_id", conversationId);
+      if (after) {
+        query = query
+          .gt("created_at", after.toISOString())
+          .order("created_at", { ascending: true });
+      } else {
+        if (before) query = query.lt("created_at", before.toISOString());
+        query = query.order("created_at", { ascending: false });
+      }
+      return parseRows(messageRowSchema, await query.limit(limit));
+    },
+  };
+}

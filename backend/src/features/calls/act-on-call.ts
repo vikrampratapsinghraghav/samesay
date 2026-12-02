@@ -2,7 +2,7 @@ import type { CallStore, StoredCall } from "../../data/call-store.js";
 import { isTerminal, transition } from "../../domain/call-state.js";
 import { ConflictError, GoneError, NotFoundError, type AppError } from "../../errors/app-error.js";
 import type { Logger } from "../../lib/logger.js";
-import type { Ringer } from "../../services/ringer.js";
+import type { Ringer } from "../../domain/ringer.js";
 import { isParticipant, refusalError, ringTarget, toCallRecord } from "./call-view.js";
 
 type CallActionName = "answer" | "decline" | "cancel" | "end" | "expire";

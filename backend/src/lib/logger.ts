@@ -1,3 +1,5 @@
+import { logContext } from "./log-context.js";
+
 type LogLevel = "debug" | "info" | "warn" | "error";
 type Fields = Record<string, unknown>;
 
@@ -43,7 +45,10 @@ interface LoggerOptions {
   write?: (line: string) => void;
 }
 
-/** JSON-lines logger. Keys that look like secrets are redacted at any depth. */
+/**
+ * JSON-lines logger. Every line carries the current request's context (see log-context.ts).
+ * Keys that look like secrets are redacted at any depth.
+ */
 export function createLogger({
   level,
   write = (line) => process.stdout.write(`${line}\n`),
@@ -52,7 +57,8 @@ export function createLogger({
     (at: LogLevel) =>
     (msg: string, fields: Fields = {}) => {
       if (RANK[at] < RANK[level]) return;
-      const safe = sanitize(fields, 0) as Fields;
+      // The current request's context (request id, user id) first; the caller's fields win.
+      const safe = sanitize({ ...logContext(), ...fields }, 0) as Fields;
       // Base fields last so caller fields can never overwrite them.
       write(JSON.stringify({ ...safe, time: new Date().toISOString(), level: at, msg }));
     };

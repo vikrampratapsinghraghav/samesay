@@ -1,0 +1,183 @@
+# Samesay API: the contract between the backend and the app
+
+One file both sides build against. **✅ live** endpoints exist on `main` with tests. **🔜 planned** ones are being built in the backend now: their shapes here are the target, so the app can build against them (with a mock) in parallel. When a planned endpoint ships, its status flips to ✅ and its shape moves into `@samesay/contracts`. A shape change is made here first, in the same PR.
+
+Shared zod schemas live in `packages/contracts/src/index.ts` (`@samesay/contracts`). Parse every response with them; never copy a shape into the app.
+
+## Basics
+
+| | |
+|---|---|
+| Base URL | `VITE_API_URL`; locally `http://localhost:3000` (`pnpm --filter @samesay/backend dev`) |
+| Sign-in | Supabase Auth in the app (phone code or guest) on `samesay-dev`. Every `/api/*` call except health sends `Authorization: Bearer <supabase access token>` |
+| Body | JSON, `content-type: application/json`, at most 64 KB. Unknown fields are refused (400) |
+| Dates | ISO 8601 strings with offset, e.g. `2026-12-02T09:30:00.000Z` |
+| Ids | UUIDs. `clientId` values are UUIDs the app makes (`crypto.randomUUID()`) |
+| CORS | The backend lists allowed origins in `ALLOWED_ORIGINS`: add `http://localhost:5173` for Vite, `capacitor://localhost` (iPhone), `https://localhost` (Android) |
+| Rate limit | 120 requests a minute per person, 30 for guests → 429 |
+
+### Errors
+
+Every error has one shape (`errors/envelope.ts`):
+
+```json
+{ "error": { "code": "NOT_FOUND", "message": "Chat not found", "requestId": "…", "details": [{ "path": "text", "message": "can't be empty" }] } }
+```
+
+| Status | `code` | Meaning for the app |
+|---|---|---|
+| 400 | `VALIDATION_FAILED` | Fix the input; `details` says which field |
+| 401 | `UNAUTHORIZED` | Token missing or expired: refresh the Supabase session, retry once, else sign in |
+| 403 | `FORBIDDEN` | Not allowed (e.g. calling someone you don't chat with) |
+| 404 | `NOT_FOUND` | Doesn't exist, **or you're not in it** (strangers always get 404) |
+| 409 | `CONFLICT` | Changed meanwhile (e.g. answered on another phone): refetch |
+| 410 | `GONE` | Finished for good (call ended) |
+| 413 | `PAYLOAD_TOO_LARGE` | Body over 64 KB |
+| 429 | `RATE_LIMITED` | Slow down; show `message` |
+| 503 | `SERVICE_UNAVAILABLE` | Outage or feature switched off: retry later |
+| 500 | `INTERNAL` | Bug; show "Something went wrong" + `requestId` |
+
+`message` is always safe to show to people.
+
+---
+
+## Health
+
+| | Endpoint | Returns |
+|---|---|---|
+| ✅ | `GET /api/health` | `{ "status": "ok" }` (no sign-in) |
+| ✅ | `GET /api/ready` | 200 when the database answers, else 503 (no sign-in) |
+
+## Me (account) — group A
+
+| | Endpoint | Body | Returns |
+|---|---|---|---|
+| 🔜 | `GET /api/me` | | `{ me: Me }` |
+| 🔜 | `PATCH /api/me` | `{ name?: string (1–40), lang?: "en" \| "uz" \| "ru" }` | `{ me: Me }` |
+| 🔜 | `GET /api/usernames/:username` | | `{ available: boolean }` (lowercase `[a-z0-9_]{3,30}`) |
+| 🔜 | `PUT /api/me/username` | `{ username }` | `{ me: Me }`; 409 taken; 429 changed in the last 30 days |
+| 🔜 | `GET /api/me/voice` | | `{ voice: { status: "processing" \| "ready" \| "failed", createdAt } \| null }` |
+| 🔜 | `POST /api/me/voice` | `multipart/form-data`: `audio` (m4a/webm/wav, 30 s–3 min, ≤ 10 MB), `consent: "true"` | 202 `{ voice }`; replaces an earlier voice |
+| 🔜 | `DELETE /api/me/voice` | | 204; calls fall back to the standard voice |
+| 🔜 | `DELETE /api/me` | `{ confirm: "DELETE" }` | 204; deletes the profile, push tokens, cloned voice and the messages you sent; the other person sees "Deleted account". Then sign out |
+
+```ts
+type Me = {
+  id: string; name: string; username: string; lang: string;
+  isGuest: boolean;
+  hasVoice: boolean;                // a ready cloned voice
+  usernameChangeableAt: string | null; // null = can change now
+  translation: { callSecondsLeft: number; chatCharactersLeft: number }; // today, UTC
+};
+```
+
+New accounts get a placeholder username (`u` + 12 characters). The app asks for a real one on first run (`GET /api/usernames/:u` while typing, then `PUT /api/me/username`).
+
+A guest who signs in with a phone number keeps the same user id (Supabase `linkIdentity`), so chats carry over. No API call needed.
+
+## People
+
+| | Endpoint | Returns |
+|---|---|---|
+| ✅ | `GET /api/people/:username` | `{ person: PublicPerson }`; 404 unknown. There's no search or listing |
+
+`PublicPerson = { id, name, username, lang }` (`publicPersonSchema`). 🔜 adds `lastSeenAt: string | null` (group C).
+
+## Chats
+
+| | Endpoint | Body / query | Returns |
+|---|---|---|---|
+| ✅ | `POST /api/conversations` | `{ username }` | `{ conversationId, other: PublicPerson }`; opens or returns the one chat with that person; 400 yourself |
+| ✅ | `GET /api/conversations` | | `{ conversations: PublicConversation[] }`, newest activity first |
+| ✅ | `GET /api/conversations/:id/messages` | `?before=<iso>` or `?after=<iso>`, `&limit=1..100` (50) | `{ items: TimelineItem[] }`: newest first for `before`/none; **oldest first for `after`** (catch-up) |
+| ✅ | `POST /api/conversations/:id/messages` | `{ text (1–2000, not blank), clientId }` | 201 `{ message: PublicMessage }`; **200** for a resend with the same `clientId` (same message back) |
+| ✅ | `POST /api/conversations/:id/delivered` | `{ upTo: iso }` | 204; ✓✓ for the sender |
+| ✅ | `POST /api/conversations/:id/read` | `{ upTo: iso }` | 204; read ticks, clears unread |
+| 🔜 | `POST /api/conversations/:id/messages/:messageId/retry` | | `{ message }`; translates a `failed` message again (sender only) |
+
+Shapes (`@samesay/contracts`): `publicMessageSchema`, `publicConversationSchema`, `timelineItemSchema` (`{ kind: "message", message } | { kind: "call", call }`).
+
+- `translationStatus`: `pending` (translating), `done` (show `translation` big, `body` small), `failed` (show `body`, offer "Try again"), `none` (same language).
+- The send request waits for the translation (usually 1–3 s, at most ~20 s). Show the message at once from local state with a clock icon, then replace it with the reply.
+- Offline: queue sends with their `clientId` and send them on reconnect; a repeat is never doubled.
+- Ticks: sent = saved; delivered = the other person's `last_delivered_at` ≥ `createdAt`; read = their `last_read_at` ≥ `createdAt` (from Realtime on `conversation_members`).
+- 🔜 Sending to someone who blocked you, or whom you blocked: 403 `FORBIDDEN` "You can't message this person".
+- 🔜 Spam limit: 429 past 30 messages a minute in one chat.
+
+## Calls
+
+| | Endpoint | Body | Returns |
+|---|---|---|---|
+| ✅ | `POST /api/calls` | `{ conversationId, type: "audio" \| "video" }` | 201 `{ call }` ringing; 200 `{ call }` when it joined the call already ringing between you, or a `busy` record; 403 not your chat; 429 more than 5 rings an hour to them |
+| ✅ | `GET /api/calls/:id` | | `{ call }` (an overdue ring comes back `missed`) |
+| ✅ | `POST /api/calls/:id/answer` | `{ device }` | `{ call }`; 409 answered elsewhere, 410 ended |
+| ✅ | `POST /api/calls/:id/decline` | | `{ call }` |
+| ✅ | `POST /api/calls/:id/cancel` | | `{ call }` (caller, while ringing) |
+| ✅ | `POST /api/calls/:id/end` | | `{ call }` |
+| ✅ | `POST /api/calls/:id/join` | | `{ token, url }`: LiveKit token (10 min, identity = your user id). Caller can join while ringing; callee after answering |
+
+`call` is `publicCallSchema`. States: `ringing → accepted → ended`, or `declined | busy | missed | cancelled`. `device` is the install id (`[A-Za-z0-9._-]{1,64}`) so the other phones stop ringing.
+
+**In the call (LiveKit):**
+- Publish microphone (and camera for video). Nothing else is allowed.
+- Subscribe to the other person, and to the translator's track named `translation:<your user id>` only. Mute the other person's own audio while that track plays.
+- Data topic `captions`: one `Caption` (`captionSchema`) per sentence.
+- Data topic `translation-status`: `{ state: "limit-reached" }` when today's translation time runs out. The call carries on untranslated.
+- Accept those topics and the translation track only from the translator: the participant whose `kind` is `AGENT`.
+
+## Devices (push)
+
+| | Endpoint | Body | Returns |
+|---|---|---|---|
+| ✅ | `POST /api/devices` | `{ token, deviceId, platform: "ios" \| "android", environment: "sandbox" \| "production", purpose?: "calls" \| "messages" }` | 204 |
+| ✅ | `DELETE /api/devices` | `{ token }` | 204 (on sign-out) |
+
+- iPhone: register twice after sign-in: the PushKit VoIP token with `purpose: "calls"`, the normal APNs token with `purpose: "messages"`. Debug builds use `sandbox`.
+- Android: register the FCM token once (`purpose` ignored).
+- 409 when that token belongs to another account on another install.
+
+**Push payloads the app receives:**
+
+| Event | Where | Payload |
+|---|---|---|
+| ✅ `ring` | iPhone VoIP / Android data | `{ event: "ring", callId, code, type, callerName }` → show the incoming call |
+| ✅ `stop` | same | `{ event: "stop", callId, code, type, callerName }` → stop ringing (answered elsewhere, cancelled, missed) |
+| ✅ `message` | iPhone alert / Android notification | title = sender name, body = message in your language (≤ 200 chars), data `{ event: "message", conversationId, messageId }`; grouped per chat. Hide it while that chat is open |
+| 🔜 `missed-call` | same as `message` | "Missed call from Vikram", data `{ event: "missed-call", callId, conversationId }` |
+
+## Live updates (Supabase Realtime)
+
+Use the app's Supabase client with the signed-in session. Row-level security filters everything: you only receive rows you're allowed to read.
+
+| Channel | What | Use |
+|---|---|---|
+| ✅ `postgres_changes` on `public.calls` | inserts/updates of your calls | ringing screen on web/open app, call state changes |
+| ✅ `postgres_changes` on `public.messages`, filter `conversation_id=eq.<id>` | new messages and translations | chat screen; then `POST /delivered` |
+| ✅ `postgres_changes` on `public.conversation_members` | `last_delivered_at`, `last_read_at` | ticks |
+| ✅ broadcast `typing:<conversationId>` (`typingChannel()`) | `{ userId }` while typing; never stored | "typing…" |
+| 🔜 presence `online` | who is online now | green dot; `lastSeenAt` from the API otherwise |
+
+Realtime rows use database column names (`conversation_id`, `translation_status`…). After a reconnect, fill the gap with `GET /messages?after=<newest createdAt you have>`.
+
+## Safety — group B
+
+| | Endpoint | Body | Returns |
+|---|---|---|---|
+| 🔜 | `GET /api/blocks` | | `{ people: PublicPerson[] }` |
+| 🔜 | `POST /api/blocks` | `{ userId }` | 204. They can't message, call or open a chat with you; you don't see their new messages |
+| 🔜 | `DELETE /api/blocks/:userId` | | 204 |
+| 🔜 | `POST /api/reports` | `{ userId, messageId?, reason: "spam" \| "abuse" \| "impersonation" \| "other", note?: string (≤ 500) }` | 201 `{ reportId }` |
+
+A blocked person gets the same answers as a stranger where possible (404), and 403 "You can't message this person" when sending into an existing chat.
+
+## Feature switches — group D
+
+| | Endpoint | Returns |
+|---|---|---|
+| 🔜 | `GET /api/features` | `{ calls: boolean, translation: boolean, voiceCloning: boolean }`. Hide what's off. A switched-off feature answers 503 |
+
+## Building the app against this in parallel
+
+1. Write one typed client in `app/src/api/` that parses every response with `@samesay/contracts` and turns error envelopes into one `ApiError { status, code, message, requestId }`.
+2. For 🔜 endpoints, put a mock behind the same function signatures (shapes from this file), switchable per endpoint. Swap each to the real call when its status flips to ✅.
+3. The live endpoints need the backend running with `SUPABASE_URL` and `SUPABASE_SECRET_KEY` set. Until then, the app runs on mocks.

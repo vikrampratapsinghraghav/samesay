@@ -33,6 +33,11 @@ English ⇄ Uzbek chat and calls, each person heard in their own language and vo
 - Pin exact versions of the latest stable releases (`npm view <pkg> version`).
 - PRs use `.github/PULL_REQUEST_TEMPLATE.md`; CI fails a PR with an unticked checklist.
 
+## Engineering standards
+- Every change follows `docs/engineering-standards.md`: process, consistency, security, reliability, logging, database, testing, dependencies.
+
+@docs/engineering-standards.md
+
 ## Working style
 - Short replies: the point first, then at most 5 bullets.
 - Plan before non-trivial changes; small focused commits.
