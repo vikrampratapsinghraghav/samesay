@@ -1,0 +1,67 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MockBackend } from "./mock-backend.ts";
+
+let backend: MockBackend;
+afterEach(() => {
+  backend.dispose();
+  vi.useRealTimers();
+});
+
+describe("MockBackend", () => {
+  it("lists the seeded chats, newest first, with unread counts", async () => {
+    backend = new MockBackend({ latencyMs: 0 });
+    const chats = await backend.api.listConversations();
+    expect(chats[0]?.other.name).toBe("Mexriniso");
+    expect(chats[0]?.unread).toBe(2);
+  });
+
+  it("returns the same message for a resend with the same clientId", async () => {
+    backend = new MockBackend({ latencyMs: 0, replyMs: 60_000 });
+    const [chat] = await backend.api.listConversations();
+    const id = chat?.id ?? "";
+    const first = await backend.api.sendMessage(
+      id,
+      "How are you?",
+      "11111111-1111-4111-8111-111111111111",
+    );
+    const again = await backend.api.sendMessage(
+      id,
+      "How are you?",
+      "11111111-1111-4111-8111-111111111111",
+    );
+    expect(again.id).toBe(first.id);
+    expect(first.translation).toBe("Qalaysiz?");
+  });
+
+  it("pushes your message, ticks and their reply as live events", async () => {
+    vi.useFakeTimers();
+    backend = new MockBackend({ latencyMs: 0, replyMs: 1000 });
+    const chats = backend.api.listConversations();
+    await vi.runAllTimersAsync();
+    const id = (await chats)[0]?.id ?? "";
+    const messages: string[] = [];
+    const ticks = vi.fn();
+    backend.events.onMessages(id, (m) => messages.push(m.body));
+    backend.events.onMembers(ticks);
+    const sent = backend.api.sendMessage(id, "Hello", "22222222-2222-4222-8222-222222222222");
+    await vi.runAllTimersAsync();
+    await sent;
+    expect(messages).toEqual(["Hello", "Rahmat!"]);
+    expect(ticks).toHaveBeenCalledOnce();
+  });
+
+  it("answers unknown people with 404", async () => {
+    backend = new MockBackend({ latencyMs: 0 });
+    await expect(backend.api.getPerson("nobody")).rejects.toMatchObject({
+      status: 404,
+      code: "NOT_FOUND",
+    });
+  });
+
+  it("refuses to change an ended call with 410", async () => {
+    backend = new MockBackend({ latencyMs: 0 });
+    const call = backend.simulateIncomingCall();
+    await backend.api.declineCall(call.id);
+    await expect(backend.api.answerCall(call.id, "phone")).rejects.toMatchObject({ status: 410 });
+  });
+});

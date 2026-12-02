@@ -1,0 +1,194 @@
+import type { PublicMessage, TimelineItem } from "@samesay/contracts";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import type { MemberUpdate } from "./live-events.ts";
+import type { Language } from "./planned-schemas.ts";
+import { useServices } from "./provider.tsx";
+
+export const keys = {
+  me: ["me"] as const,
+  features: ["features"] as const,
+  voice: ["voice"] as const,
+  blocks: ["blocks"] as const,
+  conversations: ["conversations"] as const,
+  timeline: (id: string) => ["timeline", id] as const,
+  ticks: (id: string) => ["ticks", id] as const,
+  call: (id: string) => ["call", id] as const,
+};
+
+/** A message the app is still sending, or failed to send (kept with its clientId to resend). */
+export type LocalMessage = PublicMessage & { local?: "sending" | "unsent" };
+
+export function useMe() {
+  const { api } = useServices();
+  return useQuery({ queryKey: keys.me, queryFn: api.getMe });
+}
+
+export function useUpdateMe() {
+  const { api } = useServices();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: { name?: string; lang?: Language }) => api.updateMe(patch),
+    onSuccess: (me) => {
+      client.setQueryData(keys.me, me);
+    },
+  });
+}
+
+export function useFeatures() {
+  const { api } = useServices();
+  return useQuery({ queryKey: keys.features, queryFn: api.getFeatures });
+}
+
+export function useConversations() {
+  const { api } = useServices();
+  return useQuery({ queryKey: keys.conversations, queryFn: api.listConversations });
+}
+
+const itemKey = (item: TimelineItem) =>
+  item.kind === "message" ? `m:${item.message.clientId}` : `c:${item.call.id}`;
+const itemTime = (item: TimelineItem) =>
+  item.kind === "message" ? item.message.createdAt : item.call.createdAt;
+
+/** Adds or replaces an item (matched by clientId or call id), keeping newest first. */
+export function upsertItem(items: TimelineItem[], item: TimelineItem): TimelineItem[] {
+  const rest = items.filter((i) => itemKey(i) !== itemKey(item));
+  return [...rest, item].sort((a, b) => itemTime(b).localeCompare(itemTime(a)));
+}
+
+/**
+ * One chat: history from the API (newest first), then live messages and translations from
+ * Realtime. Marks what arrives as delivered and read while the chat is open.
+ */
+export function useTimeline(conversationId: string) {
+  const { api, live, auth } = useServices();
+  const client = useQueryClient();
+  const query = useQuery({
+    queryKey: keys.timeline(conversationId),
+    queryFn: () => api.getTimeline(conversationId),
+  });
+
+  useEffect(() => {
+    return live.onMessages(conversationId, (message) => {
+      client.setQueryData<TimelineItem[]>(keys.timeline(conversationId), (items = []) =>
+        upsertItem(items, { kind: "message", message }),
+      );
+      if (message.senderId !== auth.userId()) {
+        void api.markDelivered(conversationId, message.createdAt);
+        void api.markRead(conversationId, message.createdAt);
+      }
+    });
+  }, [api, auth, client, conversationId, live]);
+
+  useEffect(() => {
+    return live.onCalls((call) => {
+      if (call.conversationId !== conversationId) return;
+      client.setQueryData<TimelineItem[]>(keys.timeline(conversationId), (items = []) =>
+        upsertItem(items, { kind: "call", call }),
+      );
+    });
+  }, [client, conversationId, live]);
+
+  // Opening the chat reads everything in it.
+  const newest = query.data?.[0];
+  useEffect(() => {
+    if (!newest) return;
+    const upTo = itemTime(newest);
+    void api
+      .markRead(conversationId, upTo)
+      .then(() => client.invalidateQueries({ queryKey: keys.conversations }));
+  }, [api, client, conversationId, newest]);
+
+  return query;
+}
+
+/** The other person's delivered / read marks, for ticks. */
+export function useTicks(conversationId: string) {
+  const { live, auth } = useServices();
+  const [ticks, setTicks] = useState<Pick<MemberUpdate, "lastDeliveredAt" | "lastReadAt">>({
+    lastDeliveredAt: null,
+    lastReadAt: null,
+  });
+  useEffect(() => {
+    return live.onMembers((update) => {
+      if (update.conversationId === conversationId && update.userId !== auth.userId())
+        setTicks(update);
+    });
+  }, [auth, conversationId, live]);
+  return ticks;
+}
+
+/**
+ * Sends a message: shown at once as "sending", replaced by the server's copy when it answers,
+ * kept as "unsent" with the same clientId on failure, so Try again never doubles it.
+ */
+export function useSendMessage(conversationId: string) {
+  const { api, auth } = useServices();
+  const client = useQueryClient();
+  const key = keys.timeline(conversationId);
+  const put = (message: LocalMessage) => {
+    client.setQueryData<TimelineItem[]>(key, (items = []) =>
+      upsertItem(items, { kind: "message", message }),
+    );
+  };
+  return useMutation({
+    mutationFn: ({ text, clientId }: { text: string; clientId: string }) =>
+      api.sendMessage(conversationId, text, clientId),
+    onMutate: ({ text, clientId }) => {
+      put({
+        id: clientId,
+        conversationId,
+        senderId: auth.userId() ?? "",
+        clientId,
+        body: text,
+        lang: "",
+        translation: null,
+        translationLang: null,
+        translationStatus: "pending",
+        createdAt: new Date().toISOString(),
+        local: "sending",
+      });
+    },
+    onSuccess: (message) => {
+      put(message);
+      void client.invalidateQueries({ queryKey: keys.conversations });
+    },
+    onError: (_error, { text, clientId }) => {
+      const items = client.getQueryData<TimelineItem[]>(key) ?? [];
+      const sent = items.find((i) => i.kind === "message" && i.message.clientId === clientId);
+      if (sent?.kind === "message") put({ ...sent.message, body: text, local: "unsent" });
+    },
+  });
+}
+
+/** "typing…" in one chat: `typing` is true for 4s after their last keystroke. */
+export function useTyping(conversationId: string) {
+  const { live } = useServices();
+  const [typing, setTyping] = useState(false);
+  const channel = useRef<ReturnType<typeof live.typing> | null>(null);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const handle = live.typing(conversationId, () => {
+      setTyping(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        setTyping(false);
+      }, 4000);
+    });
+    channel.current = handle;
+    return () => {
+      clearTimeout(timer);
+      handle.stop();
+      channel.current = null;
+    };
+  }, [conversationId, live]);
+  // Their message arriving ends "typing…".
+  useEffect(
+    () =>
+      live.onMessages(conversationId, () => {
+        setTyping(false);
+      }),
+    [conversationId, live],
+  );
+  return { typing, notifyTyping: () => channel.current?.send() };
+}

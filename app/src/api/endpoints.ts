@@ -1,0 +1,203 @@
+import {
+  publicCallSchema,
+  publicConversationSchema,
+  publicMessageSchema,
+  publicPersonSchema,
+  timelineItemSchema,
+  type PublicCall,
+  type PublicConversation,
+  type PublicMessage,
+  type PublicPerson,
+  type TimelineItem,
+} from "@samesay/contracts";
+import { z } from "zod";
+import type { Http } from "./http.ts";
+import {
+  availabilityResponse,
+  blocksResponse,
+  featuresSchema,
+  meResponse,
+  reportResponse,
+  voiceResponse,
+  type Features,
+  type Language,
+  type Me,
+  type ReportReason,
+  type Voice,
+} from "./planned-schemas.ts";
+
+export type TimelinePage = { before?: string; after?: string; limit?: number };
+
+/** Every endpoint in docs/api/API.md. Live and mock implementations both satisfy this. */
+export type Api = {
+  // Me (🔜)
+  getMe: () => Promise<Me>;
+  updateMe: (patch: { name?: string; lang?: Language }) => Promise<Me>;
+  checkUsername: (username: string) => Promise<boolean>;
+  setUsername: (username: string) => Promise<Me>;
+  getVoice: () => Promise<Voice>;
+  uploadVoice: (audio: Blob) => Promise<Voice>;
+  deleteVoice: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
+  // People (✅)
+  getPerson: (username: string) => Promise<PublicPerson>;
+  // Chats (✅, retry 🔜)
+  openConversation: (username: string) => Promise<{ conversationId: string; other: PublicPerson }>;
+  listConversations: () => Promise<PublicConversation[]>;
+  getTimeline: (conversationId: string, page?: TimelinePage) => Promise<TimelineItem[]>;
+  sendMessage: (conversationId: string, text: string, clientId: string) => Promise<PublicMessage>;
+  markDelivered: (conversationId: string, upTo: string) => Promise<void>;
+  markRead: (conversationId: string, upTo: string) => Promise<void>;
+  retryMessage: (conversationId: string, messageId: string) => Promise<PublicMessage>;
+  // Calls (✅)
+  startCall: (conversationId: string, type: "audio" | "video") => Promise<PublicCall>;
+  getCall: (callId: string) => Promise<PublicCall>;
+  answerCall: (callId: string, device: string) => Promise<PublicCall>;
+  declineCall: (callId: string) => Promise<PublicCall>;
+  cancelCall: (callId: string) => Promise<PublicCall>;
+  endCall: (callId: string) => Promise<PublicCall>;
+  joinCall: (callId: string) => Promise<{ token: string; url: string }>;
+  // Safety (🔜)
+  listBlocks: () => Promise<PublicPerson[]>;
+  block: (userId: string) => Promise<void>;
+  unblock: (userId: string) => Promise<void>;
+  report: (input: {
+    userId: string;
+    messageId?: string;
+    reason: ReportReason;
+    note?: string;
+  }) => Promise<string>;
+  // Features (🔜)
+  getFeatures: () => Promise<Features>;
+};
+
+export type EndpointName = keyof Api;
+
+/** 🔜 endpoints: mocked until their status flips to ✅ in docs/api/API.md. */
+export const PLANNED: ReadonlySet<EndpointName> = new Set<EndpointName>([
+  "getMe",
+  "updateMe",
+  "checkUsername",
+  "setUsername",
+  "getVoice",
+  "uploadVoice",
+  "deleteVoice",
+  "deleteAccount",
+  "retryMessage",
+  "listBlocks",
+  "block",
+  "unblock",
+  "report",
+  "getFeatures",
+]);
+
+const callResponse = z.object({ call: publicCallSchema });
+const enc = encodeURIComponent;
+
+function timelineQuery({ before, after, limit }: TimelinePage = {}): string {
+  const params = new URLSearchParams();
+  if (before) params.set("before", before);
+  if (after) params.set("after", after);
+  if (limit) params.set("limit", String(limit));
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
+
+/** The real backend, one function per endpoint. */
+export function createLiveApi(http: Http): Api {
+  const call = async (path: string, body?: unknown) =>
+    (await http("POST", path, { schema: callResponse, ...(body ? { body } : {}) })).call;
+  return {
+    getMe: async () => (await http("GET", "/api/me", { schema: meResponse })).me,
+    updateMe: async (patch) =>
+      (await http("PATCH", "/api/me", { body: patch, schema: meResponse })).me,
+    checkUsername: async (username) =>
+      (await http("GET", `/api/usernames/${enc(username)}`, { schema: availabilityResponse }))
+        .available,
+    setUsername: async (username) =>
+      (await http("PUT", "/api/me/username", { body: { username }, schema: meResponse })).me,
+    getVoice: async () => (await http("GET", "/api/me/voice", { schema: voiceResponse })).voice,
+    uploadVoice: async (audio) => {
+      const form = new FormData();
+      form.append("audio", audio);
+      form.append("consent", "true");
+      return (await http("POST", "/api/me/voice", { form, schema: voiceResponse })).voice;
+    },
+    deleteVoice: () => http("DELETE", "/api/me/voice"),
+    deleteAccount: () => http("DELETE", "/api/me", { body: { confirm: "DELETE" } }),
+    getPerson: async (username) =>
+      (
+        await http("GET", `/api/people/${enc(username)}`, {
+          schema: z.object({ person: publicPersonSchema }),
+        })
+      ).person,
+    openConversation: (username) =>
+      http("POST", "/api/conversations", {
+        body: { username },
+        schema: z.object({ conversationId: z.uuid(), other: publicPersonSchema }),
+      }),
+    listConversations: async () =>
+      (
+        await http("GET", "/api/conversations", {
+          schema: z.object({ conversations: z.array(publicConversationSchema) }),
+        })
+      ).conversations,
+    getTimeline: async (id, page) =>
+      (
+        await http("GET", `/api/conversations/${enc(id)}/messages${timelineQuery(page)}`, {
+          schema: z.object({ items: z.array(timelineItemSchema) }),
+        })
+      ).items,
+    sendMessage: async (id, text, clientId) =>
+      (
+        await http("POST", `/api/conversations/${enc(id)}/messages`, {
+          body: { text, clientId },
+          schema: z.object({ message: publicMessageSchema }),
+        })
+      ).message,
+    markDelivered: (id, upTo) =>
+      http("POST", `/api/conversations/${enc(id)}/delivered`, { body: { upTo } }),
+    markRead: (id, upTo) => http("POST", `/api/conversations/${enc(id)}/read`, { body: { upTo } }),
+    retryMessage: async (id, messageId) =>
+      (
+        await http("POST", `/api/conversations/${enc(id)}/messages/${enc(messageId)}/retry`, {
+          schema: z.object({ message: publicMessageSchema }),
+        })
+      ).message,
+    startCall: (conversationId, type) => call("/api/calls", { conversationId, type }),
+    getCall: async (id) =>
+      (await http("GET", `/api/calls/${enc(id)}`, { schema: callResponse })).call,
+    answerCall: (id, device) => call(`/api/calls/${enc(id)}/answer`, { device }),
+    declineCall: (id) => call(`/api/calls/${enc(id)}/decline`),
+    cancelCall: (id) => call(`/api/calls/${enc(id)}/cancel`),
+    endCall: (id) => call(`/api/calls/${enc(id)}/end`),
+    joinCall: (id) =>
+      http("POST", `/api/calls/${enc(id)}/join`, {
+        schema: z.object({ token: z.string(), url: z.string() }),
+      }),
+    listBlocks: async () => (await http("GET", "/api/blocks", { schema: blocksResponse })).people,
+    block: (userId) => http("POST", "/api/blocks", { body: { userId } }),
+    unblock: (userId) => http("DELETE", `/api/blocks/${enc(userId)}`),
+    report: async (input) =>
+      (await http("POST", "/api/reports", { body: input, schema: reportResponse })).reportId,
+    getFeatures: () => http("GET", "/api/features", { schema: featuresSchema }),
+  };
+}
+
+/** Picks, per endpoint, the live or the mock implementation. */
+export function chooseEndpoints(
+  live: Api | null,
+  mock: Api,
+  isLive: (name: EndpointName) => boolean,
+): Api {
+  const pick = <K extends EndpointName>(name: K): Api[K] =>
+    live && isLive(name) ? live[name] : mock[name];
+  return Object.fromEntries(
+    (Object.keys(mock) as EndpointName[]).map((name) => [name, pick(name)]),
+  ) as Api;
+}
+
+/** live mode: ✅ endpoints call the backend; 🔜 ones only when listed in VITE_API_LIVE. */
+export function liveSwitch(mode: "mock" | "live", overrides: ReadonlySet<string>) {
+  return (name: EndpointName) => mode === "live" && (!PLANNED.has(name) || overrides.has(name));
+}
