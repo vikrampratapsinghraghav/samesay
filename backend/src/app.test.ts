@@ -196,6 +196,10 @@ describe("call API (/api/calls)", () => {
     const now = () => new Date();
     const calls = createCalls({
       store: createMemoryCallStore({ members: { [CONV]: [A, B] }, now }),
+      people: (ids) =>
+        Promise.resolve(
+          ids.map((id) => ({ id, name: id === A ? "Vikram" : "Anna", username: "u", lang: "en" })),
+        ),
       ringer: realtimeOnlyRinger,
       now,
       tokens: { forCall: () => Promise.resolve({ token: "lk", url: "wss://lk" }) },
@@ -275,6 +279,25 @@ describe("call API (/api/calls)", () => {
     expect(back.status).toBe(200);
     const id = (r: unknown) => z.object({ call: publicCallSchema }).parse(r).call.id;
     expect(id(await back.json())).toBe(id(await first.json()));
+  });
+
+  it("GET /api/calls is the call history: each call with the other person, newest first", async () => {
+    const api = callApi();
+    await api(A, "POST", "", { conversationId: CONV, type: "video" });
+    const res = await api(B, "GET", "?limit=10");
+    expect(res.status).toBe(200);
+    const { items } = z
+      .object({
+        items: z.array(z.object({ call: publicCallSchema, other: publicPersonSchema.partial() })),
+      })
+      .parse(await res.json());
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      call: { callerId: A, calleeId: B },
+      other: { id: A, name: "Vikram" },
+    });
+    expect((await api(B, "GET", "?limit=500")).status).toBe(400);
+    expect((await api(null, "GET", "")).status).toBe(401);
   });
 
   it("a stranger gets 404 for a real call, same as for a made-up one", async () => {

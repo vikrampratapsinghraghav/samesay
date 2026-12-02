@@ -167,4 +167,15 @@ describe("Supabase call store", () => {
     const { store } = fakeSupabase(() => ({ status: 500, json: { message: "boom" } }));
     await expect(store.find(ROW.id)).rejects.toBeInstanceOf(ServiceUnavailableError);
   });
+  it("lists a person's calls across every chat, newest first", async () => {
+    const { store, seen } = fakeSupabase(() => ({ json: [ROW] }));
+    await expect(
+      store.listForUser(ROW.caller_id, { before: new Date("2026-12-02T00:00:00Z"), limit: 20 }),
+    ).resolves.toHaveLength(1);
+    expect(seen[0]?.search.get("or")).toBe(
+      `(caller_id.eq.${ROW.caller_id},callee_id.eq.${ROW.caller_id})`,
+    );
+    expect(seen[0]?.search.get("order")).toBe("created_at.desc");
+    expect(seen[0]?.search.get("limit")).toBe("20");
+  });
 });

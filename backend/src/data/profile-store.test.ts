@@ -61,4 +61,16 @@ describe("Supabase profile store", () => {
     });
     await expect(store(200, []).findByUsername("nobody")).resolves.toBeNull();
   });
+  it("reads several people at once, never their phone or voice", async () => {
+    const row = {
+      id: "9b2c1f4e-0000-4000-8000-0000000000b1",
+      display_name: "Anna",
+      username: "anna",
+      lang: "uz",
+    };
+    await expect(store(200, [row]).people([row.id])).resolves.toEqual([
+      { id: row.id, name: "Anna", username: "anna", lang: "uz" },
+    ]);
+    await expect(store(200, []).people([])).resolves.toEqual([]);
+  });
 });

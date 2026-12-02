@@ -107,4 +107,26 @@ describe("memory call store (same rules as the database)", () => {
     // Joined, but going on too long.
     expect(await s.listOverdue(new Date("2026-12-01T16:00:00Z"), cut(T0, T0))).toHaveLength(1);
   });
+  it("lists a person's calls from every chat, caller or callee, newest first", async () => {
+    let clock = T0;
+    const s = createMemoryCallStore({
+      members: { ab: ["a", "b"], cb: ["c", "b"], ac: ["a", "c"] },
+      now: () => clock,
+    });
+    const settle = async (id: string) => {
+      await s.updateIfState(id, "ringing", { state: "missed", endedAt: clock });
+    };
+    const first = await start(s, "a", "ab", "c-aaaaaaaaaaaa");
+    await settle(first.id);
+    clock = new Date(T0.getTime() + 60_000);
+    const second = await start(s, "c", "cb", "c-cccccccccccc");
+    await settle(second.id);
+    clock = new Date(T0.getTime() + 120_000);
+    await start(s, "a", "ac", "c-dddddddddddd");
+
+    const forB = await s.listForUser("b", { limit: 10 });
+    expect(forB.map((c) => c.code)).toEqual(["c-cccccccccccc", "c-aaaaaaaaaaaa"]);
+    const older = await s.listForUser("b", { before: second.createdAt, limit: 10 });
+    expect(older.map((c) => c.code)).toEqual(["c-aaaaaaaaaaaa"]);
+  });
 });

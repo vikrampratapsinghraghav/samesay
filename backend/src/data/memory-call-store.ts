@@ -91,6 +91,16 @@ export function createMemoryCallStore({
       return Promise.resolve(page.slice(0, limit));
     },
 
+    listForUser(userId, { before, limit }) {
+      return Promise.resolve(
+        [...calls.values()]
+          .filter((c) => c.callerId === userId || c.calleeId === userId)
+          .filter((c) => !before || c.createdAt < before)
+          .sort((a, b) => +b.createdAt - +a.createdAt)
+          .slice(0, limit),
+      );
+    },
+
     findByCode(code) {
       return Promise.resolve([...calls.values()].find((c) => c.code === code) ?? null);
     },

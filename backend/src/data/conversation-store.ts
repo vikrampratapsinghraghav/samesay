@@ -16,8 +16,11 @@ const summarySchema = z
     last_translation: z.string().nullable(),
     last_call_type: z.enum(["audio", "video"]).nullable(),
     last_call_state: callStateSchema.nullable(),
+    last_call_caller_id: z.uuid().nullable(),
     last_at: dbDate,
     unread: z.number().int().nonnegative(),
+    other_delivered_at: dbDate.nullable(),
+    other_read_at: dbDate.nullable(),
   })
   .transform((r) => ({
     conversationId: r.conversation_id,
@@ -32,11 +35,13 @@ const summarySchema = z
           }
         : null,
     lastCall:
-      r.last_call_type && r.last_call_state
-        ? { type: r.last_call_type, state: r.last_call_state }
+      r.last_call_type && r.last_call_state && r.last_call_caller_id
+        ? { type: r.last_call_type, state: r.last_call_state, callerId: r.last_call_caller_id }
         : null,
     lastAt: r.last_at,
     unread: r.unread,
+    otherDeliveredAt: r.other_delivered_at,
+    otherReadAt: r.other_read_at,
   }));
 
 /** One row of a person's chat list. */

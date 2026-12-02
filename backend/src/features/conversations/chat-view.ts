@@ -27,5 +27,7 @@ export function toPublicConversation(s: ConversationSummary): PublicConversation
     lastCall: s.lastCall,
     lastAt: s.lastAt.toISOString(),
     unread: s.unread,
+    otherDeliveredAt: s.otherDeliveredAt?.toISOString() ?? null,
+    otherReadAt: s.otherReadAt?.toISOString() ?? null,
   };
 }

@@ -80,6 +80,8 @@ export interface CallStore {
     conversationId: string,
     cursor: { before?: Date; after?: Date; limit: number },
   ): Promise<StoredCall[]>;
+  /** A person's calls in every chat, newest first, before `before` (the Calls tab). */
+  listForUser(userId: string, cursor: { before?: Date; limit: number }): Promise<StoredCall[]>;
   /** The call in a LiveKit room (rooms are named after the call code). */
   findByCode(code: string): Promise<StoredCall | null>;
   /**
@@ -156,6 +158,13 @@ export function createSupabaseCallStore(db: SupabaseAdmin): CallStore {
         query = query.order("created_at", { ascending: false });
       }
       return rows(await query.limit(limit));
+    },
+
+    // userId is a signed-in user's id (a UUID from the token), never free text.
+    async listForUser(userId, { before, limit }) {
+      let query = db.from("calls").select("*").or(`caller_id.eq.${userId},callee_id.eq.${userId}`);
+      if (before) query = query.lt("created_at", before.toISOString());
+      return rows(await query.order("created_at", { ascending: false }).limit(limit));
     },
 
     async findByCode(code) {

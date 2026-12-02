@@ -45,6 +45,13 @@ export function createMemoryChatStores({
         }),
       ),
     translatedSecondsToday: () => Promise.resolve(0),
+    people: (ids) =>
+      Promise.resolve(
+        ids.flatMap((id) => {
+          const p = byId.get(id);
+          return p ? [{ id: p.id, name: p.name, username: p.username, lang: p.lang }] : [];
+        }),
+      ),
     findByUsername: (username) => {
       const p = people.find((x) => x.username === username.toLowerCase());
       return Promise.resolve(
@@ -79,8 +86,9 @@ export function createMemoryChatStores({
       const rows: ConversationSummary[] = [];
       for (const [id, chat] of chats) {
         const me = chat.members.find((m) => m.userId === userId);
-        const other = byId.get(chat.members.find((m) => m.userId !== userId)?.userId ?? "");
-        if (!me || !other) continue;
+        const them = chat.members.find((m) => m.userId !== userId);
+        const other = byId.get(them?.userId ?? "");
+        if (!me || !them || !other) continue;
         const last = latestIn(id);
         rows.push({
           conversationId: id,
@@ -101,6 +109,8 @@ export function createMemoryChatStores({
               m.senderId !== userId &&
               (me.lastReadAt === null || m.createdAt > me.lastReadAt),
           ).length,
+          otherDeliveredAt: them.lastDeliveredAt,
+          otherReadAt: them.lastReadAt,
         });
       }
       return Promise.resolve(rows.sort((a, b) => +b.lastAt - +a.lastAt));

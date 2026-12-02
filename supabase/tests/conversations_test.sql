@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(12);
+select plan(14);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at) values
   ('a0000000-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'v@test.invalid', '{"name":"Vikram","lang":"en"}', now(), now()),
@@ -50,6 +50,13 @@ update conversation_members set last_read_at = now()
 where conversation_id = (select id from chat) and user_id = 'b0000000-0000-4000-8000-000000000001';
 select is((select unread from my_conversations('b0000000-0000-4000-8000-000000000001')), 0,
   'reading clears the unread count');
+
+select is((select other_read_at from my_conversations('a0000000-0000-4000-8000-000000000001')) is not null, true,
+  'the sender sees how far the other person has read');
+insert into calls (code, conversation_id, caller_id, callee_id, type, state, ring_expires_at, ended_at, seconds)
+values ('c-hhhhhhhhhhhh', (select id from chat), 'b0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'audio', 'missed', now(), now(), 0);
+select is((select last_call_caller_id from my_conversations('a0000000-0000-4000-8000-000000000001')),
+  'b0000000-0000-4000-8000-000000000001'::uuid, 'the chat list says who placed the last call');
 
 -- Row-level security.
 set local role authenticated;

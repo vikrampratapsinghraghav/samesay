@@ -122,9 +122,14 @@ export const publicConversationSchema = z.object({
       translation: z.string().nullable(),
     })
     .nullable(),
-  lastCall: z.object({ type: z.enum(["audio", "video"]), state: callStateSchema }).nullable(),
+  lastCall: z
+    .object({ type: z.enum(["audio", "video"]), state: callStateSchema, callerId: z.uuid() })
+    .nullable(),
   lastAt: isoDate,
   unread: z.number().int().nonnegative(),
+  /** How far the other person's phone has received and shown this chat: the ticks on open. */
+  otherDeliveredAt: isoDate.nullable(),
+  otherReadAt: isoDate.nullable(),
 });
 export type PublicConversation = z.infer<typeof publicConversationSchema>;
 
