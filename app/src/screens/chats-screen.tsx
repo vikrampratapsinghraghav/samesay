@@ -7,6 +7,7 @@ import { IconButton } from "../components/ui/icon-button.tsx";
 import { OfflineBar } from "../components/ui/offline-bar.tsx";
 import { SkeletonList } from "../components/ui/skeleton.tsx";
 import { TabBar } from "../components/ui/tab-bar.tsx";
+import { useNav } from "../lib/nav.tsx";
 import styles from "./chats-screen.module.css";
 
 export const CHATS_STATES = ["default", "loading", "empty", "offline", "error"] as const;
@@ -40,20 +41,34 @@ const CHATS: MockChat[] = [
 ];
 
 function Chats() {
+  const { go } = useNav();
   return (
     <ChatList label="Chats">
       {CHATS.map((chat) => (
-        <ChatRow key={chat.name} {...chat} />
+        <ChatRow
+          key={chat.name}
+          {...chat}
+          onClick={() => {
+            go({ screen: "chat" });
+          }}
+        />
       ))}
     </ChatList>
   );
 }
 
 function LoadFailed() {
+  const { go } = useNav();
   return (
     <div className={styles.error}>
       <Alert kind="error">Couldn't load your chats. Check your connection and try again.</Alert>
-      <Button variant="secondary" icon="retry">
+      <Button
+        variant="secondary"
+        icon="retry"
+        onClick={() => {
+          go({ screen: "chats" }, { replace: true });
+        }}
+      >
         Try again
       </Button>
     </div>
@@ -61,6 +76,7 @@ function LoadFailed() {
 }
 
 function Body({ state }: { state: ChatsState }) {
+  const { go } = useNav();
   if (state === "loading") return <SkeletonList label="Loading chats" />;
   if (state === "error") return <LoadFailed />;
   if (state === "empty") {
@@ -69,7 +85,16 @@ function Body({ state }: { state: ChatsState }) {
         icon="chat"
         title="No chats yet"
         text="Invite someone in your family. They'll read your messages in their language."
-        action={<Button icon="person-plus">Invite someone</Button>}
+        action={
+          <Button
+            icon="person-plus"
+            onClick={() => {
+              go({ screen: "new-chat" });
+            }}
+          >
+            Invite someone
+          </Button>
+        }
       />
     );
   }
@@ -78,18 +103,32 @@ function Body({ state }: { state: ChatsState }) {
 
 /** Chats (SPEC 5): header with search and new chat, the chat list, the tab bar. */
 export function ChatsScreen({ state = "default" }: { state?: ChatsState }) {
+  const { go } = useNav();
   return (
     <main className={styles.screen}>
       <Header
         title="Chats"
         start={<IconButton icon="search" label="Search" />}
-        end={<IconButton icon="compose" label="New chat" />}
+        end={
+          <IconButton
+            icon="compose"
+            label="New chat"
+            onClick={() => {
+              go({ screen: "new-chat" });
+            }}
+          />
+        }
       />
       {state === "offline" && <OfflineBar />}
       <div className={styles.scroll}>
         <Body state={state} />
       </div>
-      <TabBar current="chats" />
+      <TabBar
+        current="chats"
+        onNavigate={(tab) => {
+          go({ screen: tab }, { replace: true });
+        }}
+      />
     </main>
   );
 }

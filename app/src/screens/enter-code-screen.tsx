@@ -5,6 +5,7 @@ import { CodeInput } from "../components/ui/code-input.tsx";
 import { Header } from "../components/ui/header.tsx";
 import { IconButton } from "../components/ui/icon-button.tsx";
 import styles from "./form-screen.module.css";
+import { useNav } from "../lib/nav.tsx";
 
 export const ENTER_CODE_STATES = ["default", "wrong", "expired", "sending"] as const;
 type EnterCodeState = (typeof ENTER_CODE_STATES)[number];
@@ -16,11 +17,12 @@ const ERRORS: Partial<Record<EnterCodeState, string>> = {
 
 /** Six code boxes, Continue, and a resend timer (SPEC 5). */
 export function EnterCodeScreen({ state = "default" }: { state?: EnterCodeState }) {
+  const { go, back } = useNav();
   const [code, setCode] = useState(state === "default" ? "481" : "481920");
   const error = ERRORS[state];
   return (
     <div className={styles.screen}>
-      <Header start={<IconButton icon="back" label="Back" />} />
+      <Header start={<IconButton icon="back" label="Back" onClick={back} />} />
       <main className={styles.body}>
         <h1 className={styles.heading}>Enter the code</h1>
         <p className={styles.lead} id="code-sent-to">
@@ -42,12 +44,18 @@ export function EnterCodeScreen({ state = "default" }: { state?: EnterCodeState 
             block
             disabled={code.length < 6 || state === "wrong"}
             loading={state === "sending" && "Checking…"}
+            onClick={() => {
+              go({ screen: "setup" });
+            }}
           >
             Continue
           </Button>
           <Button
             block
             variant={state === "expired" ? "secondary" : "quiet"}
+            onClick={() => {
+              go({ screen: "enter-code" }, { replace: true });
+            }}
             disabled={state !== "expired"}
           >
             {state === "expired" ? "Send a new code" : "Send a new code in 0:42"}

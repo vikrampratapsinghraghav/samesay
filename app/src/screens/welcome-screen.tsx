@@ -3,6 +3,7 @@ import { Button } from "../components/ui/button.tsx";
 import { HeroDemo } from "../components/ui/hero-demo.tsx";
 import { Logo } from "../components/ui/logo.tsx";
 import styles from "./welcome-screen.module.css";
+import { useNav } from "../lib/nav.tsx";
 
 export const WELCOME_STATES = ["default"] as const;
 
@@ -11,6 +12,10 @@ export const WELCOME_STATES = ["default"] as const;
  * reduced motion, and shrinks on short phones; both are handled in CSS.
  */
 export function WelcomeScreen() {
+  const { go } = useNav();
+  const signIn = () => {
+    go({ screen: "sign-in" });
+  };
   return (
     <main className={styles.welcome}>
       <div className={styles.logo}>
@@ -25,8 +30,10 @@ export function WelcomeScreen() {
         <AppTile feature="voice" label="Your voice" />
       </AppTiles>
       <div className={styles.actions}>
-        <Button block>Get started</Button>
-        <Button block variant="quiet">
+        <Button block onClick={signIn}>
+          Get started
+        </Button>
+        <Button block variant="quiet" onClick={signIn}>
           I have an account
         </Button>
       </div>

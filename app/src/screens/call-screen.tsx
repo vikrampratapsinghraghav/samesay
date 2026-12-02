@@ -6,6 +6,7 @@ import { Caption } from "../components/ui/caption.tsx";
 import { OfflineBar } from "../components/ui/offline-bar.tsx";
 import { Icon } from "../design/icon.tsx";
 import { cx } from "../lib/cx.ts";
+import { useNav } from "../lib/nav.tsx";
 import styles from "./call-screen.module.css";
 
 export const CALL_STATES = [
@@ -51,6 +52,7 @@ function Pip({ cameraOff }: { cameraOff: boolean }) {
 }
 
 function VideoCall({ state }: { state: CallState }) {
+  const { back } = useNav();
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(state === "video-camera-off");
   const [captions, setCaptions] = useState(true);
@@ -100,7 +102,7 @@ function VideoCall({ state }: { state: CallState }) {
               }}
             />
             <CallButton icon="flip" label="Flip camera" />
-            <CallButton icon="end" label="End call" tone="end" />
+            <CallButton icon="end" label="End call" tone="end" onClick={back} />
           </CallControls>
         </div>
       </div>
@@ -109,6 +111,7 @@ function VideoCall({ state }: { state: CallState }) {
 }
 
 function VoiceCall({ state }: { state: CallState }) {
+  const { go } = useNav();
   const [muted, setMuted] = useState(false);
   const [speaker, setSpeaker] = useState(true);
   const [translation, setTranslation] = useState(true);
@@ -151,7 +154,14 @@ function VoiceCall({ state }: { state: CallState }) {
                 setTranslation((on) => !on);
               }}
             />
-            <CallButton icon="end" label="End call" tone="end" />
+            <CallButton
+              icon="end"
+              label="End call"
+              tone="end"
+              onClick={() => {
+                go({ screen: "call", state: "voice-ended" }, { replace: true });
+              }}
+            />
           </CallControls>
         </div>
       </div>
@@ -160,6 +170,7 @@ function VoiceCall({ state }: { state: CallState }) {
 }
 
 function CallEnded() {
+  const { back } = useNav();
   return (
     <main className={styles.screen}>
       <div className={cx(styles.body, styles.ended)}>
@@ -170,7 +181,7 @@ function CallEnded() {
             Call ended · {VOICE_TIMER}
           </p>
         </div>
-        <Button variant="secondary" icon="chat">
+        <Button variant="secondary" icon="chat" onClick={back}>
           Back to chat
         </Button>
       </div>

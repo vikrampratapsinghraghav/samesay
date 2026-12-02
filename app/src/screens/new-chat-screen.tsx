@@ -8,6 +8,7 @@ import { Input } from "../components/ui/input.tsx";
 import { SkeletonList } from "../components/ui/skeleton.tsx";
 import { Toast } from "../components/ui/toast.tsx";
 import { Icon } from "../design/icon.tsx";
+import { useNav } from "../lib/nav.tsx";
 import styles from "./new-chat-screen.module.css";
 
 export const NEW_CHAT_STATES = ["default", "no-results", "invite-copied", "loading"] as const;
@@ -42,9 +43,16 @@ function InviteRow({ onInvite }: { onInvite: () => void }) {
 }
 
 function ContactRow({ contact }: { contact: Contact }) {
+  const { go } = useNav();
   return (
     <li>
-      <button type="button" className={styles.row}>
+      <button
+        type="button"
+        className={styles.row}
+        onClick={() => {
+          go({ screen: "chat" }, { replace: true });
+        }}
+      >
         <Avatar name={contact.name} online={contact.online ?? false} />
         <span className={styles.body}>
           <span className={styles.name}>
@@ -86,12 +94,13 @@ function Contacts({ query }: { query: string }) {
 
 /** New chat (SPEC 5): search, invite by link, and contacts on Samesay with the language they read. */
 export function NewChatScreen({ state = "default" }: { state?: NewChatState }) {
+  const { back } = useNav();
   const [query, setQuery] = useState(state === "no-results" ? NO_RESULTS_QUERY : "");
   const [toast, setToast] = useState<ToastMode>(state === "invite-copied" ? "pinned" : null);
 
   return (
     <main className={styles.screen}>
-      <Header title="New chat" start={<IconButton icon="x" label="Close" />} />
+      <Header title="New chat" start={<IconButton icon="x" label="Close" onClick={back} />} />
       <div className={styles.search}>
         <Input
           variant="search"

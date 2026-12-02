@@ -13,6 +13,7 @@ import { LanguageBar } from "../components/ui/language-bar.tsx";
 import { OfflineBar } from "../components/ui/offline-bar.tsx";
 import { SkeletonBar } from "../components/ui/skeleton.tsx";
 import { AttachSheet, type PermissionDenied } from "./attach-sheet.tsx";
+import { useNav } from "../lib/nav.tsx";
 import styles from "./chat-screen.module.css";
 
 export const CHAT_STATES = [
@@ -192,6 +193,7 @@ type ChatScreenProps = {
 };
 
 function ChatView({ state = "default", attachOpen = false, permissionDenied }: ChatScreenProps) {
+  const { go, back } = useNav();
   const [translate, setTranslate] = useState(state !== "translation-off");
   const [attaching, setAttaching] = useState(attachOpen);
   const scroller = useRef<HTMLDivElement>(null);
@@ -204,7 +206,18 @@ function ChatView({ state = "default", attachOpen = false, permissionDenied }: C
 
   return (
     <main className={styles.screen}>
-      <ChatHeader name={THEM.name} status={THEM.status} online />
+      <ChatHeader
+        name={THEM.name}
+        status={THEM.status}
+        online
+        onBack={back}
+        onVoiceCall={() => {
+          go({ screen: "call", state: "voice" });
+        }}
+        onVideoCall={() => {
+          go({ screen: "call", state: "video" });
+        }}
+      />
       {state === "offline" && <OfflineBar />}
       <div ref={scroller} className={styles.scroll}>
         <Body state={state} translate={translate} />

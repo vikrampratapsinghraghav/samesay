@@ -14,6 +14,7 @@ import { Sheet } from "../components/ui/sheet.tsx";
 import { SkeletonBar } from "../components/ui/skeleton.tsx";
 import { TabBar } from "../components/ui/tab-bar.tsx";
 import { Toast } from "../components/ui/toast.tsx";
+import { useNav } from "../lib/nav.tsx";
 import styles from "./settings-screen.module.css";
 
 export const SETTINGS_STATES = ["default", "loading", "saving", "error", "sign-out"] as const;
@@ -34,6 +35,7 @@ function SettingsLoading() {
 
 /** Profile, language and voice tiles, call and app settings, Sign out (SPEC 4.15). */
 export function SettingsScreen({ state = "default" }: { state?: SettingsState }) {
+  const { go } = useNav();
   const [translate, setTranslate] = useState(true);
   const [captions, setCaptions] = useState(true);
   const [confirmSignOut, setConfirmSignOut] = useState(state === "sign-out");
@@ -53,7 +55,14 @@ export function SettingsScreen({ state = "default" }: { state?: SettingsState })
             <ProfileCard name="Vikram" phone="+971 50 123 4567" />
             <SettingsTiles>
               <SettingsTile icon="translate" title="My language" value="English" />
-              <SettingsTile icon="voice" title="My voice" value="Recorded" />
+              <SettingsTile
+                icon="voice"
+                title="My voice"
+                value="Recorded"
+                onOpen={() => {
+                  go({ screen: "setup" });
+                }}
+              />
             </SettingsTiles>
             <SettingsGroup label="Calls and app">
               <SettingsSwitchRow
@@ -71,6 +80,22 @@ export function SettingsScreen({ state = "default" }: { state?: SettingsState })
               <SettingsRow icon="bell" label="Notifications" />
               <SettingsRow icon="shield" label="Privacy" />
             </SettingsGroup>
+            <SettingsGroup label="Try the app">
+              <SettingsRow
+                icon="call-in"
+                label="Demo incoming call"
+                onOpen={() => {
+                  go({ screen: "incoming-call" });
+                }}
+              />
+              <SettingsRow
+                icon="info"
+                label="All screens and states"
+                onOpen={() => {
+                  go({ screen: "gallery" });
+                }}
+              />
+            </SettingsGroup>
             <SettingsGroup label="Account">
               <SettingsRow
                 icon="sign-out"
@@ -84,7 +109,12 @@ export function SettingsScreen({ state = "default" }: { state?: SettingsState })
           </>
         )}
       </main>
-      <TabBar current="settings" />
+      <TabBar
+        current="settings"
+        onNavigate={(tab) => {
+          go({ screen: tab }, { replace: true });
+        }}
+      />
       {state === "saving" && <Toast message="Saved" />}
       {confirmSignOut && (
         <Sheet
@@ -96,7 +126,14 @@ export function SettingsScreen({ state = "default" }: { state?: SettingsState })
           <p className={styles.sheetText}>
             You'll need your phone number and a new code to sign back in.
           </p>
-          <Button block>Sign out</Button>
+          <Button
+            block
+            onClick={() => {
+              go({ screen: "welcome" });
+            }}
+          >
+            Sign out
+          </Button>
           <Button
             block
             variant="quiet"

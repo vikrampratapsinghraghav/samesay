@@ -6,6 +6,7 @@ import { Header } from "../components/ui/header.tsx";
 import { IconButton } from "../components/ui/icon-button.tsx";
 import { PhoneInput } from "../components/ui/phone-input.tsx";
 import styles from "./form-screen.module.css";
+import { useNav } from "../lib/nav.tsx";
 
 export const SIGN_IN_STATES = ["default", "sending", "invalid", "offline"] as const;
 type SignInState = (typeof SIGN_IN_STATES)[number];
@@ -14,10 +15,11 @@ const NUMBER = "50 123 4567";
 
 /** Phone number, Send code, or continue as a guest (SPEC 5). */
 export function SignInScreen({ state = "default" }: { state?: SignInState }) {
+  const { go, back } = useNav();
   const [phone, setPhone] = useState(state === "invalid" ? "50 12" : NUMBER);
   return (
     <div className={styles.screen}>
-      <Header start={<IconButton icon="back" label="Back" />} />
+      <Header start={<IconButton icon="back" label="Back" onClick={back} />} />
       <main className={styles.body}>
         <h1 className={styles.heading}>Your phone number</h1>
         <p className={styles.lead}>We'll text you a 6-digit code to check it's you.</p>
@@ -38,10 +40,22 @@ export function SignInScreen({ state = "default" }: { state?: SignInState }) {
           </Alert>
         )}
         <div className={styles.actions}>
-          <Button block loading={state === "sending" && "Sending…"}>
+          <Button
+            block
+            loading={state === "sending" && "Sending…"}
+            onClick={() => {
+              go({ screen: "enter-code" });
+            }}
+          >
             Send code
           </Button>
-          <Button block variant="quiet">
+          <Button
+            block
+            variant="quiet"
+            onClick={() => {
+              go({ screen: "chats" });
+            }}
+          >
             Continue as a guest
           </Button>
         </div>

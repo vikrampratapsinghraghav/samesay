@@ -5,6 +5,7 @@ import { Header } from "../components/ui/header.tsx";
 import { IconButton } from "../components/ui/icon-button.tsx";
 import { SelectButton } from "../components/ui/select-button.tsx";
 import { Icon } from "../design/icon.tsx";
+import { useNav } from "../lib/nav.tsx";
 import form from "./form-screen.module.css";
 import styles from "./setup-screen.module.css";
 
@@ -40,25 +41,32 @@ function VoiceStatus({ state }: { state: SetupState }) {
 }
 
 function SetupActions({ state }: { state: SetupState }) {
-  if (state === "saved") return <Button block>Continue</Button>;
-  if (state === "mic-denied") {
+  const { go } = useNav();
+  const toState = (next: SetupState) => () => {
+    go({ screen: "setup", state: next }, { replace: true });
+  };
+  const toChats = () => {
+    go({ screen: "chats" });
+  };
+  if (state === "saved") {
     return (
-      <>
-        <Button block icon="retry">
-          Try again
-        </Button>
-        <Button block variant="quiet">
-          Skip, use a standard voice
-        </Button>
-      </>
+      <Button block onClick={toChats}>
+        Continue
+      </Button>
     );
   }
   return (
     <>
-      <Button block icon="pause">
-        Stop recording
-      </Button>
-      <Button block variant="quiet">
+      {state === "mic-denied" ? (
+        <Button block icon="retry" onClick={toState("recording")}>
+          Try again
+        </Button>
+      ) : (
+        <Button block icon="pause" onClick={toState("saved")}>
+          Stop recording
+        </Button>
+      )}
+      <Button block variant="quiet" onClick={toChats}>
         Skip, use a standard voice
       </Button>
     </>
@@ -67,11 +75,12 @@ function SetupActions({ state }: { state: SetupState }) {
 
 /** Language and voice set-up, step 2 of 2 (SPEC 5). */
 export function SetupScreen({ state = "recording" }: { state?: SetupState }) {
+  const { back } = useNav();
   return (
     <div className={form.screen}>
       <Header
         title="Set up"
-        start={<IconButton icon="back" label="Back" />}
+        start={<IconButton icon="back" label="Back" onClick={back} />}
         end={<span>2 of 2</span>}
       />
       <main className={form.body}>
