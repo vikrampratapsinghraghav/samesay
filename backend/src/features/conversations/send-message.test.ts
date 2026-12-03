@@ -44,7 +44,7 @@ function setup({
   });
   const asked: Parameters<ChatTranslator["translate"]>[0][] = [];
   const takes: number[] = [];
-  const budget: RateLimitStore = {
+  const budget: Pick<RateLimitStore, "take"> = {
     take: (_key, _max, _window, cost = 1) => {
       takes.push(cost);
       return Promise.resolve(left);

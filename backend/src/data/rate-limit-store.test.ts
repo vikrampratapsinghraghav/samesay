@@ -31,4 +31,10 @@ describe("Supabase rate limit store", () => {
     await expect(store(500, { message: "down" }).limits.take("k", 1, 1)).rejects.toThrow();
     await expect(store(200, "lots").limits.take("k", 1, 1)).rejects.toThrow();
   });
+
+  it("peeks at what's left without counting", async () => {
+    const { limits, sent } = store(200, 700);
+    await expect(limits.peek("chat-chars:u1", 3000, 86_400)).resolves.toBe(700);
+    expect(sent[0]).toEqual({ p_key: "chat-chars:u1", p_max: 3000, p_window_seconds: 86_400 });
+  });
 });

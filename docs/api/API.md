@@ -52,27 +52,21 @@ Every error has one shape (`errors/envelope.ts`):
 
 | | Endpoint | Body | Returns |
 |---|---|---|---|
-| 🔜 | `GET /api/me` | | `{ me: Me }` |
-| 🔜 | `PATCH /api/me` | `{ name?: string (1–40), lang?: "en" \| "uz" \| "ru" }` | `{ me: Me }` |
-| 🔜 | `GET /api/usernames/:username` | | `{ available: boolean }` (lowercase `[a-z0-9_]{3,30}`) |
-| 🔜 | `PUT /api/me/username` | `{ username }` | `{ me: Me }`; 409 taken; 429 changed in the last 30 days |
+| ✅ | `GET /api/me` | | `{ me: Me }` |
+| ✅ | `PATCH /api/me` | `{ name?: string (1–40), lang?: "en" \| "uz" \| "ru" }` | `{ me: Me }` |
+| ✅ | `GET /api/usernames/:username` | | `{ available: boolean }` (lowercase `[a-z0-9_]{3,30}`) |
+| ✅ | `PUT /api/me/username` | `{ username }` | `{ me: Me }`; 409 taken; 429 changed in the last 30 days |
 | 🔜 | `GET /api/me/voice` | | `{ voice: { status: "processing" \| "ready" \| "failed", createdAt } \| null }` |
 | 🔜 | `POST /api/me/voice` | `multipart/form-data`: `audio` (m4a/webm/wav, 30 s–3 min, ≤ 10 MB), `consent: "true"` | 202 `{ voice }`; replaces an earlier voice |
 | 🔜 | `DELETE /api/me/voice` | | 204; calls fall back to the standard voice |
 | 🔜 | `DELETE /api/me` | `{ confirm: "DELETE" }` | 204; deletes the profile, push tokens, cloned voice and the messages you sent; the other person sees "Deleted account". Then sign out |
 
-```ts
-type Me = {
-  id: string; name: string; username: string; lang: string;
-  isGuest: boolean;
-  hasVoice: boolean;                // a ready cloned voice
-  usernameChangeableAt: string | null; // null = can change now
-  phone: string | null;             // E.164, e.g. "+998901234567"; null for guests
-  translation: { callSecondsLeft: number; chatCharactersLeft: number }; // today, UTC
-};
-```
+`Me` is `meSchema` and the availability answer is `usernameAvailabilitySchema` (`@samesay/contracts`); `lang` values are `appLanguageSchema`. `translation.callSecondsLeft` counts today (UTC); `chatCharactersLeft` counts the current 24-hour window that starts with your first translated message. Neither goes below 0.
 
-New accounts get a placeholder username (`u` + 12 characters). The app asks for a real one on first run (`GET /api/usernames/:u` while typing, then `PUT /api/me/username`).
+- `PUT /api/me/username`: 400 for a bad shape or a name that looks like a placeholder (`u` + hex); 409 `CONFLICT` "That username is taken"; 429 `RATE_LIMITED` within 30 days of the last change (`usernameChangeableAt` says when). The same name again is a no-op 200.
+- `GET /api/usernames/:username`: a badly shaped name is `{ available: false }`; your own name is `true`.
+
+New accounts get a placeholder username (`u` + 29 hex characters). The app asks for a real one on first run (`GET /api/usernames/:u` while typing, then `PUT /api/me/username`).
 
 A guest who signs in with a phone number keeps the same user id (Supabase `linkIdentity`), so chats carry over. No API call needed.
 

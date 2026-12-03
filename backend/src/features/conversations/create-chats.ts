@@ -26,7 +26,7 @@ export function createChats({
   conversations: ConversationStore;
   messages: MessageStore;
   calls: Pick<CallStore, "listByConversation">;
-  budget: RateLimitStore;
+  budget: Pick<RateLimitStore, "take">;
   translator: ChatTranslator | undefined;
   /** Notifies the reader of a new message; must never reject. */
   onSent?: (sent: { recipientId: string; message: StoredMessage }) => Promise<void>;
