@@ -7,7 +7,10 @@ import { SelectButton } from "../components/ui/select-button.tsx";
 import { Icon } from "../design/icon.tsx";
 import { useState } from "react";
 import { useMe, useUpdateMe } from "../api/hooks.ts";
-import { languageSchema, type Language } from "../api/planned-schemas.ts";
+import {
+  appLanguageSchema as languageSchema,
+  type AppLanguage as Language,
+} from "@samesay/contracts";
 import { Sheet } from "../components/ui/sheet.tsx";
 import { LANGUAGES, languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";

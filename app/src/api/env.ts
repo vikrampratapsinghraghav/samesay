@@ -5,7 +5,7 @@ const apiEnvSchema = z.object({
   VITE_API_URL: z.url().optional(),
   /** mock: every endpoint answers from the in-app mock. live: live endpoints call the backend. */
   VITE_API_MODE: z.enum(["mock", "live"]).default("mock"),
-  /** Planned endpoints to call for real anyway, comma separated (e.g. "getMe,updateMe"). */
+  /** Planned endpoints to call for real anyway, comma separated (e.g. "getVoice,retryMessage"). */
   VITE_API_LIVE: z.string().default(""),
 });
 

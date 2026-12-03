@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import { renderWithServices } from "../test/services.tsx";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "../api/errors.ts";
+import { mockServices, renderWithServices } from "../test/services.tsx";
 import { SettingsScreen } from "./settings-screen.tsx";
 
 afterEach(cleanup);
@@ -37,5 +38,33 @@ describe("SettingsScreen", () => {
   it("shows your profile from the API", async () => {
     renderWithServices(<SettingsScreen />);
     expect(await screen.findByText("+971501234567")).toBeDefined();
+  });
+
+  it("asks before deleting the account, then deletes it and signs out", async () => {
+    const services = mockServices();
+    const remove = vi.spyOn(services.api, "deleteAccount");
+    const signOut = vi.spyOn(services.auth, "signOut");
+    renderWithServices(<SettingsScreen />, { services });
+    fireEvent.click(await screen.findByRole("button", { name: "Delete account" }));
+    expect(screen.getByRole("dialog", { name: "Delete your account?" })).toBeDefined();
+    expect(remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Delete for good" }));
+    await waitFor(() => {
+      expect(signOut).toHaveBeenCalledOnce();
+    });
+    expect(remove).toHaveBeenCalledOnce();
+  });
+
+  it("keeps you signed in and says why when deleting fails", async () => {
+    const services = mockServices();
+    vi.spyOn(services.api, "deleteAccount").mockRejectedValue(
+      new ApiError({ status: 503, code: "SERVICE_UNAVAILABLE", message: "Try again in a minute" }),
+    );
+    const signOut = vi.spyOn(services.auth, "signOut");
+    renderWithServices(<SettingsScreen />, { services });
+    fireEvent.click(await screen.findByRole("button", { name: "Delete account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete for good" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Try again in a minute");
+    expect(signOut).not.toHaveBeenCalled();
   });
 });

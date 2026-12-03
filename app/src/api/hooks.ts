@@ -2,7 +2,7 @@ import type { PublicMessage, TimelineItem } from "@samesay/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { MemberUpdate } from "./live-events.ts";
-import type { Language } from "./planned-schemas.ts";
+import type { AppLanguage } from "@samesay/contracts";
 import { useServices } from "./provider.tsx";
 
 export const keys = {
@@ -29,7 +29,7 @@ export function useUpdateMe() {
   const { api } = useServices();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (patch: { name?: string; lang?: Language }) => api.updateMe(patch),
+    mutationFn: (patch: { name?: string; lang?: AppLanguage }) => api.updateMe(patch),
     onSuccess: (me) => {
       client.setQueryData(keys.me, me);
     },
@@ -290,4 +290,10 @@ export function useReport() {
   return useMutation({
     mutationFn: (input: Parameters<typeof api.report>[0]) => api.report(input),
   });
+}
+
+/** Deletes your account for good (DELETE /api/me); the caller signs out after. */
+export function useDeleteAccount() {
+  const { api } = useServices();
+  return useMutation({ mutationFn: () => api.deleteAccount() });
 }

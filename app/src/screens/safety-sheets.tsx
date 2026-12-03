@@ -1,7 +1,7 @@
 import type { PublicPerson } from "@samesay/contracts";
 import { useId, useState } from "react";
 import { useBlockToggle, useReport } from "../api/hooks.ts";
-import type { ReportReason } from "../api/planned-schemas.ts";
+import type { ReportReason } from "@samesay/contracts";
 import { Alert } from "../components/ui/alert.tsx";
 import { Button } from "../components/ui/button.tsx";
 import { Sheet } from "../components/ui/sheet.tsx";

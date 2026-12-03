@@ -1,5 +1,5 @@
 import type { PublicCall, PublicMessage, PublicPerson } from "@samesay/contracts";
-import type { Me } from "./planned-schemas.ts";
+import type { Me } from "@samesay/contracts";
 
 /** Fixed ids so the mock is the same every run. */
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;

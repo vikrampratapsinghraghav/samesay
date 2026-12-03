@@ -1,4 +1,11 @@
 import {
+  blockedPeopleSchema,
+  meSchema,
+  reportFiledSchema,
+  usernameAvailabilitySchema,
+  type AppLanguage,
+  type Me,
+  type ReportReason,
   publicCallSchema,
   publicConversationSchema,
   publicMessageSchema,
@@ -12,19 +19,7 @@ import {
 } from "@samesay/contracts";
 import { z } from "zod";
 import type { Http } from "./http.ts";
-import {
-  availabilityResponse,
-  blocksResponse,
-  featuresSchema,
-  meResponse,
-  reportResponse,
-  voiceResponse,
-  type Features,
-  type Language,
-  type Me,
-  type ReportReason,
-  type Voice,
-} from "./planned-schemas.ts";
+import { featuresSchema, voiceResponse, type Features, type Voice } from "./planned-schemas.ts";
 
 /** One Calls-tab row from GET /api/calls. */
 const callHistoryItemSchema = z.object({ call: publicCallSchema, other: publicPersonSchema });
@@ -34,9 +29,9 @@ export type TimelinePage = { before?: string; after?: string; limit?: number };
 
 /** Every endpoint in docs/api/API.md. Live and mock implementations both satisfy this. */
 export type Api = {
-  // Me (🔜)
+  // Me (✅, voice 🔜)
   getMe: () => Promise<Me>;
-  updateMe: (patch: { name?: string; lang?: Language }) => Promise<Me>;
+  updateMe: (patch: { name?: string; lang?: AppLanguage }) => Promise<Me>;
   checkUsername: (username: string) => Promise<boolean>;
   setUsername: (username: string) => Promise<Me>;
   getVoice: () => Promise<Voice>;
@@ -63,7 +58,7 @@ export type Api = {
   cancelCall: (callId: string) => Promise<PublicCall>;
   endCall: (callId: string) => Promise<PublicCall>;
   joinCall: (callId: string) => Promise<{ token: string; url: string }>;
-  // Safety (🔜)
+  // Safety (✅)
   listBlocks: () => Promise<PublicPerson[]>;
   block: (userId: string) => Promise<void>;
   unblock: (userId: string) => Promise<void>;
@@ -81,23 +76,15 @@ export type EndpointName = keyof Api;
 
 /** 🔜 endpoints: mocked until their status flips to ✅ in docs/api/API.md. */
 export const PLANNED: ReadonlySet<EndpointName> = new Set<EndpointName>([
-  "getMe",
-  "updateMe",
-  "checkUsername",
-  "setUsername",
   "getVoice",
   "uploadVoice",
   "deleteVoice",
-  "deleteAccount",
   "retryMessage",
-  "listBlocks",
-  "block",
-  "unblock",
-  "report",
   "getFeatures",
 ]);
 
 const callResponse = z.object({ call: publicCallSchema });
+const meResponse = z.object({ me: meSchema });
 const enc = encodeURIComponent;
 
 function timelineQuery({ before, after, limit }: TimelinePage = {}): string {
@@ -118,7 +105,7 @@ export function createLiveApi(http: Http): Api {
     updateMe: async (patch) =>
       (await http("PATCH", "/api/me", { body: patch, schema: meResponse })).me,
     checkUsername: async (username) =>
-      (await http("GET", `/api/usernames/${enc(username)}`, { schema: availabilityResponse }))
+      (await http("GET", `/api/usernames/${enc(username)}`, { schema: usernameAvailabilitySchema }))
         .available,
     setUsername: async (username) =>
       (await http("PUT", "/api/me/username", { body: { username }, schema: meResponse })).me,
@@ -192,11 +179,12 @@ export function createLiveApi(http: Http): Api {
       http("POST", `/api/calls/${enc(id)}/join`, {
         schema: z.object({ token: z.string(), url: z.string() }),
       }),
-    listBlocks: async () => (await http("GET", "/api/blocks", { schema: blocksResponse })).people,
+    listBlocks: async () =>
+      (await http("GET", "/api/blocks", { schema: blockedPeopleSchema })).people,
     block: (userId) => http("POST", "/api/blocks", { body: { userId } }),
     unblock: (userId) => http("DELETE", `/api/blocks/${enc(userId)}`),
     report: async (input) =>
-      (await http("POST", "/api/reports", { body: input, schema: reportResponse })).reportId,
+      (await http("POST", "/api/reports", { body: input, schema: reportFiledSchema })).reportId,
     getFeatures: () => http("GET", "/api/features", { schema: featuresSchema }),
   };
 }

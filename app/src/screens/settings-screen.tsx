@@ -14,7 +14,7 @@ import { Sheet } from "../components/ui/sheet.tsx";
 import { SkeletonBar } from "../components/ui/skeleton.tsx";
 import { TabBar } from "../components/ui/tab-bar.tsx";
 import { Toast } from "../components/ui/toast.tsx";
-import { useMe } from "../api/hooks.ts";
+import { useDeleteAccount, useMe } from "../api/hooks.ts";
 import { useServices } from "../api/provider.tsx";
 import { languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";
@@ -58,6 +58,8 @@ export function SettingsScreen({ state }: { state?: SettingsState }) {
   const [translate, setTranslate] = useState(true);
   const [captions, setCaptions] = useState(true);
   const [confirmSignOut, setConfirmSignOut] = useState(state === "sign-out");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const deleteAccount = useDeleteAccount();
   return (
     <div className={styles.screen}>
       <Header title="Settings" />
@@ -134,6 +136,15 @@ export function SettingsScreen({ state }: { state?: SettingsState }) {
                   setConfirmSignOut(true);
                 }}
               />
+              <SettingsRow
+                icon="x"
+                label="Delete account"
+                danger
+                onOpen={() => {
+                  deleteAccount.reset();
+                  setConfirmDelete(true);
+                }}
+              />
             </SettingsGroup>
           </>
         )}
@@ -170,6 +181,44 @@ export function SettingsScreen({ state }: { state?: SettingsState }) {
             variant="quiet"
             onClick={() => {
               setConfirmSignOut(false);
+            }}
+          >
+            Cancel
+          </Button>
+        </Sheet>
+      )}
+      {confirmDelete && (
+        <Sheet
+          title="Delete your account?"
+          onClose={() => {
+            setConfirmDelete(false);
+          }}
+        >
+          <p className={styles.sheetText}>
+            This removes your messages, your recorded voice and your sign-in. People you chatted
+            with will see "Deleted account". It can't be undone.
+          </p>
+          {deleteAccount.isError && <Alert kind="error">{deleteAccount.error.message}</Alert>}
+          <Button
+            block
+            loading={deleteAccount.isPending && "Deleting"}
+            onClick={() => {
+              deleteAccount.mutate(undefined, {
+                onSuccess: () => {
+                  void auth.signOut().finally(() => {
+                    go({ screen: "welcome" });
+                  });
+                },
+              });
+            }}
+          >
+            Delete for good
+          </Button>
+          <Button
+            block
+            variant="quiet"
+            onClick={() => {
+              setConfirmDelete(false);
             }}
           >
             Cancel
