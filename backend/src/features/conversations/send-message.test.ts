@@ -279,6 +279,25 @@ describe("send a message", () => {
     expect(notified).toEqual([]);
   });
 
+  it("a resend of a saved message still gets the original back when over the limit", async () => {
+    const ctx = setup();
+    const chat = await ctx.stores.conversations.open(VIKRAM.id, ANNA.id);
+    const first = await ctx.send({
+      senderId: VIKRAM.id,
+      conversationId: chat,
+      text: "Hi",
+      clientId: id(1),
+    });
+    const limited = createSendMessage({
+      ...ctx.stores,
+      budget: { take: () => Promise.resolve(-1) },
+      translator: undefined,
+    });
+    await expect(
+      limited({ senderId: VIKRAM.id, conversationId: chat, text: "Hi", clientId: id(1) }),
+    ).resolves.toEqual({ message: first.message, created: false });
+  });
+
   it("strangers get 404 before anything is counted", async () => {
     const { send, stores, spamKeys } = setup();
     const chat = await stores.conversations.open(VIKRAM.id, ANNA.id);
@@ -314,6 +333,20 @@ describe("retry a failed translation", () => {
     const { retry, chat, message } = await failedMessage();
     const again = await retry({ senderId: VIKRAM.id, conversationId: chat, messageId: message.id });
     expect(again).toMatchObject({ translationStatus: "done", translation: "uz:See you at 7" });
+  });
+
+  it("a retry that can't go on puts the message back to failed, so it can be retried later", async () => {
+    const { chat, message, stores } = await failedMessage();
+    const broken = createRetryTranslation({
+      ...stores,
+      profiles: { languages: () => Promise.reject(new Error("db down")) },
+      budget: { take: () => Promise.resolve(100) },
+      translator: { translate: ({ text }) => Promise.resolve(`uz:${text}`) },
+    });
+    await expect(
+      broken({ senderId: VIKRAM.id, conversationId: chat, messageId: message.id }),
+    ).rejects.toThrow("db down");
+    expect((await stores.messages.find(message.id))?.translationStatus).toBe("failed");
   });
 
   it("only the sender can retry; others and other chats get 404", async () => {

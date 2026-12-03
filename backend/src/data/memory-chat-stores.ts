@@ -164,6 +164,15 @@ export function createMemoryChatStores({
     },
 
     find: (id) => Promise.resolve(messages.find((m) => m.id === id) ?? null),
+    findByClient: (conversationId, senderId, clientId) =>
+      Promise.resolve(
+        messages.find(
+          (m) =>
+            m.conversationId === conversationId &&
+            m.senderId === senderId &&
+            m.clientId === clientId,
+        ) ?? null,
+      ),
 
     retry(id) {
       const i = messages.findIndex((m) => m.id === id && m.translationStatus === "failed");

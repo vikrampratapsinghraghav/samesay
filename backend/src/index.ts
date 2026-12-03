@@ -184,7 +184,8 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
           error: err instanceof Error ? err.message : String(err),
         });
       });
-      await missedCallPush(call);
+      // Not awaited: the push never rejects, and must not hold up the reply or the sweep.
+      void missedCallPush(call);
     },
   });
   const chats = createChats({

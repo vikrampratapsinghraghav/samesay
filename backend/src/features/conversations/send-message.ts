@@ -147,7 +147,12 @@ export function createSendMessage({
       SPAM_LIMIT.max,
       SPAM_LIMIT.windowSeconds,
     );
-    if (left < 0) throw new RateLimitedError("You're sending messages too fast. Wait a moment");
+    if (left < 0) {
+      // A resend of a message already saved isn't a new message: give the first one back.
+      const existing = await messages.findByClient(conversationId, senderId, clientId);
+      if (existing) return { message: existing, created: false };
+      throw new RateLimitedError("You're sending messages too fast. Wait a moment");
+    }
     const people = await profiles.languages([senderId, otherId]);
     const sender = people.find((p) => p.userId === senderId);
     const reader = people.find((p) => p.userId === otherId);
@@ -227,11 +232,19 @@ export function createRetryTranslation({
     if (message.translationStatus === "pending") throw new ConflictError("Still translating");
     const claimed = await messages.retry(message.id);
     if (!claimed) throw new ConflictError("This message just changed. Check it again");
-    const people = await profiles.languages([senderId, otherId]);
-    const sender = people.find((p) => p.userId === senderId);
-    const reader = people.find((p) => p.userId === otherId);
-    if (!sender || !reader) throw new ServiceUnavailableError();
-    const outcome = await translate(claimed, reader.lang, sender.isGuest);
+    let langs: { to: string; isGuest: boolean };
+    try {
+      const people = await profiles.languages([senderId, otherId]);
+      const sender = people.find((p) => p.userId === senderId);
+      const reader = people.find((p) => p.userId === otherId);
+      if (!sender || !reader) throw new ServiceUnavailableError();
+      langs = { to: reader.lang, isGuest: sender.isGuest };
+    } catch (err) {
+      // Never leave it pending: it goes back to failed, so a later retry can claim it.
+      await messages.setTranslation(claimed.id, { status: "failed" });
+      throw err;
+    }
+    const outcome = await translate(claimed, langs.to, langs.isGuest);
     const saved = (await messages.setTranslation(claimed.id, outcome)) ?? claimed;
     logger?.info("message translation retried", {
       messageId: saved.id,

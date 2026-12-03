@@ -201,6 +201,15 @@ describe("Supabase message store", () => {
     await expect(fake(() => ({ json: [] })).messages.find(ROW.id)).resolves.toBeNull();
   });
 
+  it("finds a message by its sender's client id", async () => {
+    const { messages, seen } = fake(() => ({ json: [ROW] }));
+    await expect(
+      messages.findByClient(ROW.conversation_id, ROW.sender_id, ROW.client_id),
+    ).resolves.toMatchObject({ id: ROW.id });
+    expect(seen[0]?.search.get("client_id")).toBe(`eq.${ROW.client_id}`);
+    expect(seen[0]?.search.get("sender_id")).toBe(`eq.${ROW.sender_id}`);
+  });
+
   it("retry moves only a failed message back to pending", async () => {
     const { messages, seen } = fake(() => ({ json: [ROW] }));
     await expect(messages.retry(ROW.id)).resolves.toMatchObject({ translationStatus: "pending" });
