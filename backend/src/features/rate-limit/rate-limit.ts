@@ -11,7 +11,7 @@ export const API_LIMITS = {
  * The quota store behind `requireQuota`: one request costs one hit in the person's window.
  * When the count can't be checked, the store rejects and the guard answers 503.
  */
-export function createRateLimit({ store }: { store: RateLimitStore }): QuotaStore {
+export function createRateLimit({ store }: { store: Pick<RateLimitStore, "take"> }): QuotaStore {
   return {
     async consume(principal) {
       const { max, windowSeconds } = API_LIMITS[principal.kind];

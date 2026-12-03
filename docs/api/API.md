@@ -52,27 +52,21 @@ Every error has one shape (`errors/envelope.ts`):
 
 | | Endpoint | Body | Returns |
 |---|---|---|---|
-| 🔜 | `GET /api/me` | | `{ me: Me }` |
-| 🔜 | `PATCH /api/me` | `{ name?: string (1–40), lang?: "en" \| "uz" \| "ru" }` | `{ me: Me }` |
-| 🔜 | `GET /api/usernames/:username` | | `{ available: boolean }` (lowercase `[a-z0-9_]{3,30}`) |
-| 🔜 | `PUT /api/me/username` | `{ username }` | `{ me: Me }`; 409 taken; 429 changed in the last 30 days |
+| ✅ | `GET /api/me` | | `{ me: Me }` |
+| ✅ | `PATCH /api/me` | `{ name?: string (1–40), lang?: "en" \| "uz" \| "ru" }` | `{ me: Me }` |
+| ✅ | `GET /api/usernames/:username` | | `{ available: boolean }` (lowercase `[a-z0-9_]{3,30}`) |
+| ✅ | `PUT /api/me/username` | `{ username }` | `{ me: Me }`; 409 taken; 429 changed in the last 30 days |
 | 🔜 | `GET /api/me/voice` | | `{ voice: { status: "processing" \| "ready" \| "failed", createdAt } \| null }` |
 | 🔜 | `POST /api/me/voice` | `multipart/form-data`: `audio` (m4a/webm/wav, 30 s–3 min, ≤ 10 MB), `consent: "true"` | 202 `{ voice }`; replaces an earlier voice |
 | 🔜 | `DELETE /api/me/voice` | | 204; calls fall back to the standard voice |
-| 🔜 | `DELETE /api/me` | `{ confirm: "DELETE" }` | 204; deletes the profile, push tokens, cloned voice and the messages you sent; the other person sees "Deleted account". Then sign out |
+| ✅ | `DELETE /api/me` | `{ confirm: "DELETE" }` | 204 (400 without the exact confirm); deletes the messages you sent, push tokens, cloned voice and your sign-in; your profile becomes "Deleted account" in the other person's chats and calls. Then sign out |
 
-```ts
-type Me = {
-  id: string; name: string; username: string; lang: string;
-  isGuest: boolean;
-  hasVoice: boolean;                // a ready cloned voice
-  usernameChangeableAt: string | null; // null = can change now
-  phone: string | null;             // E.164, e.g. "+998901234567"; null for guests
-  translation: { callSecondsLeft: number; chatCharactersLeft: number }; // today, UTC
-};
-```
+`Me` is `meSchema` and the availability answer is `usernameAvailabilitySchema` (`@samesay/contracts`); `lang` values are `appLanguageSchema`. `translation.callSecondsLeft` counts today (UTC); `chatCharactersLeft` counts the current 24-hour window that starts with your first translated message. Neither goes below 0.
 
-New accounts get a placeholder username (`u` + 12 characters). The app asks for a real one on first run (`GET /api/usernames/:u` while typing, then `PUT /api/me/username`).
+- `PUT /api/me/username`: 400 for a bad shape or a name that looks like a placeholder (`u` + hex); 409 `CONFLICT` "That username is taken"; 429 `RATE_LIMITED` within 30 days of the last change (`usernameChangeableAt` says when). The same name again is a no-op 200.
+- `GET /api/usernames/:username`: a badly shaped name is `{ available: false }`; your own name is `true`.
+
+New accounts get a placeholder username (`u` + 29 hex characters). The app asks for a real one on first run (`GET /api/usernames/:u` while typing, then `PUT /api/me/username`).
 
 A guest who signs in with a phone number keeps the same user id (Supabase `linkIdentity`), so chats carry over. No API call needed.
 
@@ -106,7 +100,7 @@ Shapes (`@samesay/contracts`): `publicMessageSchema`, `publicConversationSchema`
 - The send request waits for the translation (usually 1–3 s, at most ~20 s). Show the message at once from local state with a clock icon, then replace it with the reply.
 - Offline: queue sends with their `clientId` and send them on reconnect; a repeat is never doubled.
 - Ticks: sent = saved; delivered = the other person's delivered mark ≥ `createdAt`; read = their read mark ≥ `createdAt`. Start from `otherDeliveredAt` / `otherReadAt` in the chat list, then follow Realtime on `conversation_members` (`last_delivered_at`, `last_read_at`).
-- 🔜 Sending to someone who blocked you, or whom you blocked: 403 `FORBIDDEN` "You can't message this person".
+- ✅ Sending to someone who blocked you, or whom you blocked: 403 `FORBIDDEN` "You can't message this person".
 - 🔜 Spam limit: 429 past 30 messages a minute in one chat.
 
 ## Calls
@@ -169,12 +163,12 @@ Realtime rows use database column names (`conversation_id`, `translation_status`
 
 | | Endpoint | Body | Returns |
 |---|---|---|---|
-| 🔜 | `GET /api/blocks` | | `{ people: PublicPerson[] }` |
-| 🔜 | `POST /api/blocks` | `{ userId }` | 204. They can't message, call or open a chat with you; you don't see their new messages |
-| 🔜 | `DELETE /api/blocks/:userId` | | 204 |
-| 🔜 | `POST /api/reports` | `{ userId, messageId?, reason: "spam" \| "abuse" \| "impersonation" \| "other", note?: string (≤ 500) }` | 201 `{ reportId }` |
+| ✅ | `GET /api/blocks` | | `{ people: PublicPerson[] }` (`blockedPeopleSchema`), newest first |
+| ✅ | `POST /api/blocks` | `{ userId }` | 204 (again: 204, nothing changes). Neither of you can message, call or open a new chat with the other. 400 yourself, 404 unknown |
+| ✅ | `DELETE /api/blocks/:userId` | | 204 (also when there was no block) |
+| ✅ | `POST /api/reports` | `{ userId, messageId?, reason: "spam" \| "abuse" \| "impersonation" \| "other", note?: string (≤ 500) }` | 201 `{ reportId }` (`reportFiledSchema`); 400 yourself, 404 unknown person or a message that isn't theirs in your chat, 429 past 20 a day |
 
-A blocked person gets the same answers as a stranger where possible (404), and 403 "You can't message this person" when sending into an existing chat.
+A blocked person gets the same answers as a stranger where possible (404 finding you or opening a new chat), 403 "You can't message this person" when sending into an existing chat, and 403 "You can't call this person" when calling. The same goes for a deleted account. See `docs/design/11-safety.md`.
 
 ## Feature switches — group D
 

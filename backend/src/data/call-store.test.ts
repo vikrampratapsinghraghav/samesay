@@ -98,6 +98,14 @@ describe("Supabase call store", () => {
     await expect(store.start(START)).rejects.toEqual(new StoreRefusal("RING_LIMIT"));
   });
 
+  it("calling someone blocked either way is refused", async () => {
+    const { store } = fakeSupabase(() => ({
+      status: 400,
+      json: { code: "P0001", message: "BLOCKED", details: null, hint: null },
+    }));
+    await expect(store.start(START)).rejects.toEqual(new StoreRefusal("BLOCKED"));
+  });
+
   it("finds a call by id, or null when there is none", async () => {
     const found = fakeSupabase(() => ({ json: [ROW] }));
     await expect(found.store.find(ROW.id)).resolves.toMatchObject({ code: ROW.code });

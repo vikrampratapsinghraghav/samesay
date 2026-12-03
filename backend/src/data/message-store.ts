@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ServiceUnavailableError } from "../errors/app-error.js";
 import { dbDate, parseRows } from "./postgrest.js";
+import { StoreRefusal } from "./store-refusal.js";
 import type { SupabaseAdmin } from "./supabase-client.js";
 
 const STATUSES = ["pending", "done", "failed", "none"] as const;
@@ -45,7 +46,10 @@ interface NewMessage {
 }
 
 export interface MessageStore {
-  /** Saves a message; the same sender and client id again returns the first one (`created: false`). */
+  /**
+   * Saves a message; the same sender and client id again returns the first one (`created: false`).
+   * Refuses BLOCKED when either person blocked the other, or the other account is deleted.
+   */
   insert(message: NewMessage): Promise<{ message: StoredMessage; created: boolean }>;
   /** Records the translation outcome of a message still pending. */
   setTranslation(
@@ -68,22 +72,21 @@ export function createSupabaseMessageStore(db: SupabaseAdmin): MessageStore {
   const table = () => db.from("messages");
   return {
     async insert(m) {
-      const inserted = parseRows(
-        messageRowSchema,
-        await table()
-          .upsert(
-            {
-              conversation_id: m.conversationId,
-              sender_id: m.senderId,
-              client_id: m.clientId,
-              body: m.body,
-              lang: m.lang,
-              translation_status: m.translationStatus,
-            },
-            { onConflict: "conversation_id,sender_id,client_id", ignoreDuplicates: true },
-          )
-          .select("*"),
-      )[0];
+      const result = await table()
+        .upsert(
+          {
+            conversation_id: m.conversationId,
+            sender_id: m.senderId,
+            client_id: m.clientId,
+            body: m.body,
+            lang: m.lang,
+            translation_status: m.translationStatus,
+          },
+          { onConflict: "conversation_id,sender_id,client_id", ignoreDuplicates: true },
+        )
+        .select("*");
+      if (result.error?.message === "BLOCKED") throw new StoreRefusal("BLOCKED");
+      const inserted = parseRows(messageRowSchema, result)[0];
       if (inserted) return { message: inserted, created: true };
       // Already there: a resend of the same message.
       const existing = parseRows(

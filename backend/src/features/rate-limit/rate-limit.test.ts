@@ -4,7 +4,7 @@ import { API_LIMITS, createRateLimit } from "./rate-limit.js";
 
 function setup(left: number) {
   const taken: [string, number, number][] = [];
-  const store: RateLimitStore = {
+  const store: Pick<RateLimitStore, "take"> = {
     take: (key, max, windowSeconds) => {
       taken.push([key, max, windowSeconds]);
       return Promise.resolve(left);

@@ -1,14 +1,19 @@
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 import { loadEnv, type Env } from "./config/env.js";
+import { createSupabaseAccountStore } from "./data/account-store.js";
+import { createSupabaseBlockStore } from "./data/block-store.js";
 import { createSupabaseCallStore } from "./data/call-store.js";
 import { createSupabaseConversationStore } from "./data/conversation-store.js";
 import { createSupabaseDeviceStore } from "./data/device-store.js";
 import { createSupabaseMessageStore } from "./data/message-store.js";
 import { createSupabaseProfileStore } from "./data/profile-store.js";
 import { createSupabaseRateLimitStore } from "./data/rate-limit-store.js";
+import { createSupabaseReportStore } from "./data/report-store.js";
 import { createSupabaseAdmin, type SupabaseAdmin } from "./data/supabase-client.js";
 import { createSupabaseDatabaseHealth } from "./data/supabase-database-health.js";
+import { createAccount } from "./features/account/account.js";
+import { createBlocks } from "./features/blocks/blocks.js";
 import { createCalls } from "./features/calls/create-calls.js";
 import { createLiveKitEvents } from "./features/calls/livekit-events.js";
 import { createStartTranslator } from "./features/calls/start-translator.js";
@@ -17,6 +22,7 @@ import { createDevices } from "./features/devices/devices.js";
 import { createMessagePush } from "./features/message-push/message-push.js";
 import { databaseProbe } from "./features/readiness/database-probe.js";
 import { createRateLimit } from "./features/rate-limit/rate-limit.js";
+import { createReports } from "./features/reports/reports.js";
 import { createPushRinger } from "./features/ringing/push-ringer.js";
 import { createSignInCheck } from "./features/sign-in-check/sign-in-check.js";
 import { createLogger, type Logger } from "./lib/logger.js";
@@ -104,6 +110,7 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
   const devices = createSupabaseDeviceStore(db);
   const profiles = createSupabaseProfileStore(db);
   const callStore = createSupabaseCallStore(db);
+  const blocks = createSupabaseBlockStore(db);
   const ringer = createPushRinger({
     devices,
     names: profiles,
@@ -144,6 +151,7 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
     conversations: createSupabaseConversationStore(db),
     messages: createSupabaseMessageStore(db),
     calls: callStore,
+    blocks,
     budget: rateLimits,
     translator: chatTranslator,
     onSent: createMessagePush({
@@ -165,6 +173,26 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
     devices: { ...createDevices({ store: devices }), auth, limit },
     people: { findPerson: chats.findPerson, auth, limit },
     conversations: { ...chats, auth, limit },
+    blocks: { ...createBlocks({ blocks, profiles, logger: log }), auth, limit },
+    reports: {
+      ...createReports({
+        reports: createSupabaseReportStore(db),
+        budget: rateLimits,
+        logger: log,
+      }),
+      auth,
+      limit,
+    },
+    account: {
+      ...createAccount({
+        accounts: createSupabaseAccountStore(db),
+        calls: profiles,
+        budget: rateLimits,
+        logger: log,
+      }),
+      auth,
+      limit,
+    },
     ...(livekit
       ? {
           livekitEvents: createLiveKitEvents({

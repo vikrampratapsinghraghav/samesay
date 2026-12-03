@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { ConversationStore, ConversationSummary } from "./conversation-store.js";
 import type { MessageStore, StoredMessage } from "./message-store.js";
 import type { Person, ProfileStore } from "./profile-store.js";
+import { StoreRefusal } from "./store-refusal.js";
 
 export interface MemoryPerson extends Person {
   isGuest?: boolean;
@@ -21,9 +22,12 @@ interface Membership {
 export function createMemoryChatStores({
   people,
   now,
+  canContact = () => true,
 }: {
   people: readonly MemoryPerson[];
   now: () => Date;
+  /** The block rule (`private.can_contact`): false refuses new chats and messages (BLOCKED). */
+  canContact?: (a: string, b: string) => boolean;
 }): { profiles: ProfileStore; conversations: ConversationStore; messages: MessageStore } {
   const byId = new Map(people.map((p) => [p.id, p]));
   const chats = new Map<string, { pairKey: string; createdAt: Date; members: Membership[] }>();
@@ -66,6 +70,7 @@ export function createMemoryChatStores({
       const pairKey = [userId, otherId].sort().join(":");
       const existing = [...chats.entries()].find(([, c]) => c.pairKey === pairKey);
       if (existing) return Promise.resolve(existing[0]);
+      if (!canContact(userId, otherId)) return Promise.reject(new StoreRefusal("BLOCKED"));
       const id = randomUUID();
       const member = (u: string): Membership => ({
         userId: u,
@@ -135,6 +140,10 @@ export function createMemoryChatStores({
           x.clientId === m.clientId,
       );
       if (existing) return Promise.resolve({ message: existing, created: false });
+      const others = chats.get(m.conversationId)?.members.filter((x) => x.userId !== m.senderId);
+      if (others?.some((o) => !canContact(m.senderId, o.userId))) {
+        return Promise.reject(new StoreRefusal("BLOCKED"));
+      }
       const message: StoredMessage = {
         id: randomUUID(),
         ...m,

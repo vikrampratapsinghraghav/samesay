@@ -1,4 +1,8 @@
 import {
+  blockedPeopleSchema,
+  reportFiledSchema,
+  meSchema,
+  usernameAvailabilitySchema,
   publicCallSchema,
   publicConversationSchema,
   publicMessageSchema,
@@ -19,6 +23,12 @@ import { createMemoryChatStores } from "./data/memory-chat-stores.js";
 import { realtimeOnlyRinger } from "./domain/ringer.js";
 import { createChats } from "./features/conversations/create-chats.js";
 import { createDevices } from "./features/devices/devices.js";
+import { createBlocks } from "./features/blocks/blocks.js";
+import { createReports } from "./features/reports/reports.js";
+import { createMemoryBlockStore } from "./data/memory-block-store.js";
+import { createAccount } from "./features/account/account.js";
+import type { Account, AccountStore } from "./data/account-store.js";
+import { StoreRefusal } from "./data/store-refusal.js";
 import { createLogger } from "./lib/logger.js";
 import { requireAuth } from "./middleware/auth-guard.js";
 import { requireQuota } from "./middleware/quota-guard.js";
@@ -469,9 +479,16 @@ describe("people and chats (/api/people, /api/conversations)", () => {
         ),
     };
     const now = () => new Date();
+    const blockStore = createMemoryBlockStore({ people: [VIKRAM.id, ANNA.id, EVE.id] });
+    const stores = createMemoryChatStores({
+      people: [VIKRAM, ANNA, EVE],
+      now,
+      canContact: blockStore.canContact,
+    });
     const chats = createChats({
-      ...createMemoryChatStores({ people: [VIKRAM, ANNA, EVE], now }),
+      ...stores,
       calls: createMemoryCallStore({ members: {}, now }),
+      blocks: blockStore,
       budget: { take: (_key, max) => Promise.resolve(max) },
       translator: { translate: ({ text }) => Promise.resolve(`uz:${text}`) },
       now,
@@ -482,6 +499,20 @@ describe("people and chats (/api/people, /api/conversations)", () => {
       bodyLimitBytes: 64 * 1024,
       people: { findPerson: chats.findPerson, auth, limit },
       conversations: { ...chats, auth, limit },
+      blocks: { ...createBlocks({ blocks: blockStore, profiles: stores.profiles }), auth, limit },
+      reports: {
+        ...createReports({
+          reports: {
+            file: (r) =>
+              r.reportedId === EVE.id || r.reportedId === ANNA.id
+                ? Promise.resolve("dddddddd-0000-4000-8000-000000000004")
+                : Promise.reject(new StoreRefusal("NO_PROFILE")),
+          },
+          budget: { take: (_key, max) => Promise.resolve(max) },
+        }),
+        auth,
+        limit,
+      },
     });
     return (as: string | null, method: string, path: string, json?: unknown) =>
       app.request(path, {
@@ -599,8 +630,237 @@ describe("people and chats (/api/people, /api/conversations)", () => {
     ).toBe(400);
   });
 
+  it("blocking: list, then the blocked person can't message, find or open a chat with you", async () => {
+    const api = chatApi();
+    const chat = await openChat(api);
+    expect((await api(VIKRAM.id, "POST", "/api/blocks", { userId: ANNA.id })).status).toBe(204);
+    const list = blockedPeopleSchema.parse(
+      await (await api(VIKRAM.id, "GET", "/api/blocks")).json(),
+    );
+    expect(list.people.map((p) => p.username)).toEqual(["anna"]);
+
+    const sent = await api(ANNA.id, "POST", `/api/conversations/${chat}/messages`, {
+      text: "Hi",
+      clientId: CLIENT,
+    });
+    expect(sent.status).toBe(403);
+    expect(errorEnvelopeSchema.parse(await sent.json()).error.message).toBe(
+      "You can't message this person",
+    );
+    expect((await api(ANNA.id, "GET", "/api/people/vikram")).status).toBe(404);
+    expect(
+      (
+        await api(VIKRAM.id, "POST", `/api/conversations/${chat}/messages`, {
+          text: "Hi",
+          clientId: CLIENT,
+        })
+      ).status,
+    ).toBe(403);
+
+    expect((await api(VIKRAM.id, "DELETE", `/api/blocks/${ANNA.id}`)).status).toBe(204);
+    expect(
+      (
+        await api(ANNA.id, "POST", `/api/conversations/${chat}/messages`, {
+          text: "Hi",
+          clientId: CLIENT,
+        })
+      ).status,
+    ).toBe(201);
+  });
+
+  it("blocking: yourself 400, unknown 404, bad ids 400/404", async () => {
+    const api = chatApi();
+    expect((await api(VIKRAM.id, "POST", "/api/blocks", { userId: VIKRAM.id })).status).toBe(400);
+    expect(
+      (
+        await api(VIKRAM.id, "POST", "/api/blocks", {
+          userId: "ffffffff-0000-4000-8000-000000000009",
+        })
+      ).status,
+    ).toBe(404);
+    expect((await api(VIKRAM.id, "POST", "/api/blocks", { userId: "nope" })).status).toBe(400);
+    expect((await api(VIKRAM.id, "DELETE", "/api/blocks/nope")).status).toBe(404);
+    expect((await api(null, "GET", "/api/blocks")).status).toBe(401);
+  });
+
+  it("reports: 201 with an id; bad reason or long note 400; unknown person 404", async () => {
+    const api = chatApi();
+    const res = await api(VIKRAM.id, "POST", "/api/reports", {
+      userId: EVE.id,
+      reason: "spam",
+      note: "sells things",
+    });
+    expect(res.status).toBe(201);
+    expect(reportFiledSchema.parse(await res.json()).reportId).toBeTruthy();
+    expect(
+      (await api(VIKRAM.id, "POST", "/api/reports", { userId: EVE.id, reason: "rude" })).status,
+    ).toBe(400);
+    expect(
+      (
+        await api(VIKRAM.id, "POST", "/api/reports", {
+          userId: EVE.id,
+          reason: "other",
+          note: "x".repeat(501),
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await api(VIKRAM.id, "POST", "/api/reports", {
+          userId: "ffffffff-0000-4000-8000-000000000009",
+          reason: "other",
+        })
+      ).status,
+    ).toBe(404);
+  });
+
   it("nobody can open a chat with themselves", async () => {
     const res = await chatApi()(VIKRAM.id, "POST", "/api/conversations", { username: "vikram" });
     expect(res.status).toBe(400);
+  });
+});
+
+describe("your account (/api/me, /api/usernames)", () => {
+  const ME = "aaaaaaaa-0000-4000-8000-000000000001";
+  const ANNA = "bbbbbbbb-0000-4000-8000-000000000002";
+
+  function accountApi() {
+    const people = new Map<string, Account>(
+      [ME, ANNA].map((id, i) => [
+        id,
+        {
+          id,
+          name: i === 0 ? "Vikram" : "Anna",
+          username: i === 0 ? "u0123456789abcdef0123456789abc" : "anna",
+          lang: "en",
+          isGuest: false,
+          hasVoice: false,
+          phone: i === 0 ? "+998901234567" : null,
+          usernameChangedAt: null,
+        },
+      ]),
+    );
+    const store: AccountStore = {
+      me: (id) => Promise.resolve(people.get(id) ?? null),
+      update: (id, { name, lang }) => {
+        const p = people.get(id);
+        if (p) people.set(id, { ...p, ...(name ? { name } : {}), ...(lang ? { lang } : {}) });
+        return Promise.resolve();
+      },
+      usernameOwner: (u) =>
+        Promise.resolve([...people.values()].find((p) => p.username === u)?.id ?? null),
+      setUsername: (id, username) => {
+        const p = people.get(id);
+        if (!p) return Promise.resolve();
+        if ([...people.values()].some((o) => o.username === username && o.id !== id)) {
+          return Promise.reject(new StoreRefusal("USERNAME_TAKEN"));
+        }
+        if (p.usernameChangedAt) return Promise.reject(new StoreRefusal("TOO_SOON"));
+        people.set(id, { ...p, username, usernameChangedAt: new Date() });
+        return Promise.resolve();
+      },
+      remove: (id) => {
+        people.delete(id);
+        return Promise.resolve();
+      },
+    };
+    const verifier: AuthVerifier = {
+      verify: (token) =>
+        Promise.resolve([ME, ANNA].includes(token) ? { userId: token, kind: "user" } : null),
+    };
+    const auth = requireAuth(verifier, { timeoutMs: 100 });
+    const limit = requireQuota(allowAll, { cost: 1, timeoutMs: 100 });
+    const { app } = setup({
+      account: {
+        ...createAccount({
+          accounts: store,
+          calls: { translatedSecondsToday: () => Promise.resolve(60) },
+          budget: { peek: (_key, max) => Promise.resolve(max) },
+        }),
+        auth,
+        limit,
+      },
+    });
+    return (as: string | null, method: string, path: string, json?: unknown) =>
+      app.request(path, {
+        method,
+        headers: {
+          ...(as ? { authorization: `Bearer ${as}` } : {}),
+          ...(json === undefined ? {} : { "content-type": "application/json" }),
+        },
+        ...(json === undefined ? {} : { body: JSON.stringify(json) }),
+      });
+  }
+
+  it("every route needs sign-in", async () => {
+    const api = accountApi();
+    expect((await api(null, "GET", "/api/me")).status).toBe(401);
+    expect((await api(null, "GET", "/api/usernames/vikram")).status).toBe(401);
+  });
+
+  it("GET /api/me returns your account with phone and today's translation", async () => {
+    const res = await accountApi()(ME, "GET", "/api/me");
+    expect(res.status).toBe(200);
+    const { me } = z.object({ me: meSchema }).parse(await res.json());
+    expect(me).toMatchObject({ id: ME, phone: "+998901234567", usernameChangeableAt: null });
+    expect(me.translation.callSecondsLeft).toBe(120 * 60 - 60);
+  });
+
+  it("PATCH /api/me changes name and language; bad input is 400", async () => {
+    const api = accountApi();
+    const res = await api(ME, "PATCH", "/api/me", { name: "  Vik  ", lang: "uz" });
+    expect(res.status).toBe(200);
+    expect(z.object({ me: meSchema }).parse(await res.json()).me).toMatchObject({
+      name: "Vik",
+      lang: "uz",
+    });
+    expect((await api(ME, "PATCH", "/api/me", { lang: "fr" })).status).toBe(400);
+    expect((await api(ME, "PATCH", "/api/me", { name: "" })).status).toBe(400);
+    expect((await api(ME, "PATCH", "/api/me", { name: "x".repeat(41) })).status).toBe(400);
+    expect((await api(ME, "PATCH", "/api/me", { phone: "+1" })).status).toBe(400);
+  });
+
+  it("GET /api/usernames/:username says whether a name is free", async () => {
+    const api = accountApi();
+    const check = async (u: string) =>
+      usernameAvailabilitySchema.parse(await (await api(ME, "GET", `/api/usernames/${u}`)).json())
+        .available;
+    expect(await check("vikram")).toBe(true);
+    expect(await check("Anna")).toBe(false);
+    expect(await check("u0123456789ab")).toBe(false);
+    expect(await check("no")).toBe(false);
+  });
+
+  it("PUT /api/me/username: 200, then 409 when taken and 429 within 30 days", async () => {
+    const api = accountApi();
+    expect((await api(ME, "PUT", "/api/me/username", { username: "anna" })).status).toBe(409);
+    const ok = await api(ME, "PUT", "/api/me/username", { username: "Vikram" });
+    expect(ok.status).toBe(200);
+    const { me } = z.object({ me: meSchema }).parse(await ok.json());
+    expect(me.username).toBe("vikram");
+    expect(me.usernameChangeableAt).not.toBeNull();
+    const again = await api(ME, "PUT", "/api/me/username", { username: "vikram_s" });
+    expect(again.status).toBe(429);
+    expect(errorEnvelopeSchema.parse(await again.json()).error.code).toBe("RATE_LIMITED");
+    expect((await api(ME, "PUT", "/api/me/username", { username: "a b" })).status).toBe(400);
+  });
+
+  it('DELETE /api/me needs { confirm: "DELETE" }, then the account is gone', async () => {
+    const api = accountApi();
+    expect((await api(ME, "DELETE", "/api/me")).status).toBe(400);
+    expect((await api(ME, "DELETE", "/api/me", { confirm: "delete" })).status).toBe(400);
+    expect((await api(ME, "GET", "/api/me")).status).toBe(200);
+    expect((await api(ME, "DELETE", "/api/me", { confirm: "DELETE" })).status).toBe(204);
+    expect((await api(ME, "GET", "/api/me")).status).toBe(404);
+  });
+
+  it("browsers may send PATCH and PUT from allowed origins", async () => {
+    const { app } = setup({ allowedOrigins: ["capacitor://localhost"] });
+    const res = await app.request("/api/me", {
+      method: "OPTIONS",
+      headers: { origin: "capacitor://localhost", "access-control-request-method": "PATCH" },
+    });
+    expect(res.headers.get("access-control-allow-methods")).toMatch(/PATCH/);
+    expect(res.headers.get("access-control-allow-methods")).toMatch(/PUT/);
   });
 });

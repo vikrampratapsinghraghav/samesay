@@ -142,3 +142,44 @@ export type TimelineItem = z.infer<typeof timelineItemSchema>;
 
 /** Realtime broadcast channel for "typing…" in one chat (never stored). */
 export const typingChannel = (conversationId: string): string => `typing:${conversationId}`;
+
+// ---------- your account ----------
+
+/** Languages the app offers. */
+export const appLanguageSchema = z.enum(["en", "uz", "ru"]);
+export type AppLanguage = z.infer<typeof appLanguageSchema>;
+
+/** Your own account (`{ me }` from /api/me). Only ever sent to you. */
+export const meSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  username: z.string(),
+  lang: z.string(),
+  isGuest: z.boolean(),
+  /** A ready cloned voice. */
+  hasVoice: z.boolean(),
+  /** null: the username can change now. */
+  usernameChangeableAt: isoDate.nullable(),
+  /** E.164, e.g. "+998901234567"; null for guests. */
+  phone: z.string().nullable(),
+  /** What's left today: call seconds (UTC day), chat characters (24-hour window). */
+  translation: z.object({
+    callSecondsLeft: z.number().int().nonnegative(),
+    chatCharactersLeft: z.number().int().nonnegative(),
+  }),
+});
+export type Me = z.infer<typeof meSchema>;
+
+/** `GET /api/usernames/:username`. */
+export const usernameAvailabilitySchema = z.object({ available: z.boolean() });
+
+// ---------- safety ----------
+
+/** `GET /api/blocks`: the people you blocked, newest first. */
+export const blockedPeopleSchema = z.object({ people: z.array(publicPersonSchema) });
+
+export const reportReasonSchema = z.enum(["spam", "abuse", "impersonation", "other"]);
+export type ReportReason = z.infer<typeof reportReasonSchema>;
+
+/** `POST /api/reports` answers 201 with this. */
+export const reportFiledSchema = z.object({ reportId: z.uuid() });

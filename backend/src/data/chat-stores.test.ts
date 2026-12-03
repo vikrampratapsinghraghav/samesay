@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ServiceUnavailableError } from "../errors/app-error.js";
 import { createSupabaseConversationStore } from "./conversation-store.js";
 import { createSupabaseMessageStore } from "./message-store.js";
+import { StoreRefusal } from "./store-refusal.js";
 import { createSupabaseAdmin } from "./supabase-client.js";
 
 interface Seen {
@@ -173,5 +174,22 @@ describe("Supabase message store", () => {
     expect(seen[0]?.search.get("created_at")).toBe("lt.2026-12-01T13:00:00.000Z");
     expect(seen[1]?.search.get("order")).toBe("created_at.asc");
     expect(seen[1]?.search.get("created_at")).toBe("gt.2026-12-01T11:00:00.000Z");
+  });
+
+  it("blocked either way: opening a chat or sending is a refusal, not an outage", async () => {
+    const blocked = () => ({ status: 400, json: { code: "P0001", message: "BLOCKED" } });
+    await expect(fake(blocked).conversations.open(A, B)).rejects.toEqual(
+      new StoreRefusal("BLOCKED"),
+    );
+    await expect(
+      fake(blocked).messages.insert({
+        conversationId: CONV,
+        senderId: A,
+        clientId: ROW.client_id,
+        body: "Hi",
+        lang: "en",
+        translationStatus: "none",
+      }),
+    ).rejects.toEqual(new StoreRefusal("BLOCKED"));
   });
 });

@@ -2,15 +2,19 @@ import type { ConversationStore } from "../../data/conversation-store.js";
 import type { MessageStore, StoredMessage } from "../../data/message-store.js";
 import type { ProfileStore } from "../../data/profile-store.js";
 import type { RateLimitStore } from "../../data/rate-limit-store.js";
-import { CHAT_CHARACTERS_PER_DAY } from "../../domain/translation-budget.js";
-import { NotFoundError, ServiceUnavailableError } from "../../errors/app-error.js";
+import {
+  CHAT_BUDGET_WINDOW_SECONDS,
+  CHAT_CHARACTERS_PER_DAY,
+  chatBudgetKey,
+} from "../../domain/translation-budget.js";
+import { StoreRefusal } from "../../data/store-refusal.js";
+import { ForbiddenError, NotFoundError, ServiceUnavailableError } from "../../errors/app-error.js";
 import type { Logger } from "../../lib/logger.js";
 import type { ChatTranslator } from "../../services/chat-translate.js";
 
 /** Earlier messages sent to the translator as context: at most this many, and this many characters. */
 const HISTORY = 6;
 const HISTORY_CHARS = 1000;
-const DAY_SECONDS = 24 * 60 * 60;
 
 /**
  * Earlier bodies, oldest first, newest kept, within HISTORY_CHARS. Context isn't charged to the
@@ -53,7 +57,7 @@ export function createSendMessage({
   messages: MessageStore;
   profiles: ProfileStore;
   /** Counts translated characters per person per day. */
-  budget: RateLimitStore;
+  budget: Pick<RateLimitStore, "take">;
   /** Left out when Claude isn't configured: messages between languages arrive untranslated. */
   translator: ChatTranslator | undefined;
   /** Runs once for each new message, after translation (notifies the reader); must never reject. */
@@ -65,9 +69,9 @@ export function createSendMessage({
       if (!translator) throw new Error("translation not configured");
       const limit = CHAT_CHARACTERS_PER_DAY[isGuest ? "guest" : "user"];
       const left = await budget.take(
-        `chat-chars:${message.senderId}`,
+        chatBudgetKey(message.senderId),
         limit,
-        DAY_SECONDS,
+        CHAT_BUDGET_WINDOW_SECONDS,
         message.body.length,
       );
       if (left < 0) throw new Error("chat translation budget used up");
@@ -103,14 +107,21 @@ export function createSendMessage({
     const reader = people.find((p) => p.userId === otherId);
     if (!sender || !reader) throw new ServiceUnavailableError();
 
-    const saved = await messages.insert({
-      conversationId,
-      senderId,
-      clientId,
-      body: text,
-      lang: sender.lang,
-      translationStatus: sender.lang === reader.lang ? "none" : "pending",
-    });
+    const saved = await messages
+      .insert({
+        conversationId,
+        senderId,
+        clientId,
+        body: text,
+        lang: sender.lang,
+        translationStatus: sender.lang === reader.lang ? "none" : "pending",
+      })
+      .catch((err: unknown) => {
+        if (err instanceof StoreRefusal && err.code === "BLOCKED") {
+          throw new ForbiddenError("You can't message this person");
+        }
+        throw err;
+      });
     let message = saved.message;
     // Also picks up a resend whose first try stopped before translating.
     if (message.translationStatus === "pending") {

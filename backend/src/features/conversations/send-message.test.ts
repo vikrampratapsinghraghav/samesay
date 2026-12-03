@@ -36,15 +36,17 @@ function setup({
   configured = true,
   left = 100,
 }: { translator?: ChatTranslator; configured?: boolean; left?: number } = {}) {
+  let blocked = false;
   const notified: { recipientId: string; message: StoredMessage }[] = [];
   let t = Date.parse("2026-12-01T12:00:00Z");
   const stores = createMemoryChatStores({
     people: [VIKRAM, ANNA, SAM, EVE],
     now: () => new Date((t += 1000)),
+    canContact: () => !blocked,
   });
   const asked: Parameters<ChatTranslator["translate"]>[0][] = [];
   const takes: number[] = [];
-  const budget: RateLimitStore = {
+  const budget: Pick<RateLimitStore, "take"> = {
     take: (_key, _max, _window, cost = 1) => {
       takes.push(cost);
       return Promise.resolve(left);
@@ -65,7 +67,16 @@ function setup({
       return Promise.resolve();
     },
   });
-  return { send, stores, asked, takes, notified };
+  return {
+    send,
+    stores,
+    asked,
+    takes,
+    notified,
+    block: () => {
+      blocked = true;
+    },
+  };
 }
 
 describe("send a message", () => {
@@ -202,5 +213,15 @@ describe("send a message", () => {
     await expect(
       send({ senderId: EVE.id, conversationId: chat, text: "Hi", clientId: id(1) }),
     ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("sending to someone blocked either way is 403 and nobody is notified", async () => {
+    const { send, stores, notified, block } = setup();
+    const chat = await stores.conversations.open(VIKRAM.id, ANNA.id);
+    block();
+    await expect(
+      send({ senderId: ANNA.id, conversationId: chat, text: "Hi", clientId: id(9) }),
+    ).rejects.toMatchObject({ status: 403, message: "You can't message this person" });
+    expect(notified).toEqual([]);
   });
 });

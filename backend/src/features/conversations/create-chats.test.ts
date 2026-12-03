@@ -9,7 +9,7 @@ import { createChats } from "./create-chats.js";
 function inMemoryChats(people: readonly MemoryPerson[], translator: ChatTranslator) {
   const now = () => new Date();
   const used = new Map<string, number>();
-  const budget: RateLimitStore = {
+  const budget: Pick<RateLimitStore, "take"> = {
     take: (key, max, _windowSeconds, cost = 1) => {
       const total = (used.get(key) ?? 0) + cost;
       used.set(key, total);
@@ -19,6 +19,7 @@ function inMemoryChats(people: readonly MemoryPerson[], translator: ChatTranslat
   return createChats({
     ...createMemoryChatStores({ people, now }),
     calls: createMemoryCallStore({ members: {}, now }),
+    blocks: { hasBlocked: () => Promise.resolve(false) },
     budget,
     translator,
     now,

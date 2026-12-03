@@ -99,35 +99,17 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      blocks: {
+        Row: { blocker_id: string; blocked_id: string; created_at: string };
+        Insert: { blocker_id: string; blocked_id: string; created_at?: string };
+        Update: { blocker_id?: string; blocked_id?: string; created_at?: string };
+        ComputedFields: never;
+        Relationships: [];
+      };
       profiles: {
-        Row: {
-          created_at: string;
-          display_name: string;
-          id: string;
-          is_guest: boolean;
-          lang: string;
-          last_seen_at: string | null;
-          username: string;
-          voice_id: string | null;
-        };
-        Insert: {
-          created_at?: string;
-          display_name: string;
-          id: string;
-          is_guest?: boolean;
-          lang?: string;
-          username: string;
-          voice_id?: string | null;
-        };
-        Update: {
-          created_at?: string;
-          display_name?: string;
-          id?: string;
-          is_guest?: boolean;
-          lang?: string;
-          username?: string;
-          voice_id?: string | null;
-        };
+        Row: ProfileRow;
+        Insert: Partial<ProfileRow> & Pick<ProfileRow, "display_name" | "id" | "username">;
+        Update: Partial<ProfileRow>;
         ComputedFields: never;
         Relationships: [];
       };
@@ -151,6 +133,24 @@ export type Database = {
       my_conversations: { Args: { p_user: string }; Returns: ConversationListRow[] };
       take_rate_limit: {
         Args: { p_key: string; p_max: number; p_window_seconds: number; p_cost?: number };
+        Returns: number;
+      };
+      my_profile: { Args: { p_user: string }; Returns: MyProfileRow[] };
+      block_user: { Args: { p_user: string; p_other: string }; Returns: undefined };
+      file_report: {
+        Args: {
+          p_reporter: string;
+          p_reported: string;
+          p_message: string | null;
+          p_reason: string;
+          p_note: string | null;
+        };
+        Returns: string;
+      };
+      delete_account: { Args: { p_user: string }; Returns: undefined };
+      set_username: { Args: { p_user: string; p_username: string }; Returns: undefined };
+      peek_rate_limit: {
+        Args: { p_key: string; p_max: number; p_window_seconds: number };
         Returns: number;
       };
       start_call: {
@@ -186,6 +186,30 @@ type CallRow = {
   state: string;
   translated: boolean;
   type: string;
+};
+
+type ProfileRow = {
+  created_at: string;
+  display_name: string;
+  id: string;
+  is_guest: boolean;
+  lang: string;
+  last_seen_at: string | null;
+  username: string;
+  username_changed_at: string | null;
+  voice_id: string | null;
+  deleted_at: string | null;
+};
+
+type MyProfileRow = {
+  id: string;
+  display_name: string;
+  username: string;
+  lang: string;
+  is_guest: boolean;
+  has_voice: boolean;
+  phone: string | null;
+  username_changed_at: string | null;
 };
 
 type MessageRow = {

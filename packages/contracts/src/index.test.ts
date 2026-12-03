@@ -11,6 +11,10 @@ import {
   translationTrackName,
   translatorDispatchSchema,
   userIdOf,
+  meSchema,
+  appLanguageSchema,
+  reportReasonSchema,
+  blockedPeopleSchema,
 } from "./index.js";
 
 describe("contracts", () => {
@@ -117,5 +121,30 @@ describe("contracts", () => {
 
   it("names a chat's typing channel", () => {
     expect(typingChannel("c1")).toBe("typing:c1");
+  });
+
+  it("Me: your account, with a phone only for signed-in people", () => {
+    const me = {
+      id: "a1000000-0000-4000-8000-000000000001",
+      name: "Vikram",
+      username: "vikram",
+      lang: "en",
+      isGuest: false,
+      hasVoice: false,
+      usernameChangeableAt: null,
+      phone: "+998901234567",
+      translation: { callSecondsLeft: 7200, chatCharactersLeft: 20000 },
+    };
+    expect(meSchema.safeParse(me).success).toBe(true);
+    expect(
+      meSchema.safeParse({ ...me, translation: { callSecondsLeft: -1, chatCharactersLeft: 0 } })
+        .success,
+    ).toBe(false);
+    expect(appLanguageSchema.options).toEqual(["en", "uz", "ru"]);
+  });
+
+  it("safety: report reasons and the block list", () => {
+    expect(reportReasonSchema.options).toEqual(["spam", "abuse", "impersonation", "other"]);
+    expect(blockedPeopleSchema.safeParse({ people: [] }).success).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createMemoryBlockStore } from "../../data/memory-block-store.js";
 import { createMemoryChatStores } from "../../data/memory-chat-stores.js";
 import { createFindPerson, createOpenConversation } from "./open-conversation.js";
 
@@ -16,11 +17,18 @@ const ANNA = {
 };
 
 function setup() {
+  const blocks = createMemoryBlockStore({ people: [VIKRAM.id, ANNA.id] });
   const stores = createMemoryChatStores({
     people: [VIKRAM, ANNA],
     now: () => new Date("2026-12-01T12:00:00Z"),
+    canContact: blocks.canContact,
   });
-  return { find: createFindPerson(stores), open: createOpenConversation(stores) };
+  return {
+    find: (username: string) => createFindPerson({ ...stores, blocks })(VIKRAM.id, username),
+    findAs: createFindPerson({ ...stores, blocks }),
+    open: createOpenConversation({ ...stores, blocks }),
+    blocks,
+  };
 }
 
 describe("find someone and open a chat", () => {
@@ -48,6 +56,24 @@ describe("find someone and open a chat", () => {
   it("nobody can start a chat with themselves", async () => {
     await expect(setup().open({ userId: VIKRAM.id, username: "vikram" })).rejects.toMatchObject({
       status: 400,
+    });
+  });
+
+  it("someone who blocked you looks like nobody (404); you can still find someone you blocked", async () => {
+    const { findAs, blocks } = setup();
+    await blocks.block(ANNA.id, VIKRAM.id);
+    await expect(findAs(VIKRAM.id, "anna")).rejects.toMatchObject({ status: 404 });
+    await expect(findAs(ANNA.id, "vikram")).resolves.toMatchObject({ id: VIKRAM.id });
+  });
+
+  it("opening a new chat when either side blocked is 404", async () => {
+    const { open, blocks } = setup();
+    await blocks.block(VIKRAM.id, ANNA.id);
+    await expect(open({ userId: VIKRAM.id, username: "anna" })).rejects.toMatchObject({
+      status: 404,
+    });
+    await expect(open({ userId: ANNA.id, username: "vikram" })).rejects.toMatchObject({
+      status: 404,
     });
   });
 });
