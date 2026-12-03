@@ -26,6 +26,10 @@ import {
   type Voice,
 } from "./planned-schemas.ts";
 
+/** One Calls-tab row from GET /api/calls. */
+const callHistoryItemSchema = z.object({ call: publicCallSchema, other: publicPersonSchema });
+export type CallHistoryItem = z.infer<typeof callHistoryItemSchema>;
+
 export type TimelinePage = { before?: string; after?: string; limit?: number };
 
 /** Every endpoint in docs/api/API.md. Live and mock implementations both satisfy this. */
@@ -50,6 +54,8 @@ export type Api = {
   markRead: (conversationId: string, upTo: string) => Promise<void>;
   retryMessage: (conversationId: string, messageId: string) => Promise<PublicMessage>;
   // Calls (✅)
+  /** Recent calls across all chats, newest first (the Calls tab). */
+  listCalls: (page?: { before?: string; limit?: number }) => Promise<CallHistoryItem[]>;
   startCall: (conversationId: string, type: "audio" | "video") => Promise<PublicCall>;
   getCall: (callId: string) => Promise<PublicCall>;
   answerCall: (callId: string, device: string) => Promise<PublicCall>;
@@ -164,6 +170,17 @@ export function createLiveApi(http: Http): Api {
           schema: z.object({ message: publicMessageSchema }),
         })
       ).message,
+    listCalls: async (page = {}) => {
+      const params = new URLSearchParams();
+      if (page.before) params.set("before", page.before);
+      if (page.limit) params.set("limit", String(page.limit));
+      const query = params.toString();
+      return (
+        await http("GET", `/api/calls${query ? `?${query}` : ""}`, {
+          schema: z.object({ items: z.array(callHistoryItemSchema) }),
+        })
+      ).items;
+    },
     startCall: (conversationId, type) => call("/api/calls", { conversationId, type }),
     getCall: async (id) =>
       (await http("GET", `/api/calls/${enc(id)}`, { schema: callResponse })).call,

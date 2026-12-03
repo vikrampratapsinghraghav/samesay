@@ -1,4 +1,5 @@
 import type { PublicCall, PublicConversation, PublicMessage } from "@samesay/contracts";
+import type { CallHistoryItem } from "../api/endpoints.ts";
 import type { LocalMessage } from "../api/hooks.ts";
 import type { BubbleStatus } from "../components/ui/bubble.tsx";
 import type { CallDirection } from "../components/ui/call-row.tsx";
@@ -42,24 +43,21 @@ export function chatRowFrom(c: PublicConversation, myId: string | null) {
   };
 }
 
-/**
- * A Calls-tab row from a conversation's last call. The API doesn't say who rang whom yet
- * (asked for callerId), so only missed / not answered / answered are told apart.
- */
-export function callRowFrom(c: PublicConversation) {
-  if (!c.lastCall) return null;
-  const { state, type } = c.lastCall;
-  const direction: CallDirection =
-    state === "missed"
-      ? "missed"
-      : state === "ended" || state === "accepted"
-        ? "outgoing"
-        : "no-answer";
+/** A Calls-tab row from GET /api/calls: incoming when you were called. */
+export function callRowFrom({ call, other }: CallHistoryItem, myId: string | null) {
+  const incoming = call.calleeId === myId;
+  const answered = call.state === "ended" || call.state === "accepted";
+  let direction: CallDirection;
+  if (incoming) direction = call.state === "missed" ? "missed" : "incoming";
+  else direction = answered ? "outgoing" : "no-answer";
+  const minutes = call.seconds ? Math.max(1, Math.round(call.seconds / 60)) : null;
   return {
-    id: c.id,
-    name: c.other.name,
+    id: call.conversationId,
+    key: call.id,
+    name: other.name,
     direction,
-    media: type === "video" ? ("video" as const) : ("voice" as const),
+    media: call.type === "video" ? ("video" as const) : ("voice" as const),
+    ...(answered && minutes ? { duration: `${String(minutes)} min` } : {}),
   };
 }
 

@@ -11,6 +11,7 @@ export const keys = {
   voice: ["voice"] as const,
   blocks: ["blocks"] as const,
   conversations: ["conversations"] as const,
+  calls: ["calls"] as const,
   timeline: (id: string) => ["timeline", id] as const,
   ticks: (id: string) => ["ticks", id] as const,
   call: (id: string) => ["call", id] as const,
@@ -43,6 +44,20 @@ export function useFeatures() {
 export function useConversations() {
   const { api } = useServices();
   return useQuery({ queryKey: keys.conversations, queryFn: api.listConversations });
+}
+
+/** The Calls tab: recent calls across every chat, refreshed when a call changes. */
+export function useCalls() {
+  const { api, live } = useServices();
+  const client = useQueryClient();
+  useEffect(
+    () =>
+      live.onCalls(() => {
+        void client.invalidateQueries({ queryKey: keys.calls });
+      }),
+    [client, live],
+  );
+  return useQuery({ queryKey: keys.calls, queryFn: () => api.listCalls() });
 }
 
 const itemKey = (item: TimelineItem) =>
@@ -102,13 +117,17 @@ export function useTimeline(conversationId: string) {
   return query;
 }
 
-/** The other person's delivered / read marks, for ticks. */
+type TickMarks = Pick<MemberUpdate, "lastDeliveredAt" | "lastReadAt">;
+
+/** The other person's delivered / read marks: from the chat list on open, then Realtime. */
 export function useTicks(conversationId: string) {
   const { live, auth } = useServices();
-  const [ticks, setTicks] = useState<Pick<MemberUpdate, "lastDeliveredAt" | "lastReadAt">>({
-    lastDeliveredAt: null,
-    lastReadAt: null,
-  });
+  const chat = useConversations().data?.find((c) => c.id === conversationId);
+  const [update, setTicks] = useState<TickMarks | null>(null);
+  const ticks: TickMarks = update ?? {
+    lastDeliveredAt: chat?.otherDeliveredAt ?? null,
+    lastReadAt: chat?.otherReadAt ?? null,
+  };
   useEffect(() => {
     return live.onMembers((update) => {
       if (update.conversationId === conversationId && update.userId !== auth.userId())

@@ -49,7 +49,8 @@ export function SettingsScreen({ state }: { state?: SettingsState }) {
     live && me.data
       ? {
           name: me.data.name,
-          handle: `@${me.data.username}`,
+          // Guests have no phone number: show the username instead.
+          handle: me.data.phone ?? `@${me.data.username}`,
           language: languageName(me.data.lang),
           voice: me.data.hasVoice ? "Recorded" : "Standard voice",
         }

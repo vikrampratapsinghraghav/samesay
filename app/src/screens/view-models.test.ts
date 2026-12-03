@@ -81,6 +81,8 @@ const conversation = (over: Partial<PublicConversation> = {}): PublicConversatio
   lastCall: null,
   lastAt: new Date().toISOString(),
   unread: 2,
+  otherDeliveredAt: null,
+  otherReadAt: null,
   ...over,
 });
 
@@ -99,9 +101,44 @@ describe("chatRowFrom / callRowFrom", () => {
     expect(chatRowFrom(mine, ME)).not.toHaveProperty("unread");
   });
 
-  it("turns a missed last call into a missed call row", () => {
-    const c = conversation({ lastCall: { type: "video", state: "missed" } });
-    expect(callRowFrom(c)).toMatchObject({ name: "Dad", direction: "missed", media: "video" });
-    expect(callRowFrom(conversation())).toBeNull();
+  it("tells incoming, outgoing, missed and unanswered calls apart", () => {
+    const other = { id: THEM, name: "Dad", username: "dad", lang: "uz" };
+    const call = (
+      callerId: string,
+      calleeId: string,
+      state: "ended" | "missed",
+      seconds: number | null,
+    ) => ({
+      call: {
+        id: ID,
+        code: "c-abcdefabcdef",
+        conversationId: ID,
+        callerId,
+        calleeId,
+        type: "video" as const,
+        state,
+        createdAt: "2026-12-02T09:30:00.000Z",
+        ringExpiresAt: "2026-12-02T09:30:45.000Z",
+        answeredAt: null,
+        callerJoinedAt: null,
+        calleeJoinedAt: null,
+        endedAt: null,
+        seconds,
+      },
+      other,
+    });
+    expect(callRowFrom(call(THEM, ME, "ended", 1440), ME)).toMatchObject({
+      direction: "incoming",
+      duration: "24 min",
+    });
+    expect(callRowFrom(call(THEM, ME, "missed", null), ME)).toMatchObject({ direction: "missed" });
+    expect(callRowFrom(call(ME, THEM, "ended", 480), ME)).toMatchObject({
+      direction: "outgoing",
+      duration: "8 min",
+    });
+    expect(callRowFrom(call(ME, THEM, "missed", null), ME)).toMatchObject({
+      direction: "no-answer",
+      media: "video",
+    });
   });
 });

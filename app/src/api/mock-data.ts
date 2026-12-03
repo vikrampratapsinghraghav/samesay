@@ -11,6 +11,7 @@ export const ME: Me = {
   lang: "en",
   isGuest: false,
   hasVoice: true,
+  phone: "+971501234567",
   usernameChangeableAt: null,
   translation: { callSecondsLeft: 3600, chatCharactersLeft: 20000 },
 };

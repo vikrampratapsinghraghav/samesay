@@ -33,4 +33,12 @@ describe("CallsScreen", () => {
     expect(screen.getByRole("alert").textContent).toContain("Couldn't load your calls");
     expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
   });
+
+  it("loads recent calls from the API, incoming and outgoing told apart", async () => {
+    renderWithServices(<CallsScreen />);
+    expect(await screen.findByText("Incoming · 24 min")).toBeDefined();
+    expect(screen.getByText("Outgoing · 8 min")).toBeDefined();
+    expect(screen.getByText("No answer")).toBeDefined();
+    expect(screen.getAllByText("Missed")).toHaveLength(2);
+  });
 });

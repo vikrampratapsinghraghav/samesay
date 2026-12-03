@@ -91,13 +91,18 @@ export class MockBackend {
               translation: lastMessage.message.translation,
             }
           : null,
-      lastCall: last?.kind === "call" ? { type: last.call.type, state: last.call.state } : null,
+      lastCall:
+        last?.kind === "call"
+          ? { type: last.call.type, state: last.call.state, callerId: last.call.callerId }
+          : null,
       lastAt: last
         ? last.kind === "message"
           ? last.message.createdAt
           : last.call.createdAt
         : new Date().toISOString(),
       unread: c.unread,
+      otherDeliveredAt: c.otherDeliveredAt,
+      otherReadAt: c.otherReadAt,
     };
   }
 
@@ -250,6 +255,16 @@ export class MockBackend {
         this.hub.emit("message", message);
         return message;
       }),
+    listCalls: (page = {}) =>
+      this.wait(() =>
+        this.conversations
+          .flatMap((c) =>
+            c.items.flatMap((i) => (i.kind === "call" ? [{ call: i.call, other: c.other }] : [])),
+          )
+          .filter(({ call }) => !page.before || call.createdAt < page.before)
+          .sort((a, b) => b.call.createdAt.localeCompare(a.call.createdAt))
+          .slice(0, page.limit ?? 50),
+      ),
     startCall: (conversationId, type) =>
       this.wait(() => {
         const c = this.conversation(conversationId);

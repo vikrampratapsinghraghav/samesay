@@ -36,6 +36,6 @@ describe("SettingsScreen", () => {
 
   it("shows your profile from the API", async () => {
     renderWithServices(<SettingsScreen />);
-    expect(await screen.findByText("@vikram")).toBeDefined();
+    expect(await screen.findByText("+971501234567")).toBeDefined();
   });
 });

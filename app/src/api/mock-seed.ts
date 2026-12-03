@@ -23,15 +23,37 @@ export function seedConversations(): MockConversation[] {
     [
       "mexriniso",
       (c, o) => [
+        call(c, o.id, ME.id, "video", "ended", 60 * 5, 24 * 60),
         msg(c, o, o, "Shall we talk this evening?", 40),
         msg(c, ME, o, "Yes, after dinner. Around eight?", 38),
         msg(c, o, o, "Great, I'll wait!", 35),
       ],
       2,
     ],
-    ["dad", (c, o) => [msg(c, o, o, "How are you?", 120)], 1],
-    ["oydin", (c, o) => [msg(c, ME, o, "See you on Sunday!", 60 * 24)], 0],
-    ["james", (c, o) => [msg(c, ME, o, "Thank you!", 60 * 50, { translationStatus: "failed" })], 0],
+    [
+      "dad",
+      (c, o) => [
+        call(c, o.id, ME.id, "audio", "missed", 60 * 6),
+        msg(c, o, o, "How are you?", 120),
+      ],
+      1,
+    ],
+    [
+      "oydin",
+      (c, o) => [
+        call(c, ME.id, o.id, "video", "ended", 60 * 30, 8 * 60),
+        msg(c, ME, o, "See you on Sunday!", 60 * 24),
+      ],
+      0,
+    ],
+    [
+      "james",
+      (c, o) => [
+        call(c, ME.id, o.id, "audio", "missed", 60 * 60),
+        msg(c, ME, o, "Thank you!", 60 * 50, { translationStatus: "failed" }),
+      ],
+      0,
+    ],
     ["bobur", (c, o) => [msg(c, o, o, "Rahmat, juda yaxshi!", 60 * 72)], 0],
     [
       "nilufar",
@@ -53,6 +75,21 @@ export function seedConversations(): MockConversation[] {
       otherReadAt: minutesAgo(30),
     };
   });
+}
+
+function call(
+  conversationId: string,
+  callerId: string,
+  calleeId: string,
+  type: "audio" | "video",
+  state: "ended" | "missed",
+  minutes: number,
+  seconds: number | null = null,
+): TimelineItem {
+  return {
+    kind: "call",
+    call: mockCall(conversationId, callerId, calleeId, type, state, minutesAgo(minutes), seconds),
+  };
 }
 
 function msg(

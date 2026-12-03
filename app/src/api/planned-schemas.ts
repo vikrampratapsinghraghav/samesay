@@ -18,6 +18,8 @@ export const meSchema = z.object({
   lang: z.string(),
   isGuest: z.boolean(),
   hasVoice: z.boolean(),
+  /** E.164; null for guests. */
+  phone: z.string().nullable(),
   usernameChangeableAt: isoDate.nullable(),
   translation: z.object({
     callSecondsLeft: z.number().int().nonnegative(),

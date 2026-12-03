@@ -7,7 +7,7 @@ import { Header } from "../components/ui/header.tsx";
 import { IconButton } from "../components/ui/icon-button.tsx";
 import { SkeletonList } from "../components/ui/skeleton.tsx";
 import { TabBar } from "../components/ui/tab-bar.tsx";
-import { useConversations } from "../api/hooks.ts";
+import { useCalls } from "../api/hooks.ts";
 import { useServices } from "../api/provider.tsx";
 import { useNav } from "../lib/nav.tsx";
 import { callRowFrom } from "./view-models.ts";
@@ -19,6 +19,8 @@ export type CallsState = (typeof CALLS_STATES)[number];
 type MockCall = {
   /** The chat to call back into (live data only). */
   id?: string;
+  /** Unique per call; the chat id repeats when you call someone twice. */
+  key?: string;
   name: string;
   direction: CallDirection;
   duration?: string;
@@ -49,7 +51,7 @@ function Calls({ calls }: { calls: MockCall[] }) {
     <ChatList label="Recent calls">
       {calls.map((call) => (
         <CallRow
-          key={call.name}
+          key={call.key ?? call.name}
           {...call}
           onCallBack={() => {
             callBack(call);
@@ -105,9 +107,10 @@ function Body({ state }: { state: CallsState }) {
   return <Calls calls={CALLS} />;
 }
 
-/** Recent calls from the chat list's last calls (the API has no call history yet). */
+/** Recent calls from GET /api/calls. */
 function LiveBody() {
-  const query = useConversations();
+  const { auth } = useServices();
+  const query = useCalls();
   if (query.isPending) return <SkeletonList label="Loading calls" />;
   if (query.isError) {
     return (
@@ -118,7 +121,7 @@ function LiveBody() {
       />
     );
   }
-  const calls = query.data.flatMap((c) => callRowFrom(c) ?? []);
+  const calls = query.data.map((item) => callRowFrom(item, auth.userId()));
   if (calls.length === 0) return <Body state="empty" />;
   return <Calls calls={calls} />;
 }
