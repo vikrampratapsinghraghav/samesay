@@ -11,8 +11,10 @@ import { DateChip } from "../components/ui/date-chip.tsx";
 import { EmptyState } from "../components/ui/empty-state.tsx";
 import { LanguageBar } from "../components/ui/language-bar.tsx";
 import { OfflineBar } from "../components/ui/offline-bar.tsx";
+import { Alert } from "../components/ui/alert.tsx";
 import { AttachSheet, type PermissionDenied } from "./attach-sheet.tsx";
 import { LoadingHistory } from "./chat-loading.tsx";
+import { LOAD_FAILED } from "./chat-copy.ts";
 import { LiveChat } from "./live-chat.tsx";
 import { ChatSafety } from "./safety-sheets.tsx";
 import { PEOPLE } from "../api/mock-data.ts";
@@ -27,6 +29,7 @@ export const CHAT_STATES = [
   "translating",
   "not-sent",
   "translation-off",
+  "error",
 ] as const;
 export type ChatState = (typeof CHAT_STATES)[number];
 
@@ -155,6 +158,12 @@ function Messages({ messages, translate }: { messages: Message[]; translate: boo
 
 function Body({ state, translate }: { state: ChatState; translate: boolean }) {
   if (state === "loading") return <LoadingHistory />;
+  if (state === "error")
+    return (
+      <Alert kind="error" className={styles.alert}>
+        {LOAD_FAILED}
+      </Alert>
+    );
   if (state === "empty") {
     return (
       <EmptyState

@@ -25,6 +25,7 @@ import { AttachSheet } from "./attach-sheet.tsx";
 import { ChatSafety } from "./safety-sheets.tsx";
 import { LoadingHistory } from "./chat-loading.tsx";
 import styles from "./chat-screen.module.css";
+import { LOAD_FAILED } from "./chat-copy.ts";
 import { bubbleFrom, callLine, type Ticks } from "./view-models.ts";
 
 const timeOf = (item: TimelineItem) =>
@@ -121,7 +122,12 @@ export function LiveChat({ conversationId }: { conversationId: string }) {
 
   let body;
   if (timeline.isPending) body = <LoadingHistory />;
-  else if (timeline.isError) body = <Alert kind="error">{timeline.error.message}</Alert>;
+  else if (timeline.isError)
+    body = (
+      <Alert kind="error" className={styles.alert}>
+        {LOAD_FAILED}
+      </Alert>
+    );
   else if (timeline.data.length === 0) {
     body = (
       <EmptyState
@@ -164,7 +170,11 @@ export function LiveChat({ conversationId }: { conversationId: string }) {
           : {})}
       />
       {!online && <OfflineBar />}
-      {callError && <Alert kind="error">{callError}</Alert>}
+      {callError && (
+        <Alert kind="error" className={styles.alert}>
+          {callError}
+        </Alert>
+      )}
       <div ref={scroller} className={styles.scroll}>
         {body}
       </div>

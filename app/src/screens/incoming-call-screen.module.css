@@ -54,3 +54,7 @@
 .callBack {
   margin-top: var(--s6);
 }
+
+.alert {
+  text-align: left;
+}

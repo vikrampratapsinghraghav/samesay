@@ -1,5 +1,7 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "../api/errors.ts";
+import { mockServices, renderWithServices } from "../test/services.tsx";
 import { IncomingCallScreen } from "./incoming-call-screen.tsx";
 
 afterEach(cleanup);
@@ -24,5 +26,19 @@ describe("IncomingCallScreen", () => {
     expect(screen.getByRole("heading", { name: "Missed call from Mexriniso" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Call back" })).toBeDefined();
     expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
+  });
+
+  it("says why answering failed", async () => {
+    const services = mockServices();
+    const call = services.mock.simulateIncomingCall();
+    vi.spyOn(services.api, "answerCall").mockRejectedValue(
+      new ApiError({ status: 409, code: "CONFLICT", message: "Answered on another phone" }),
+    );
+    renderWithServices(<IncomingCallScreen />, {
+      services,
+      route: { screen: "incoming-call", params: { callId: call.id } },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Answered on another phone");
   });
 });

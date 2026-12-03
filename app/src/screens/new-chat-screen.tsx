@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useConversations } from "../api/hooks.ts";
 import { useServices } from "../api/provider.tsx";
+import { Alert } from "../components/ui/alert.tsx";
 import { Avatar } from "../components/ui/avatar.tsx";
 import { Button } from "../components/ui/button.tsx";
 import { EmptyState } from "../components/ui/empty-state.tsx";
@@ -15,7 +16,13 @@ import { languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";
 import styles from "./new-chat-screen.module.css";
 
-export const NEW_CHAT_STATES = ["default", "no-results", "invite-copied", "loading"] as const;
+export const NEW_CHAT_STATES = [
+  "default",
+  "no-results",
+  "invite-copied",
+  "loading",
+  "error",
+] as const;
 export type NewChatState = (typeof NEW_CHAT_STATES)[number];
 
 type Contact = { name: string; reads: string; online?: boolean; username?: string };
@@ -46,7 +53,11 @@ function InviteRow({ onInvite }: { onInvite: () => void }) {
   );
 }
 
-function ContactRow({ contact }: { contact: Contact }) {
+const CONTACTS_FAILED = "Couldn't load your contacts. Check your connection and try again.";
+
+type OnError = (message: string) => void;
+
+function ContactRow({ contact, onError }: { contact: Contact; onError?: OnError | undefined }) {
   const { go } = useNav();
   const { api } = useServices();
   const open = () => {
@@ -55,9 +66,14 @@ function ContactRow({ contact }: { contact: Contact }) {
       go({ screen: "chat" }, { replace: true });
       return;
     }
-    void api.openConversation(username).then(({ conversationId }) => {
-      go({ screen: "chat", params: { conversationId } }, { replace: true });
-    });
+    api.openConversation(username).then(
+      ({ conversationId }) => {
+        go({ screen: "chat", params: { conversationId } }, { replace: true });
+      },
+      (error: unknown) => {
+        onError?.(error instanceof Error ? error.message : "Couldn't open the chat. Try again.");
+      },
+    );
   };
   return (
     <li>
@@ -75,7 +91,15 @@ function ContactRow({ contact }: { contact: Contact }) {
   );
 }
 
-function Contacts({ query, contacts }: { query: string; contacts: Contact[] }) {
+function Contacts({
+  query,
+  contacts,
+  onError,
+}: {
+  query: string;
+  contacts: Contact[];
+  onError?: OnError;
+}) {
   const needle = query.trim().toLocaleLowerCase();
   const found = contacts.filter(
     (c) => c.name.toLocaleLowerCase().includes(needle) || c.username?.includes(needle),
@@ -96,7 +120,7 @@ function Contacts({ query, contacts }: { query: string; contacts: Contact[] }) {
       <h2 className={styles.group}>On Samesay</h2>
       <ul className={styles.list} aria-label="On Samesay">
         {found.map((contact) => (
-          <ContactRow key={contact.name} contact={contact} />
+          <ContactRow key={contact.name} contact={contact} onError={onError} />
         ))}
       </ul>
     </>
@@ -117,8 +141,15 @@ function LiveContacts({ query }: { query: string }) {
     enabled: USERNAME.test(typed),
     retry: false,
   });
+  const [openError, setOpenError] = useState<string | null>(null);
   if (chats.isPending) return <SkeletonList rows={4} label="Loading contacts" />;
-  const known: Contact[] = (chats.data ?? []).map((c) => ({
+  if (chats.isError)
+    return (
+      <Alert kind="error" className={styles.alert}>
+        {CONTACTS_FAILED}
+      </Alert>
+    );
+  const known: Contact[] = chats.data.map((c) => ({
     name: c.other.name,
     username: c.other.username,
     reads: languageName(c.other.lang),
@@ -131,7 +162,16 @@ function LiveContacts({ query }: { query: string }) {
           { name: person.name, username: person.username, reads: languageName(person.lang) },
         ]
       : known;
-  return <Contacts query={lookup.isFetching ? "" : query} contacts={contacts} />;
+  return (
+    <>
+      {openError && (
+        <Alert kind="error" className={styles.alert}>
+          {openError}
+        </Alert>
+      )}
+      <Contacts query={lookup.isFetching ? "" : query} contacts={contacts} onError={setOpenError} />
+    </>
+  );
 }
 
 export function NewChatScreen({ state }: { state?: NewChatState }) {
@@ -165,6 +205,10 @@ export function NewChatScreen({ state }: { state?: NewChatState }) {
           <LiveContacts query={query} />
         ) : state === "loading" ? (
           <SkeletonList rows={4} label="Loading contacts" />
+        ) : state === "error" ? (
+          <Alert kind="error" className={styles.alert}>
+            {CONTACTS_FAILED}
+          </Alert>
         ) : (
           <Contacts query={query} contacts={CONTACTS} />
         )}

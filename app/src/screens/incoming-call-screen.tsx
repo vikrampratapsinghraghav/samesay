@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { useCall, useCallAction, useConversations, useMe } from "../api/hooks.ts";
 import { languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";
+import { Alert } from "../components/ui/alert.tsx";
 import styles from "./incoming-call-screen.module.css";
 
 export const INCOMING_CALL_STATES = ["video", "voice", "missed"] as const;
@@ -106,6 +107,11 @@ function LiveIncoming({ callId }: { callId: string }) {
   };
   return (
     <main className={styles.screen}>
+      {action.isError && (
+        <Alert kind="error" className={styles.alert}>
+          {action.error.message}
+        </Alert>
+      )}
       <Ringing
         kind={c.type === "video" ? "video" : "voice"}
         caller={caller}

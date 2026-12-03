@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import { renderWithServices } from "../test/services.tsx";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "../api/errors.ts";
+import { mockServices, renderWithServices } from "../test/services.tsx";
 import { NewChatScreen } from "./new-chat-screen.tsx";
 
 afterEach(cleanup);
@@ -47,5 +48,29 @@ describe("NewChatScreen", () => {
   it("shows skeleton rows while contacts load", () => {
     renderWithServices(<NewChatScreen state="loading" />);
     expect(screen.getByRole("status", { name: "Loading contacts" })).toBeDefined();
+  });
+
+  it("says so when contacts can't load", async () => {
+    const services = mockServices();
+    vi.spyOn(services.api, "listConversations").mockRejectedValue(
+      new ApiError({ status: 429, code: "RATE_LIMITED", message: "Slow down" }),
+    );
+    renderWithServices(<NewChatScreen />, { services });
+    expect((await screen.findByRole("alert")).textContent).toContain("Couldn't load your contacts");
+  });
+
+  it("says so when a chat can't be opened", async () => {
+    const services = mockServices();
+    vi.spyOn(services.api, "openConversation").mockRejectedValue(
+      new ApiError({ status: 503, code: "SERVICE_UNAVAILABLE", message: "Try again in a minute" }),
+    );
+    renderWithServices(<NewChatScreen />, { services });
+    fireEvent.click(await screen.findByRole("button", { name: /Dad/ }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Try again in a minute");
+  });
+
+  it("has a fixed error look for the gallery", () => {
+    renderWithServices(<NewChatScreen state="error" />);
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load your contacts");
   });
 });

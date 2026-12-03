@@ -86,3 +86,7 @@
   font: var(--text-chip);
   color: var(--ink-2);
 }
+
+.alert {
+  margin: var(--s3) var(--s4);
+}

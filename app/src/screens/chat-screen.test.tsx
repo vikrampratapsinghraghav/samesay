@@ -65,4 +65,16 @@ describe("ChatScreen", () => {
     expect(screen.getByText("Yes, after dinner. Around eight?")).toBeDefined();
     expect(screen.queryByText("Ha, kechki ovqatdan keyin. Soat sakkizlarda?")).toBeNull();
   });
+
+  it("says so when messages can't load", () => {
+    render(<ChatScreen state="error" />);
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load messages");
+  });
+
+  it("opens block and report from the header", () => {
+    render(<ChatScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    expect(screen.getByRole("button", { name: "Block Mexriniso" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Report Mexriniso" })).toBeDefined();
+  });
 });

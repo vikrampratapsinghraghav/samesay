@@ -43,3 +43,7 @@
   flex-direction: column;
   align-items: flex-end;
 }
+
+.alert {
+  margin: var(--s3) var(--s4);
+}
