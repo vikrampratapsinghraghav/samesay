@@ -9,6 +9,7 @@ function inMemory(tokens?: CallTokens) {
   const now = () => new Date();
   return createCalls({
     store: createMemoryCallStore({ members: { ab: ["a", "b"] }, now }),
+    people: () => Promise.resolve([]),
     ringer: realtimeOnlyRinger,
     tokens,
     now,

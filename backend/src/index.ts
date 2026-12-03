@@ -113,6 +113,7 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
   });
   const calls = createCalls({
     store: callStore,
+    people: (ids) => profiles.people(ids),
     ringer,
     tokens: livekit?.tokens,
     logger: log,

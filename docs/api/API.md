@@ -1,6 +1,6 @@
 # Samesay API: the contract between the backend and the app
 
-One file both sides build against. **✅ live** endpoints exist on `main` with tests. **🔜 planned** ones are being built in the backend now: their shapes here are the target, so the app can build against them (with a mock) in parallel. When a planned endpoint ships, its status flips to ✅ and its shape moves into `@samesay/contracts`. A shape change is made here first, in the same PR.
+One file both sides build against. **✅ live** endpoints exist on `main` with tests. **🔜 planned** ones are being built in the backend now: their shapes here are the target, so the app can build against them (with a mock) in parallel. When a planned endpoint ships, its status flips to ✅ and its shape moves into `@samesay/contracts` (Me, voice, features, report and call history included). A shape change is made here first, in the same PR.
 
 Shared zod schemas live in `packages/contracts/src/index.ts` (`@samesay/contracts`). Parse every response with them; never copy a shape into the app.
 
@@ -67,6 +67,7 @@ type Me = {
   isGuest: boolean;
   hasVoice: boolean;                // a ready cloned voice
   usernameChangeableAt: string | null; // null = can change now
+  phone: string | null;             // E.164, e.g. "+998901234567"; null for guests
   translation: { callSecondsLeft: number; chatCharactersLeft: number }; // today, UTC
 };
 ```
@@ -97,10 +98,14 @@ A guest who signs in with a phone number keeps the same user id (Supabase `linkI
 
 Shapes (`@samesay/contracts`): `publicMessageSchema`, `publicConversationSchema`, `timelineItemSchema` (`{ kind: "message", message } | { kind: "call", call }`).
 
+`PublicConversation` also carries (✅):
+- `lastCall.callerId`: incoming or outgoing.
+- `otherDeliveredAt`, `otherReadAt` (iso or null): the other person's ticks when the chat opens. Realtime on `conversation_members` keeps them current after that.
+
 - `translationStatus`: `pending` (translating), `done` (show `translation` big, `body` small), `failed` (show `body`, offer "Try again"), `none` (same language).
 - The send request waits for the translation (usually 1–3 s, at most ~20 s). Show the message at once from local state with a clock icon, then replace it with the reply.
 - Offline: queue sends with their `clientId` and send them on reconnect; a repeat is never doubled.
-- Ticks: sent = saved; delivered = the other person's `last_delivered_at` ≥ `createdAt`; read = their `last_read_at` ≥ `createdAt` (from Realtime on `conversation_members`).
+- Ticks: sent = saved; delivered = the other person's delivered mark ≥ `createdAt`; read = their read mark ≥ `createdAt`. Start from `otherDeliveredAt` / `otherReadAt` in the chat list, then follow Realtime on `conversation_members` (`last_delivered_at`, `last_read_at`).
 - 🔜 Sending to someone who blocked you, or whom you blocked: 403 `FORBIDDEN` "You can't message this person".
 - 🔜 Spam limit: 429 past 30 messages a minute in one chat.
 
@@ -109,6 +114,7 @@ Shapes (`@samesay/contracts`): `publicMessageSchema`, `publicConversationSchema`
 | | Endpoint | Body | Returns |
 |---|---|---|---|
 | ✅ | `POST /api/calls` | `{ conversationId, type: "audio" \| "video" }` | 201 `{ call }` ringing; 200 `{ call }` when it joined the call already ringing between you, or a `busy` record; 403 not your chat; 429 more than 5 rings an hour to them |
+| ✅ | `GET /api/calls` | `?before=<iso>&limit=1..100` (50) | `{ items: { call: PublicCall, other: PublicPerson }[] }`, your calls in every chat, newest first: the Calls tab. Incoming = `call.calleeId` is you. `other` is `PublicPerson` |
 | ✅ | `GET /api/calls/:id` | | `{ call }` (an overdue ring comes back `missed`) |
 | ✅ | `POST /api/calls/:id/answer` | `{ device }` | `{ call }`; 409 answered elsewhere, 410 ended |
 | ✅ | `POST /api/calls/:id/decline` | | `{ call }` |

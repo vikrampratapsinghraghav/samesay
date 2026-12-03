@@ -3,6 +3,7 @@ import {
   TRANSLATOR_AGENT,
   callIdentity,
   publicCallSchema,
+  publicConversationSchema,
   publicMessageSchema,
   timelineItemSchema,
   typingChannel,
@@ -86,6 +87,32 @@ describe("contracts", () => {
     expect(publicMessageSchema.safeParse(message).success).toBe(true);
     expect(timelineItemSchema.safeParse({ kind: "message", message }).success).toBe(true);
     expect(timelineItemSchema.safeParse({ kind: "message", call: message }).success).toBe(false);
+  });
+
+  it("a chat-list row says who placed the last call and how far the other person has read", () => {
+    const row = {
+      id: "f0000000-0000-4000-8000-000000000001",
+      other: {
+        id: "b0000000-0000-4000-8000-000000000001",
+        name: "Anna",
+        username: "anna",
+        lang: "uz",
+      },
+      lastMessage: null,
+      lastCall: {
+        type: "audio",
+        state: "missed",
+        callerId: "b0000000-0000-4000-8000-000000000001",
+      },
+      lastAt: "2026-12-01T12:00:00.000Z",
+      unread: 0,
+      otherDeliveredAt: "2026-12-01T12:00:05.000Z",
+      otherReadAt: null,
+    };
+    expect(publicConversationSchema.parse(row)).toEqual(row);
+    expect(publicConversationSchema.safeParse({ ...row, otherReadAt: undefined }).success).toBe(
+      false,
+    );
   });
 
   it("names a chat's typing channel", () => {

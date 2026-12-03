@@ -213,6 +213,9 @@ type ConversationListRow = {
   last_translation: string | null;
   last_call_type: string | null;
   last_call_state: string | null;
+  last_call_caller_id: string | null;
   last_at: string;
   unread: number;
+  other_delivered_at: string | null;
+  other_read_at: string | null;
 };

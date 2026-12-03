@@ -5,7 +5,7 @@ import { toPublicCall } from "../features/calls/call-view.js";
 import type { Calls } from "../features/calls/create-calls.js";
 import type { AppEnv } from "../middleware/context.js";
 import { requireSecret } from "../middleware/secret-guard.js";
-import { body, deviceId, me } from "./request.js";
+import { body, deviceId, me, query } from "./request.js";
 
 export interface CallsRouteDeps extends Calls {
   auth: MiddlewareHandler<AppEnv>;
@@ -18,6 +18,13 @@ export interface CallsRouteDeps extends Calls {
 const startSchema = z.strictObject({ conversationId: z.uuid(), type: z.enum(["audio", "video"]) });
 const deviceSchema = z.strictObject({ device: deviceId });
 const callId = z.uuid();
+const historySchema = z.strictObject({
+  before: z.iso
+    .datetime({ offset: true })
+    .transform((s) => new Date(s))
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
 
 const idParam = (c: Context<AppEnv>): string => {
   const parsed = callId.safeParse(c.req.param("id"));
@@ -34,6 +41,13 @@ export function callsRoute(deps: CallsRouteDeps) {
       const input = await body(c, startSchema);
       const { call, created } = await deps.start({ callerId: me(c), ...input });
       return c.json({ call: toPublicCall(call) }, created && call.state === "ringing" ? 201 : 200);
+    })
+    .get("/", async (c) => {
+      const { before, limit } = query(c, historySchema);
+      const items = await deps.list({ userId: me(c), limit, ...(before ? { before } : {}) });
+      return c.json({
+        items: items.map(({ call, other }) => ({ call: toPublicCall(call), other })),
+      });
     })
     .get("/:id", async (c) => {
       const call = await deps.get({ actorId: me(c), callId: idParam(c) });

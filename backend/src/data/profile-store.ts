@@ -16,6 +16,8 @@ export interface ProfileStore {
   languages(userIds: readonly string[]): Promise<CallPerson[]>;
   /** Seconds of translated calls since midnight UTC (finished, plus any still going). */
   translatedSecondsToday(userId: string): Promise<number>;
+  /** Several people by id, for lists (call history). Never a phone number or voice id. */
+  people(ids: readonly string[]): Promise<Person[]>;
   /** Someone by exact username (lowercase), or null. Never a phone number or voice id. */
   findByUsername(username: string): Promise<Person | null>;
 }
@@ -72,6 +74,23 @@ export function createSupabaseProfileStore(db: SupabaseAdmin): ProfileStore {
         z.number().int().nonnegative(),
         await db.rpc("translated_seconds_today", { p_user: userId }),
       );
+    },
+
+    async people(ids) {
+      if (ids.length === 0) return [];
+      const rows = parseRows(
+        personRow,
+        await db
+          .from("profiles")
+          .select("id, display_name, username, lang")
+          .in("id", [...ids]),
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        name: r.display_name,
+        username: r.username,
+        lang: r.lang,
+      }));
     },
 
     async findByUsername(username) {

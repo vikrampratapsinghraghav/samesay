@@ -101,10 +101,13 @@ describe("Supabase conversation store", () => {
       last_sender_id: A,
       last_body: "See you at 7",
       last_translation: null,
-      last_call_type: null,
-      last_call_state: null,
+      last_call_type: "video",
+      last_call_state: "missed",
+      last_call_caller_id: B,
       last_at: "2026-12-01T12:00:00+00:00",
       unread: 1,
+      other_delivered_at: "2026-12-01T12:00:05+00:00",
+      other_read_at: null,
     };
     const ok = fake(() => ({ json: [row] }));
     expect(await ok.conversations.list(B)).toMatchObject([
@@ -112,8 +115,10 @@ describe("Supabase conversation store", () => {
         conversationId: CONV,
         other: { name: "Anna" },
         lastMessage: { body: "See you at 7" },
-        lastCall: null,
+        lastCall: { type: "video", state: "missed", callerId: B },
         unread: 1,
+        otherDeliveredAt: new Date("2026-12-01T12:00:05Z"),
+        otherReadAt: null,
       },
     ]);
     const odd = fake(() => ({ json: [{ ...row, unread: -1 }] }));

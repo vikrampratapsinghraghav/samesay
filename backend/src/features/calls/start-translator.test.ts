@@ -33,6 +33,7 @@ function setup({
         ),
       translatedSecondsToday: (id) => Promise.resolve(usedToday[id] ?? 0),
       findByUsername: () => Promise.resolve(null),
+      people: () => Promise.resolve([]),
     },
     markTranslated: (callId) => {
       marked.push(callId);
@@ -111,6 +112,7 @@ describe("start the translator", () => {
           Promise.resolve([{ userId: "vikram", lang: "en", voiceId: null, isGuest: false }]),
         translatedSecondsToday: () => Promise.resolve(0),
         findByUsername: () => Promise.resolve(null),
+        people: () => Promise.resolve([]),
       },
       markTranslated: () => Promise.resolve(),
       dispatch: {

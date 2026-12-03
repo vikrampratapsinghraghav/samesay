@@ -32,9 +32,15 @@ describe("what apps see of chats", () => {
         lang: "uz",
       },
       lastMessage: null,
-      lastCall: { type: "video", state: "missed" },
+      lastCall: {
+        type: "video",
+        state: "missed",
+        callerId: "a0000000-0000-4000-8000-000000000001",
+      },
       lastAt: AT,
       unread: 2,
+      otherDeliveredAt: AT,
+      otherReadAt: null,
     });
     expect(publicConversationSchema.parse(row)).toEqual(row);
   });
