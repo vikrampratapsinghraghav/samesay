@@ -12,6 +12,8 @@ export interface ConversationsRouteDeps extends Chats {
   auth: MiddlewareHandler<AppEnv>;
   /** Per-person request limit; runs after `auth`. */
   limit: MiddlewareHandler<AppEnv>;
+  /** The `translation` kill switch, on retrying a translation. */
+  translationOn: MiddlewareHandler<AppEnv>;
 }
 
 const MAX_MESSAGE = 2000;
@@ -78,7 +80,7 @@ export function conversationsRoute(deps: ConversationsRouteDeps) {
       const { message, created } = await deps.send({ senderId: me(c), conversationId, ...input });
       return c.json({ message: toPublicMessage(message) }, created ? 201 : 200);
     })
-    .post("/:id/messages/:messageId/retry", async (c) => {
+    .post("/:id/messages/:messageId/retry", deps.translationOn, async (c) => {
       const conversationId = idParam(c);
       const messageId = z.uuid().safeParse(c.req.param("messageId"));
       if (!messageId.success) throw new NotFoundError("Message not found");

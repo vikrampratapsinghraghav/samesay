@@ -36,7 +36,14 @@ function setup({
   configured = true,
   left = 100,
   spamLeft = 29,
-}: { translator?: ChatTranslator; configured?: boolean; left?: number; spamLeft?: number } = {}) {
+  translationOn = () => Promise.resolve(true),
+}: {
+  translator?: ChatTranslator;
+  configured?: boolean;
+  left?: number;
+  spamLeft?: number;
+  translationOn?: () => Promise<boolean>;
+} = {}) {
   let blocked = false;
   const notified: { recipientId: string; message: StoredMessage }[] = [];
   let t = Date.parse("2026-12-01T12:00:00Z");
@@ -68,6 +75,7 @@ function setup({
     ...stores,
     budget,
     translator: configured ? (translator ?? fake) : undefined,
+    translationOn,
     onSent: (sent) => {
       notified.push(sent);
       return Promise.resolve();
@@ -87,6 +95,25 @@ function setup({
 }
 
 describe("send a message", () => {
+  it("translation switched off (or unknown): the message arrives untranslated, nothing spent", async () => {
+    for (const translationOn of [
+      () => Promise.resolve(false),
+      () => Promise.reject(new Error("db down")),
+    ]) {
+      const { send, stores, asked, takes } = setup({ translationOn });
+      const chat = await stores.conversations.open(VIKRAM.id, ANNA.id);
+      const { message } = await send({
+        senderId: VIKRAM.id,
+        conversationId: chat,
+        text: "See you at 7",
+        clientId: id(1),
+      });
+      expect(message.translationStatus).toBe("failed");
+      expect(asked).toEqual([]);
+      expect(takes).toEqual([]);
+    }
+  });
+
   it("saves it, translates it into the reader's language, and counts the characters", async () => {
     const { send, stores, asked, takes } = setup();
     const chat = await stores.conversations.open(VIKRAM.id, ANNA.id);

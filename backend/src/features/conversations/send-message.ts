@@ -43,6 +43,8 @@ interface TranslateDeps {
   messages: MessageStore;
   budget: Pick<RateLimitStore, "take">;
   translator: ChatTranslator | undefined;
+  /** The `translation` kill switch; off, or unknown, means no translation and nothing spent. */
+  translationOn?: (() => Promise<boolean>) | undefined;
   logger?: Logger;
 }
 
@@ -50,10 +52,17 @@ interface TranslateDeps {
  * Translates one message within the sender's daily character budget, with a few earlier
  * messages as context. Never rejects: any problem is the outcome `failed` (logged).
  */
-function createTranslate({ messages, budget, translator, logger }: TranslateDeps) {
+function createTranslate({
+  messages,
+  budget,
+  translator,
+  translationOn = () => Promise.resolve(true),
+  logger,
+}: TranslateDeps) {
   return async (message: StoredMessage, to: string, isGuest: boolean) => {
     try {
       if (!translator) throw new Error("translation not configured");
+      if (!(await translationOn())) throw new Error("translation switched off");
       const limit = CHAT_CHARACTERS_PER_DAY[isGuest ? "guest" : "user"];
       const left = await budget.take(
         chatBudgetKey(message.senderId),
@@ -101,6 +110,7 @@ export function createSendMessage({
   profiles,
   budget,
   translator,
+  translationOn,
   onSent = () => Promise.resolve(),
   logger,
 }: {
@@ -111,6 +121,7 @@ export function createSendMessage({
   budget: Pick<RateLimitStore, "take">;
   /** Left out when Claude isn't configured: messages between languages arrive untranslated. */
   translator: ChatTranslator | undefined;
+  translationOn?: () => Promise<boolean>;
   /** Runs once for each new message, after translation (notifies the reader); must never reject. */
   onSent?: (sent: { recipientId: string; message: StoredMessage }) => Promise<void>;
   logger?: Logger;
@@ -119,6 +130,7 @@ export function createSendMessage({
     messages,
     budget,
     translator,
+    translationOn,
     ...(logger ? { logger } : {}),
   });
 
@@ -177,6 +189,7 @@ export function createRetryTranslation({
   profiles,
   budget,
   translator,
+  translationOn,
   logger,
 }: {
   conversations: Pick<ConversationStore, "otherMember">;
@@ -184,12 +197,14 @@ export function createRetryTranslation({
   profiles: Pick<ProfileStore, "languages">;
   budget: Pick<RateLimitStore, "take">;
   translator: ChatTranslator | undefined;
+  translationOn?: () => Promise<boolean>;
   logger?: Logger;
 }) {
   const translate = createTranslate({
     messages,
     budget,
     translator,
+    translationOn,
     ...(logger ? { logger } : {}),
   });
   return async ({

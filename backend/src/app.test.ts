@@ -1,4 +1,8 @@
 import {
+  adminAuditSchema,
+  adminUsageSchema,
+  featuresSchema,
+  type Features,
   blockedPeopleSchema,
   reportFiledSchema,
   meSchema,
@@ -14,7 +18,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createApp, type AppDeps } from "./app.js";
 import { readinessReportSchema } from "./domain/readiness.js";
-import { RateLimitedError } from "./errors/app-error.js";
+import { RateLimitedError, ServiceUnavailableError } from "./errors/app-error.js";
 import { errorEnvelopeSchema } from "./errors/envelope.js";
 import type { AuthVerifier } from "./domain/guards.js";
 import { createCalls } from "./features/calls/create-calls.js";
@@ -32,6 +36,10 @@ import { StoreRefusal } from "./data/store-refusal.js";
 import { createLogger } from "./lib/logger.js";
 import { requireAuth } from "./middleware/auth-guard.js";
 import { requireQuota } from "./middleware/quota-guard.js";
+import { requireAdmin, requireSwitch } from "./middleware/switch-guard.js";
+import { createKillSwitches } from "./features/kill-switches/kill-switches.js";
+import { createAdmin } from "./features/admin/admin.js";
+import type { AuditEntry } from "./data/admin-store.js";
 import type { QuotaStore } from "./domain/guards.js";
 
 const allowAll: QuotaStore = { consume: () => Promise.resolve({ allowed: true, remaining: 99 }) };
@@ -197,7 +205,7 @@ describe("call API (/api/calls)", () => {
   const CONV = "cccccccc-0000-4000-8000-000000000003";
   const SWEEP = "sweep-secret-that-is-at-least-32-chars";
 
-  function callApi(quota: QuotaStore = allowAll) {
+  function callApi(quota: QuotaStore = allowAll, callsEnabled = true) {
     // For the test only: the bearer token is the user id.
     const verifier: AuthVerifier = {
       verify: (token) =>
@@ -225,6 +233,7 @@ describe("call API (/api/calls)", () => {
         ...calls,
         auth: requireAuth(verifier, { timeoutMs: 100 }),
         limit: requireQuota(quota, { cost: 1, timeoutMs: 100 }),
+        callsOn: requireSwitch(() => Promise.resolve(callsEnabled), "Calls are switched off"),
         sweepSecret: SWEEP,
       },
     });
@@ -250,6 +259,18 @@ describe("call API (/api/calls)", () => {
     const res = await api(A, "POST", "", { conversationId: CONV, type: "audio" });
     return { res, id: ((await res.json()) as { call: { id: string } }).call.id };
   }
+
+  it("calls switched off: starting is 503, the rest still works", async () => {
+    const res = await callApi(allowAll, false)(A, "POST", "", {
+      conversationId: CONV,
+      type: "audio",
+    });
+    expect(res.status).toBe(503);
+    expect(errorEnvelopeSchema.parse(await res.json()).error.message).toBe(
+      "Calls are switched off",
+    );
+    expect((await callApi(allowAll, false)(A, "GET", "")).status).toBe(200);
+  });
 
   it("needs sign-in", async () => {
     const res = await callApi()(null, "POST", "", { conversationId: CONV, type: "audio" });
@@ -507,7 +528,12 @@ describe("people and chats (/api/people, /api/conversations)", () => {
     const { app } = setup({
       bodyLimitBytes: 64 * 1024,
       people: { findPerson: chats.findPerson, auth, limit },
-      conversations: { ...chats, auth, limit },
+      conversations: {
+        ...chats,
+        auth,
+        limit,
+        translationOn: requireSwitch(() => Promise.resolve(true), "Translation is switched off"),
+      },
       blocks: { ...createBlocks({ blocks: blockStore, profiles: stores.profiles }), auth, limit },
       reports: {
         ...createReports({
@@ -892,5 +918,136 @@ describe("your account (/api/me, /api/usernames)", () => {
     });
     expect(res.headers.get("access-control-allow-methods")).toMatch(/PATCH/);
     expect(res.headers.get("access-control-allow-methods")).toMatch(/PUT/);
+  });
+});
+
+describe("operations (/api/features, /api/admin)", () => {
+  const ADMIN = "a4000000-0000-4000-8000-000000000001";
+  const USER = "b4000000-0000-4000-8000-000000000002";
+
+  function opsApi({ failRead = false, failAudit = false } = {}) {
+    let stored: Features = { calls: true, translation: true, voiceCloning: true };
+    const audited: AuditEntry[] = [];
+    const featureStore = {
+      all: () => (failRead ? Promise.reject(new Error("db down")) : Promise.resolve(stored)),
+      set: (name: keyof Features, enabled: boolean) => {
+        stored = { ...stored, [name]: enabled };
+        return Promise.resolve();
+      },
+    };
+    const switches = createKillSwitches({ store: featureStore, now: () => new Date() });
+    const verifier: AuthVerifier = {
+      verify: (token) =>
+        Promise.resolve([ADMIN, USER].includes(token) ? { userId: token, kind: "user" } : null),
+    };
+    const auth = requireAuth(verifier, { timeoutMs: 100 });
+    const limit = requireQuota(allowAll, { cost: 1, timeoutMs: 100 });
+    const admin = createAdmin({
+      store: {
+        audit: (entry) => {
+          if (failAudit) return Promise.reject(new ServiceUnavailableError());
+          audited.unshift(entry);
+          return Promise.resolve();
+        },
+        recentAudit: (n) =>
+          Promise.resolve(
+            audited
+              .slice(0, n)
+              .map((e, i) => ({ ...e, id: audited.length - i, createdAt: new Date(0) })),
+          ),
+        usage: (days) =>
+          Promise.resolve(
+            Array.from({ length: days }, (_, i) => ({
+              day: `2026-12-0${String(i + 1)}`,
+              newPeople: 0,
+              activePeople: 1,
+              messages: 2,
+              translatedMessages: 1,
+              calls: 0,
+              answeredCalls: 0,
+              callMinutes: 0,
+              translatedCallMinutes: 0,
+            })),
+          ),
+      },
+      features: featureStore,
+      onSwitched: switches.forget,
+      logger: createLogger({ level: "error", write: () => undefined }),
+    });
+    const { app } = setup({
+      features: { current: switches.current, auth, limit },
+      admin: { ...admin, auth, limit, admin: requireAdmin(new Set([ADMIN])) },
+    });
+    const api = (as: string, method: string, path: string, json?: unknown) =>
+      app.request(path, {
+        method,
+        headers: {
+          authorization: `Bearer ${as}`,
+          ...(json === undefined ? {} : { "content-type": "application/json" }),
+        },
+        ...(json === undefined ? {} : { body: JSON.stringify(json) }),
+      });
+    return { api, audited };
+  }
+
+  it("GET /api/features says what's on; can't tell is 503", async () => {
+    const res = await opsApi().api(USER, "GET", "/api/features");
+    expect(res.status).toBe(200);
+    expect(featuresSchema.parse(await res.json())).toEqual({
+      calls: true,
+      translation: true,
+      voiceCloning: true,
+    });
+    expect((await opsApi({ failRead: true }).api(USER, "GET", "/api/features")).status).toBe(503);
+  });
+
+  it("an admin flips a switch; everyone sees it at once on this server", async () => {
+    const { api, audited } = opsApi();
+    const res = await api(ADMIN, "PUT", "/api/admin/features/calls", { enabled: false });
+    expect(res.status).toBe(200);
+    expect(featuresSchema.parse(await res.json()).calls).toBe(false);
+    expect(featuresSchema.parse(await (await api(USER, "GET", "/api/features")).json()).calls).toBe(
+      false,
+    );
+    expect(audited[0]).toMatchObject({ adminId: ADMIN, action: "feature.set", target: "calls" });
+  });
+
+  it("anyone else gets a plain 404 on every admin route, and nothing is audited", async () => {
+    const { api, audited } = opsApi();
+    for (const [method, path, json] of [
+      ["PUT", "/api/admin/features/calls", { enabled: false }],
+      ["GET", "/api/admin/usage", undefined],
+      ["GET", "/api/admin/audit", undefined],
+    ] as const) {
+      const res = await api(USER, method, path, json);
+      expect(res.status).toBe(404);
+      expect(errorEnvelopeSchema.parse(await res.json()).error.code).toBe("NOT_FOUND");
+    }
+    expect(audited).toEqual([]);
+  });
+
+  it("usage and audit views; bad input is 400 or 404", async () => {
+    const { api } = opsApi();
+    const usage = await api(ADMIN, "GET", "/api/admin/usage?days=3");
+    expect(adminUsageSchema.parse(await usage.json()).days).toHaveLength(3);
+    expect((await api(ADMIN, "GET", "/api/admin/usage?days=91")).status).toBe(400);
+    expect(
+      (await api(ADMIN, "PUT", "/api/admin/features/teleport", { enabled: true })).status,
+    ).toBe(404);
+    expect((await api(ADMIN, "PUT", "/api/admin/features/calls", { enabled: "no" })).status).toBe(
+      400,
+    );
+    const audit = await api(ADMIN, "GET", "/api/admin/audit?limit=5");
+    expect(adminAuditSchema.parse(await audit.json()).entries.map((e) => e.action)).toEqual([
+      "audit.read",
+      "usage.read",
+    ]);
+  });
+
+  it("no audit row, no admin action: 503", async () => {
+    const { api } = opsApi({ failAudit: true });
+    expect((await api(ADMIN, "PUT", "/api/admin/features/calls", { enabled: false })).status).toBe(
+      503,
+    );
   });
 });

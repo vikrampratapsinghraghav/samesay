@@ -15,6 +15,7 @@ import type { AppEnv } from "./context.js";
 import { errorHandler } from "./error-handler.js";
 import { requireQuota } from "./quota-guard.js";
 import { trackSeen } from "./seen-tracker.js";
+import { requireAdmin, requireSwitch } from "./switch-guard.js";
 
 const user: Principal = { userId: "u1", kind: "user" };
 const okVerifier: AuthVerifier = { verify: () => Promise.resolve(user) };
@@ -134,5 +135,63 @@ describe("trackSeen", () => {
     expect((await call(app)).status).toBe(200);
     expect((await call(app, "/open", null)).status).toBe(200);
     expect(seen).toEqual(["u1"]);
+  });
+});
+
+describe("requireSwitch and requireAdmin", () => {
+  function switched(isOn: () => Promise<boolean>, admins: string[] = ["u1"]) {
+    const app = new Hono<AppEnv>();
+    app.use(requestId());
+    app.onError(errorHandler(createLogger({ level: "error", write: () => undefined })));
+    app.get("/feature", requireSwitch(isOn, "Calls are switched off"), (c) => c.json({}));
+    app.get(
+      "/admin",
+      requireAuth(okVerifier, { timeoutMs: TIMEOUT }),
+      requireAdmin(new Set(admins)),
+      (c) => c.json({}),
+    );
+    return app;
+  }
+
+  it("a switched-on feature passes; off is 503 with its message", async () => {
+    expect(
+      (
+        await call(
+          switched(() => Promise.resolve(true)),
+          "/feature",
+        )
+      ).status,
+    ).toBe(200);
+    const off = await call(
+      switched(() => Promise.resolve(false)),
+      "/feature",
+    );
+    expect(off.status).toBe(503);
+    expect(errorEnvelopeSchema.parse(off.body).error.message).toBe("Calls are switched off");
+  });
+
+  it("a switch that can't be read is not a pass", async () => {
+    const res = await call(
+      switched(() => Promise.reject(new Error("db down"))),
+      "/feature",
+    );
+    expect(res.status).toBe(500);
+  });
+
+  it("admins pass; everyone else gets the plain 404", async () => {
+    expect(
+      (
+        await call(
+          switched(() => Promise.resolve(true)),
+          "/admin",
+        )
+      ).status,
+    ).toBe(200);
+    const stranger = await call(
+      switched(() => Promise.resolve(true), ["someone-else"]),
+      "/admin",
+    );
+    expect(stranger.status).toBe(404);
+    expect(codeOf(stranger.body)).toBe("NOT_FOUND");
   });
 });

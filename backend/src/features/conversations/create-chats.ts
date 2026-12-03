@@ -20,6 +20,7 @@ export function createChats({
   blocks,
   budget,
   translator,
+  translationOn,
   onSent,
   logger,
   now = () => new Date(),
@@ -31,6 +32,8 @@ export function createChats({
   blocks: Pick<BlockStore, "hasBlocked">;
   budget: Pick<RateLimitStore, "take">;
   translator: ChatTranslator | undefined;
+  /** The `translation` kill switch (off or unknown: messages arrive untranslated). */
+  translationOn?: () => Promise<boolean>;
   /** Notifies the reader of a new message; must never reject. */
   onSent?: (sent: { recipientId: string; message: StoredMessage }) => Promise<void>;
   logger?: Logger;
@@ -47,6 +50,7 @@ export function createChats({
       profiles,
       budget,
       translator,
+      ...(translationOn ? { translationOn } : {}),
       ...(onSent ? { onSent } : {}),
       ...(logger ? { logger } : {}),
     }),
@@ -56,6 +60,7 @@ export function createChats({
       profiles,
       budget,
       translator,
+      ...(translationOn ? { translationOn } : {}),
       ...(logger ? { logger } : {}),
     }),
     markSeen: createMarkSeen({ conversations, now }),

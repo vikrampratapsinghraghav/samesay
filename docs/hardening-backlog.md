@@ -33,6 +33,8 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 - [x] LiveKit tokens: apps can publish only microphone and camera, no data. Still to do in the app: accept translations and captions only from the translator
 
 - [ ] A deleted account's access token stays valid until it expires (up to 1 hour; tokens are checked locally). Its profile is gone from `/api/me`, renames and username changes are refused, and group B's contact check refuses messages and calls; a phone registered in that hour is harmless but should also be refused
+- [ ] Admins come from `ADMIN_USER_IDS` (env): removing one needs a redeploy, and an admin's stolen token works for up to an hour. Move to a table with short-lived step-up if more than one person ever administers
+- [ ] No hosted error tracker yet (crashes are `error` log lines only); pick one (free tier or paid) when the owner decides
 
 ## Low
 

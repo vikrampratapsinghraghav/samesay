@@ -188,3 +188,43 @@ export type ReportReason = z.infer<typeof reportReasonSchema>;
 
 /** `POST /api/reports` answers 201 with this. */
 export const reportFiledSchema = z.object({ reportId: z.uuid() });
+
+/** GET /api/features: which features are on right now. Hide what's off; it answers 503. */
+export const featuresSchema = z.object({
+  calls: z.boolean(),
+  translation: z.boolean(),
+  voiceCloning: z.boolean(),
+});
+export type Features = z.infer<typeof featuresSchema>;
+export type FeatureName = keyof Features;
+
+/** GET /api/admin/usage: counts per UTC day, oldest first. Never names or text. */
+export const adminUsageSchema = z.object({
+  days: z.array(
+    z.object({
+      day: z.iso.date(),
+      newPeople: z.number().int().nonnegative(),
+      activePeople: z.number().int().nonnegative(),
+      messages: z.number().int().nonnegative(),
+      translatedMessages: z.number().int().nonnegative(),
+      calls: z.number().int().nonnegative(),
+      answeredCalls: z.number().int().nonnegative(),
+      callMinutes: z.number().int().nonnegative(),
+      translatedCallMinutes: z.number().int().nonnegative(),
+    }),
+  ),
+});
+
+/** GET /api/admin/audit: newest admin actions first. */
+export const adminAuditSchema = z.object({
+  entries: z.array(
+    z.object({
+      id: z.number().int(),
+      adminId: z.uuid(),
+      action: z.string(),
+      target: z.string().nullable(),
+      details: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])),
+      createdAt: isoDate,
+    }),
+  ),
+});

@@ -174,7 +174,19 @@ A blocked person gets the same answers as a stranger where possible (404 finding
 
 | | Endpoint | Returns |
 |---|---|---|
-| 🔜 | `GET /api/features` | `{ calls: boolean, translation: boolean, voiceCloning: boolean }`. Hide what's off. A switched-off feature answers 503 |
+| ✅ | `GET /api/features` | `{ calls: boolean, translation: boolean, voiceCloning: boolean }` (`featuresSchema`). Hide what's off. A switched-off feature answers 503 ("Calls are switched off for now. Try again later"). A flip reaches every server within 15 s |
+
+When `translation` is off, messages still send but arrive with `translationStatus: "failed"` and retry answers 503; calls connect without the translator.
+
+### Admin (not for the app)
+
+Only user ids in `ADMIN_USER_IDS`; anyone else gets 404. Every request is written to the audit log first.
+
+| | Endpoint | Body | Returns |
+|---|---|---|---|
+| ✅ | `PUT /api/admin/features/:name` (`calls`, `translation`, `voiceCloning`) | `{ enabled: boolean }` | `Features` |
+| ✅ | `GET /api/admin/usage?days=7` (1–90) | | `{ days: [{ day, newPeople, activePeople, messages, translatedMessages, calls, answeredCalls, callMinutes, translatedCallMinutes }] }` (`adminUsageSchema`) |
+| ✅ | `GET /api/admin/audit?limit=50` (1–200) | | `{ entries: [{ id, adminId, action, target, details, createdAt }] }` (`adminAuditSchema`), newest first |
 
 ## Building the app against this in parallel
 

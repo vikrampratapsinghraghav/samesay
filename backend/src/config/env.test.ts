@@ -24,7 +24,14 @@ describe("loadEnv", () => {
       BODY_LIMIT_BYTES: 65536,
       READINESS_TIMEOUT_MS: 2000,
       ALLOWED_ORIGINS: [],
+      ADMIN_USER_IDS: [],
     });
+  });
+
+  it("reads admin user ids as a list of uuids", () => {
+    const id = "a4000000-0000-4000-8000-000000000001";
+    expect(loadEnv({ ADMIN_USER_IDS: ` ${id} ,` }).ADMIN_USER_IDS).toEqual([id]);
+    expect(() => loadEnv({ ADMIN_USER_IDS: "vikram" })).toThrow(/ADMIN_USER_IDS/);
   });
 
   it("treats empty strings as unset", () => {
