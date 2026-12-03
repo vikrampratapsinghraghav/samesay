@@ -20,7 +20,7 @@ import { createLiveKitEvents } from "./features/calls/livekit-events.js";
 import { createStartTranslator } from "./features/calls/start-translator.js";
 import { createChats } from "./features/conversations/create-chats.js";
 import { createDevices } from "./features/devices/devices.js";
-import { createMessagePush } from "./features/message-push/message-push.js";
+import { createMessagePush, createMissedCallPush } from "./features/message-push/message-push.js";
 import { databaseProbe } from "./features/readiness/database-probe.js";
 import { createPresence } from "./features/presence/presence.js";
 import { createRateLimit } from "./features/rate-limit/rate-limit.js";
@@ -122,6 +122,13 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
     ...(apns ? { apns } : {}),
     ...(fcm ? { fcm } : {}),
   });
+  const missedCallPush = createMissedCallPush({
+    devices,
+    profiles,
+    logger: log,
+    ...(apns ? { apns } : {}),
+    ...(fcm ? { fcm } : {}),
+  });
   const calls = createCalls({
     store: callStore,
     people: (ids) => profiles.people(ids),
@@ -138,17 +145,19 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
             dispatch: livekit.translator,
             logger: log,
           }),
-          // Everyone (the translator too) leaves the room as soon as the call is over.
-          onFinished: async (call) => {
-            await livekit.rooms.close(call.code).catch((err: unknown) => {
-              log.warn("room not closed", {
-                callId: call.id,
-                error: err instanceof Error ? err.message : String(err),
-              });
-            });
-          },
         }
       : {}),
+    // Everyone (the translator too) leaves the room as soon as the call is over; then a call
+    // that rang out tells the callee they missed it.
+    onFinished: async (call) => {
+      await livekit?.rooms.close(call.code).catch((err: unknown) => {
+        log.warn("room not closed", {
+          callId: call.id,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
+      await missedCallPush(call);
+    },
   });
   const chats = createChats({
     profiles,

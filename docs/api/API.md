@@ -143,7 +143,7 @@ Shapes (`@samesay/contracts`): `publicMessageSchema`, `publicConversationSchema`
 | ✅ `ring` | iPhone VoIP / Android data | `{ event: "ring", callId, code, type, callerName }` → show the incoming call |
 | ✅ `stop` | same | `{ event: "stop", callId, code, type, callerName }` → stop ringing (answered elsewhere, cancelled, missed) |
 | ✅ `message` | iPhone alert / Android notification | title = sender name, body = message in your language (≤ 200 chars), data `{ event: "message", conversationId, messageId }`; grouped per chat. Hide it while that chat is open |
-| 🔜 `missed-call` | same as `message` | "Missed call from Vikram", data `{ event: "missed-call", callId, conversationId }` |
+| ✅ `missed-call` | same as `message` | title = caller's name, body "Missed call" in your language, grouped per chat; data `{ event: "missed-call", callId, conversationId }`. Only for a call that rang out unanswered. |
 
 ## Live updates (Supabase Realtime)
 

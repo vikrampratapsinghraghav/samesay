@@ -1,6 +1,6 @@
 # Design 12: Chat extras (retry, last seen, missed-call push, spam limit)
 
-Status: **building** (group C). Shapes are in `docs/api/API.md`.
+Status: **built** (group C). Shapes are in `docs/api/API.md`.
 
 ```
 POST …/messages/:id/retry ─▶ failed ──(only if still failed)──▶ pending ──▶ Claude ──▶ done | failed
