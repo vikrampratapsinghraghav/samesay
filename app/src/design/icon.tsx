@@ -18,6 +18,7 @@ import {
   CopyIcon,
   DotsThreeIcon,
   FileIcon,
+  FlagIcon,
   GearIcon,
   GlobeSimpleIcon,
   ImageIcon,
@@ -41,6 +42,7 @@ import {
   PictureInPictureIcon,
   PlayIcon,
   PlusIcon,
+  ProhibitIcon,
   ShieldCheckIcon,
   SignOutIcon,
   SpeakerHighIcon,
@@ -113,6 +115,8 @@ const ICONS = {
   "phone-call": PhoneCallIcon,
   "mic-stage": MicrophoneStageIcon,
   copy: CopyIcon,
+  block: ProhibitIcon,
+  flag: FlagIcon,
 } satisfies Record<string, PhosphorIcon>;
 
 export type IconName = keyof typeof ICONS;

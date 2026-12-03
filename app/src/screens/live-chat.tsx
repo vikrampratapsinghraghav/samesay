@@ -22,6 +22,7 @@ import { languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";
 import { useOnline } from "../lib/online.ts";
 import { AttachSheet } from "./attach-sheet.tsx";
+import { ChatSafety } from "./safety-sheets.tsx";
 import { LoadingHistory } from "./chat-loading.tsx";
 import styles from "./chat-screen.module.css";
 import { bubbleFrom, callLine, type Ticks } from "./view-models.ts";
@@ -88,6 +89,7 @@ export function LiveChat({ conversationId }: { conversationId: string }) {
   const { typing, notifyTyping } = useTyping(conversationId);
   const [translate, setTranslate] = useState(true);
   const [attaching, setAttaching] = useState(false);
+  const [safety, setSafety] = useState(false);
   const [callError, setCallError] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -153,6 +155,13 @@ export function LiveChat({ conversationId }: { conversationId: string }) {
         onVideoCall={() => {
           call("video");
         }}
+        {...(chat
+          ? {
+              onMore: () => {
+                setSafety(true);
+              },
+            }
+          : {})}
       />
       {!online && <OfflineBar />}
       {callError && <Alert kind="error">{callError}</Alert>}
@@ -180,6 +189,15 @@ export function LiveChat({ conversationId }: { conversationId: string }) {
         <AttachSheet
           onClose={() => {
             setAttaching(false);
+          }}
+        />
+      )}
+      {safety && chat && (
+        <ChatSafety
+          person={chat.other}
+          onBlocked={back}
+          onClose={() => {
+            setSafety(false);
           }}
         />
       )}

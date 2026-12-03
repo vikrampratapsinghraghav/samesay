@@ -1,6 +1,6 @@
 {
   "name": "@samesay/app",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "The Samesay app: web, iPhone and Android (React + Vite, wrapped with Capacitor).",

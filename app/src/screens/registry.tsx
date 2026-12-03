@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ATTACH_STATES, AttachScreen } from "./attach-screen.tsx";
+import { BLOCKED_STATES, BlockedScreen } from "./blocked-screen.tsx";
 import { CALL_STATES, CallScreen } from "./call-screen.tsx";
 import { CALLS_STATES, CallsScreen } from "./calls-screen.tsx";
 import { CHAT_STATES, ChatScreen } from "./chat-screen.tsx";
@@ -94,5 +95,11 @@ export const SCREENS: ScreenEntry[] = [
     title: "Settings",
     states: SETTINGS_STATES,
     render: (s) => <SettingsScreen {...pick(SETTINGS_STATES, s)} />,
+  },
+  {
+    name: "blocked",
+    title: "Blocked people",
+    states: BLOCKED_STATES,
+    render: (s) => <BlockedScreen {...pick(BLOCKED_STATES, s)} />,
   },
 ];

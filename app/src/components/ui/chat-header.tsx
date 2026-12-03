@@ -11,6 +11,8 @@ type ChatHeaderProps = {
   onBack?: () => void;
   onVoiceCall?: () => void;
   onVideoCall?: () => void;
+  /** Block, report: shown only when given. */
+  onMore?: () => void;
 };
 
 /** Chat header: back, avatar, name and status, voice and video call (SPEC 4.5). */
@@ -22,6 +24,7 @@ export function ChatHeader({
   onBack,
   onVoiceCall,
   onVideoCall,
+  onMore,
 }: ChatHeaderProps) {
   return (
     <header className={styles.head}>
@@ -33,6 +36,7 @@ export function ChatHeader({
       </div>
       <IconButton icon="phone" label="Voice call" tone="plain" onClick={onVoiceCall} />
       <IconButton icon="video" label="Video call" tone="plain" onClick={onVideoCall} />
+      {onMore && <IconButton icon="more" label="More options" tone="plain" onClick={onMore} />}
     </header>
   );
 }

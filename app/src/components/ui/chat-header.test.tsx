@@ -31,4 +31,13 @@ describe("ChatHeader", () => {
     expect(onVoiceCall).toHaveBeenCalledOnce();
     expect(onVideoCall).toHaveBeenCalledOnce();
   });
+
+  it("opens more options when asked, and hides the button otherwise", () => {
+    const onMore = vi.fn();
+    const { rerender } = render(<ChatHeader name="Dad" status="online" />);
+    expect(screen.queryByRole("button", { name: "More options" })).toBeNull();
+    rerender(<ChatHeader name="Dad" status="online" onMore={onMore} />);
+    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    expect(onMore).toHaveBeenCalledOnce();
+  });
 });

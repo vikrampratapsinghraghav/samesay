@@ -14,6 +14,8 @@ import { OfflineBar } from "../components/ui/offline-bar.tsx";
 import { AttachSheet, type PermissionDenied } from "./attach-sheet.tsx";
 import { LoadingHistory } from "./chat-loading.tsx";
 import { LiveChat } from "./live-chat.tsx";
+import { ChatSafety } from "./safety-sheets.tsx";
+import { PEOPLE } from "../api/mock-data.ts";
 import { useNav } from "../lib/nav.tsx";
 import styles from "./chat-screen.module.css";
 
@@ -30,6 +32,7 @@ export type ChatState = (typeof CHAT_STATES)[number];
 
 const ME = { language: "English" };
 const THEM = { name: "Mexriniso", language: "Oʻzbekcha", status: "online" };
+const THEM_PERSON = PEOPLE[0] ?? { id: "", name: THEM.name, username: "mexriniso", lang: "uz" };
 
 type Message = {
   id: string;
@@ -175,6 +178,7 @@ function ChatView({ state = "default", attachOpen = false, permissionDenied }: C
   const { go, back } = useNav();
   const [translate, setTranslate] = useState(state !== "translation-off");
   const [attaching, setAttaching] = useState(attachOpen);
+  const [safety, setSafety] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
 
   // Open at the newest message, like every messenger.
@@ -195,6 +199,9 @@ function ChatView({ state = "default", attachOpen = false, permissionDenied }: C
         }}
         onVideoCall={() => {
           go({ screen: "call", state: "video" });
+        }}
+        onMore={() => {
+          setSafety(true);
         }}
       />
       {state === "offline" && <OfflineBar />}
@@ -221,6 +228,15 @@ function ChatView({ state = "default", attachOpen = false, permissionDenied }: C
           permissionDenied={permissionDenied}
           onClose={() => {
             setAttaching(false);
+          }}
+        />
+      )}
+      {safety && (
+        <ChatSafety
+          person={THEM_PERSON}
+          onBlocked={back}
+          onClose={() => {
+            setSafety(false);
           }}
         />
       )}

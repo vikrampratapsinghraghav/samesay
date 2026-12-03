@@ -99,7 +99,13 @@ export function SettingsScreen({ state }: { state?: SettingsState }) {
                 onChange={setCaptions}
               />
               <SettingsRow icon="bell" label="Notifications" />
-              <SettingsRow icon="shield" label="Privacy" />
+              <SettingsRow
+                icon="block"
+                label="Blocked people"
+                onOpen={() => {
+                  go({ screen: "blocked" });
+                }}
+              />
             </SettingsGroup>
             <SettingsGroup label="Try the app">
               <SettingsRow
