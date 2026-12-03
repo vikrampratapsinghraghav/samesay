@@ -129,6 +129,7 @@ export type Database = {
         Returns: number;
       };
       my_profile: { Args: { p_user: string }; Returns: MyProfileRow[] };
+      delete_account: { Args: { p_user: string }; Returns: undefined };
       set_username: { Args: { p_user: string; p_username: string }; Returns: undefined };
       peek_rate_limit: {
         Args: { p_key: string; p_max: number; p_window_seconds: number };
@@ -179,6 +180,7 @@ type ProfileRow = {
   username: string;
   username_changed_at: string | null;
   voice_id: string | null;
+  deleted_at: string | null;
 };
 
 type MyProfileRow = {

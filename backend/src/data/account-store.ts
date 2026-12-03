@@ -37,12 +37,17 @@ export interface AccountStore {
   usernameOwner(username: string): Promise<string | null>;
   /**
    * Changes the username in one locked step (`set_username()`). Refuses (`StoreRefusal`)
-   * USERNAME_TAKEN, TOO_SOON (changed in the last 30 days) or USERNAME_INVALID.
+   * USERNAME_TAKEN, TOO_SOON (changed in the last 30 days), USERNAME_INVALID or NO_PROFILE.
    */
   setUsername(userId: string, username: string): Promise<void>;
+  /**
+   * Deletes the account in one transaction (`delete_account()`): the messages they sent, push
+   * tokens and the auth user go; the profile stays blank as "Deleted account". A repeat does nothing.
+   */
+  remove(userId: string): Promise<void>;
 }
 
-const usernameRefusal = z.enum(["USERNAME_TAKEN", "TOO_SOON", "USERNAME_INVALID"]);
+const usernameRefusal = z.enum(["USERNAME_TAKEN", "TOO_SOON", "USERNAME_INVALID", "NO_PROFILE"]);
 
 export function createSupabaseAccountStore(db: SupabaseAdmin): AccountStore {
   return {
@@ -57,7 +62,8 @@ export function createSupabaseAccountStore(db: SupabaseAdmin): AccountStore {
           ...(name !== undefined ? { display_name: name } : {}),
           ...(lang !== undefined ? { lang } : {}),
         })
-        .eq("id", userId);
+        .eq("id", userId)
+        .is("deleted_at", null);
       check(error);
     },
 
@@ -73,6 +79,11 @@ export function createSupabaseAccountStore(db: SupabaseAdmin): AccountStore {
       const { error } = await db.rpc("set_username", { p_user: userId, p_username: username });
       const refusal = usernameRefusal.safeParse(error?.message);
       if (refusal.success) throw new StoreRefusal(refusal.data);
+      check(error);
+    },
+
+    async remove(userId) {
+      const { error } = await db.rpc("delete_account", { p_user: userId });
       check(error);
     },
   };

@@ -109,10 +109,17 @@ export function createAccount({
         if (err.code === "USERNAME_INVALID") {
           throw new ValidationError("Usernames are 3–30 letters, digits or _");
         }
+        if (err.code === "NO_PROFILE") throw new NotFoundError("Account not found");
         throw err;
       }
       logger?.info("username changed", { userId });
       return me(userId);
+    },
+
+    /** Deletes the account for good; the app signs out afterwards. */
+    async deleteAccount(userId: string): Promise<void> {
+      await accounts.remove(userId);
+      logger?.info("account deleted", { userId });
     },
   };
 }

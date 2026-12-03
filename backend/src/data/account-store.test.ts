@@ -72,7 +72,26 @@ describe("Supabase account store", () => {
     await expect(store(200, []).accounts.usernameOwner("vikram")).resolves.toBeNull();
   });
 
-  it.each(["USERNAME_TAKEN", "USERNAME_INVALID", "TOO_SOON"] as const)(
+  it("deletes the account through delete_account()", async () => {
+    const { accounts, calls } = store(200, null);
+    await accounts.remove(ID);
+    expect(calls[0]?.url).toContain("/rpc/delete_account");
+    expect(calls[0]?.body).toEqual({ p_user: ID });
+  });
+
+  it("a failed delete is an outage, never a silent success", async () => {
+    await expect(store(500, { message: "boom" }).accounts.remove(ID)).rejects.toMatchObject({
+      status: 503,
+    });
+  });
+
+  it("never renames a deleted account", async () => {
+    const { accounts, calls } = store(200, null);
+    await accounts.update(ID, { name: "Vik" });
+    expect(calls[0]?.url).toContain("deleted_at=is.null");
+  });
+
+  it.each(["USERNAME_TAKEN", "USERNAME_INVALID", "TOO_SOON", "NO_PROFILE"] as const)(
     "turns the database's %s into a refusal",
     async (code) => {
       const err: unknown = await store(400, { message: code, code: "P0001" })

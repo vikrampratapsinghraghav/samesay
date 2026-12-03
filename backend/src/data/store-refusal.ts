@@ -5,7 +5,8 @@ export type RefusalCode =
   | "TOKEN_TAKEN"
   | "USERNAME_TAKEN"
   | "USERNAME_INVALID"
-  | "TOO_SOON";
+  | "TOO_SOON"
+  | "NO_PROFILE";
 
 /** A store's "no" (not an outage): a rule in the database said this can't happen. */
 export class StoreRefusal extends Error {

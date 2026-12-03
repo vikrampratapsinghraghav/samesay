@@ -649,6 +649,10 @@ describe("your account (/api/me, /api/usernames)", () => {
         people.set(id, { ...p, username, usernameChangedAt: new Date() });
         return Promise.resolve();
       },
+      remove: (id) => {
+        people.delete(id);
+        return Promise.resolve();
+      },
     };
     const verifier: AuthVerifier = {
       verify: (token) =>
@@ -729,6 +733,15 @@ describe("your account (/api/me, /api/usernames)", () => {
     expect(again.status).toBe(429);
     expect(errorEnvelopeSchema.parse(await again.json()).error.code).toBe("RATE_LIMITED");
     expect((await api(ME, "PUT", "/api/me/username", { username: "a b" })).status).toBe(400);
+  });
+
+  it('DELETE /api/me needs { confirm: "DELETE" }, then the account is gone', async () => {
+    const api = accountApi();
+    expect((await api(ME, "DELETE", "/api/me")).status).toBe(400);
+    expect((await api(ME, "DELETE", "/api/me", { confirm: "delete" })).status).toBe(400);
+    expect((await api(ME, "GET", "/api/me")).status).toBe(200);
+    expect((await api(ME, "DELETE", "/api/me", { confirm: "DELETE" })).status).toBe(204);
+    expect((await api(ME, "GET", "/api/me")).status).toBe(404);
   });
 
   it("browsers may send PATCH and PUT from allowed origins", async () => {

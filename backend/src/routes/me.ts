@@ -33,6 +33,11 @@ export function meRoute(deps: AccountRouteDeps) {
       const changes = { ...(name ? { name } : {}), ...(lang ? { lang } : {}) };
       return c.json({ me: toPublicMe(await deps.update(me(c), changes)) });
     })
+    .delete("/", async (c) => {
+      await body(c, z.strictObject({ confirm: z.literal("DELETE", 'send "DELETE" to confirm') }));
+      await deps.deleteAccount(me(c));
+      return c.body(null, 204);
+    })
     .put("/username", async (c) => {
       const { username } = await body(c, z.strictObject({ username: usernameSchema }));
       return c.json({ me: toPublicMe(await deps.changeUsername(me(c), username)) });

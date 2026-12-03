@@ -19,7 +19,7 @@ function setup({
   chatLeft = 1500,
 }: {
   account?: Partial<Account>;
-  refusal?: "USERNAME_TAKEN" | "TOO_SOON" | "USERNAME_INVALID";
+  refusal?: "USERNAME_TAKEN" | "TOO_SOON" | "USERNAME_INVALID" | "NO_PROFILE";
   translatedSeconds?: number;
   chatLeft?: number;
 } = {}) {
@@ -46,6 +46,10 @@ function setup({
     setUsername: (_id, username) => {
       if (refusal) return Promise.reject(new StoreRefusal(refusal));
       if (me) me = { ...me, username, usernameChangedAt: NOW };
+      return Promise.resolve();
+    },
+    remove: () => {
+      me = null;
       return Promise.resolve();
     },
   };
@@ -157,8 +161,16 @@ describe("account", () => {
     ["USERNAME_TAKEN", 409, "That username is taken"],
     ["TOO_SOON", 429, "You can change your username once every 30 days"],
     ["USERNAME_INVALID", 400, "Usernames are 3–30 letters, digits or _"],
+    ["NO_PROFILE", 404, "Account not found"],
   ] as const)("the database's %s becomes a %i", async (refusal, status, message) => {
     const { account } = setup({ refusal });
     await expect(account.changeUsername(ID, "anna")).rejects.toMatchObject({ status, message });
+  });
+
+  it("deletes the account and logs it with the id only", async () => {
+    const { account, logs } = setup();
+    await account.deleteAccount(ID);
+    await expect(account.me(ID)).rejects.toMatchObject({ status: 404 });
+    expect(logs).toContainEqual(expect.objectContaining({ msg: "account deleted", userId: ID }));
   });
 });
