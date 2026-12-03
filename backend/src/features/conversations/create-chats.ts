@@ -1,3 +1,4 @@
+import type { BlockStore } from "../../data/block-store.js";
 import type { CallStore } from "../../data/call-store.js";
 import type { ConversationStore, ConversationSummary } from "../../data/conversation-store.js";
 import type { MessageStore, StoredMessage } from "../../data/message-store.js";
@@ -16,6 +17,7 @@ export function createChats({
   conversations,
   messages,
   calls,
+  blocks,
   budget,
   translator,
   onSent,
@@ -26,6 +28,7 @@ export function createChats({
   conversations: ConversationStore;
   messages: MessageStore;
   calls: Pick<CallStore, "listByConversation">;
+  blocks: Pick<BlockStore, "hasBlocked">;
   budget: Pick<RateLimitStore, "take">;
   translator: ChatTranslator | undefined;
   /** Notifies the reader of a new message; must never reject. */
@@ -34,8 +37,8 @@ export function createChats({
   now?: () => Date;
 }) {
   return {
-    findPerson: createFindPerson({ profiles }),
-    open: createOpenConversation({ profiles, conversations }),
+    findPerson: createFindPerson({ profiles, blocks }),
+    open: createOpenConversation({ profiles, conversations, blocks }),
     list: (userId: string): Promise<ConversationSummary[]> => conversations.list(userId),
     messages: createListMessages({ conversations, messages, calls }),
     send: createSendMessage({

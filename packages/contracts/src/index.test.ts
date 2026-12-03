@@ -13,6 +13,8 @@ import {
   userIdOf,
   meSchema,
   appLanguageSchema,
+  reportReasonSchema,
+  blockedPeopleSchema,
 } from "./index.js";
 
 describe("contracts", () => {
@@ -139,5 +141,10 @@ describe("contracts", () => {
         .success,
     ).toBe(false);
     expect(appLanguageSchema.options).toEqual(["en", "uz", "ru"]);
+  });
+
+  it("safety: report reasons and the block list", () => {
+    expect(reportReasonSchema.options).toEqual(["spam", "abuse", "impersonation", "other"]);
+    expect(blockedPeopleSchema.safeParse({ people: [] }).success).toBe(true);
   });
 });

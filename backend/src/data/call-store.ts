@@ -62,7 +62,8 @@ export interface CallChanges {
 export interface CallStore {
   /**
    * Starts a call (or returns the open one between the two, or a busy record). Refuses
-   * (`StoreRefusal`) NOT_A_MEMBER, or RING_LIMIT past `ringLimit` calls an hour to the same person.
+   * (`StoreRefusal`) NOT_A_MEMBER, BLOCKED (either blocked the other, or a deleted account), or
+   * RING_LIMIT past `ringLimit` calls an hour to the same person.
    */
   start(input: {
     callerId: string;
@@ -126,7 +127,9 @@ export function createSupabaseCallStore(db: SupabaseAdmin): CallStore {
         p_ring_limit: ringLimit,
       });
       const refusal = result.error?.message;
-      if (refusal === "NOT_A_MEMBER" || refusal === "RING_LIMIT") throw new StoreRefusal(refusal);
+      if (refusal === "NOT_A_MEMBER" || refusal === "RING_LIMIT" || refusal === "BLOCKED") {
+        throw new StoreRefusal(refusal);
+      }
       const call = first({ data: result.error ? null : [result.data], error: result.error });
       if (!call) throw new ServiceUnavailableError();
       return call;

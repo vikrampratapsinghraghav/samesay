@@ -11,6 +11,7 @@ import type { Logger } from "./lib/logger.js";
 import type { AppEnv } from "./middleware/context.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { requestLogger } from "./middleware/request-logger.js";
+import { blocksRoute, type BlocksRouteDeps } from "./routes/blocks.js";
 import { callsRoute, type CallsRouteDeps } from "./routes/calls.js";
 import { conversationsRoute, type ConversationsRouteDeps } from "./routes/conversations.js";
 import { devicesRoute, type DevicesRouteDeps } from "./routes/devices.js";
@@ -20,6 +21,7 @@ import { meRoute, usernamesRoute, type AccountRouteDeps } from "./routes/me.js";
 import { health } from "./routes/health.js";
 import { peopleRoute, type PeopleRouteDeps } from "./routes/people.js";
 import { readyRoute } from "./routes/ready.js";
+import { reportsRoute, type ReportsRouteDeps } from "./routes/reports.js";
 
 export interface AppDeps {
   logger: Logger;
@@ -38,6 +40,10 @@ export interface AppDeps {
   conversations?: ConversationsRouteDeps;
   /** Your own account and usernames; left out when the database isn't configured. */
   account?: AccountRouteDeps;
+  /** Blocking people; left out when the database isn't configured. */
+  blocks?: BlocksRouteDeps;
+  /** Reporting people; left out when the database isn't configured. */
+  reports?: ReportsRouteDeps;
   /** LiveKit webhooks (room finished); left out when LiveKit isn't configured. */
   livekitEvents?: LiveKitEvents;
 }
@@ -62,6 +68,8 @@ export function createApp({
   people,
   conversations,
   account,
+  blocks,
+  reports,
   livekitEvents,
 }: AppDeps) {
   const app = new Hono<AppEnv>();
@@ -103,6 +111,8 @@ export function createApp({
     app.route("/api/me", meRoute(account));
     app.route("/api/usernames", usernamesRoute(account));
   }
+  if (blocks) app.route("/api/blocks", blocksRoute(blocks));
+  if (reports) app.route("/api/reports", reportsRoute(reports));
   if (livekitEvents) app.route("/api/livekit", livekitRoute(livekitEvents));
 
   app.notFound(notFoundHandler);

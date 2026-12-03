@@ -7,7 +7,8 @@ import {
   CHAT_CHARACTERS_PER_DAY,
   chatBudgetKey,
 } from "../../domain/translation-budget.js";
-import { NotFoundError, ServiceUnavailableError } from "../../errors/app-error.js";
+import { StoreRefusal } from "../../data/store-refusal.js";
+import { ForbiddenError, NotFoundError, ServiceUnavailableError } from "../../errors/app-error.js";
 import type { Logger } from "../../lib/logger.js";
 import type { ChatTranslator } from "../../services/chat-translate.js";
 
@@ -106,14 +107,21 @@ export function createSendMessage({
     const reader = people.find((p) => p.userId === otherId);
     if (!sender || !reader) throw new ServiceUnavailableError();
 
-    const saved = await messages.insert({
-      conversationId,
-      senderId,
-      clientId,
-      body: text,
-      lang: sender.lang,
-      translationStatus: sender.lang === reader.lang ? "none" : "pending",
-    });
+    const saved = await messages
+      .insert({
+        conversationId,
+        senderId,
+        clientId,
+        body: text,
+        lang: sender.lang,
+        translationStatus: sender.lang === reader.lang ? "none" : "pending",
+      })
+      .catch((err: unknown) => {
+        if (err instanceof StoreRefusal && err.code === "BLOCKED") {
+          throw new ForbiddenError("You can't message this person");
+        }
+        throw err;
+      });
     let message = saved.message;
     // Also picks up a resend whose first try stopped before translating.
     if (message.translationStatus === "pending") {

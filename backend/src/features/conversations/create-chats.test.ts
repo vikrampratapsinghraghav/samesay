@@ -19,6 +19,7 @@ function inMemoryChats(people: readonly MemoryPerson[], translator: ChatTranslat
   return createChats({
     ...createMemoryChatStores({ people, now }),
     calls: createMemoryCallStore({ members: {}, now }),
+    blocks: { hasBlocked: () => Promise.resolve(false) },
     budget,
     translator,
     now,

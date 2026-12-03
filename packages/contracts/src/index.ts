@@ -172,3 +172,14 @@ export type Me = z.infer<typeof meSchema>;
 
 /** `GET /api/usernames/:username`. */
 export const usernameAvailabilitySchema = z.object({ available: z.boolean() });
+
+// ---------- safety ----------
+
+/** `GET /api/blocks`: the people you blocked, newest first. */
+export const blockedPeopleSchema = z.object({ people: z.array(publicPersonSchema) });
+
+export const reportReasonSchema = z.enum(["spam", "abuse", "impersonation", "other"]);
+export type ReportReason = z.infer<typeof reportReasonSchema>;
+
+/** `POST /api/reports` answers 201 with this. */
+export const reportFiledSchema = z.object({ reportId: z.uuid() });

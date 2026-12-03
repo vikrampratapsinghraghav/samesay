@@ -100,7 +100,7 @@ Shapes (`@samesay/contracts`): `publicMessageSchema`, `publicConversationSchema`
 - The send request waits for the translation (usually 1–3 s, at most ~20 s). Show the message at once from local state with a clock icon, then replace it with the reply.
 - Offline: queue sends with their `clientId` and send them on reconnect; a repeat is never doubled.
 - Ticks: sent = saved; delivered = the other person's delivered mark ≥ `createdAt`; read = their read mark ≥ `createdAt`. Start from `otherDeliveredAt` / `otherReadAt` in the chat list, then follow Realtime on `conversation_members` (`last_delivered_at`, `last_read_at`).
-- 🔜 Sending to someone who blocked you, or whom you blocked: 403 `FORBIDDEN` "You can't message this person".
+- ✅ Sending to someone who blocked you, or whom you blocked: 403 `FORBIDDEN` "You can't message this person".
 - 🔜 Spam limit: 429 past 30 messages a minute in one chat.
 
 ## Calls
@@ -163,12 +163,12 @@ Realtime rows use database column names (`conversation_id`, `translation_status`
 
 | | Endpoint | Body | Returns |
 |---|---|---|---|
-| 🔜 | `GET /api/blocks` | | `{ people: PublicPerson[] }` |
-| 🔜 | `POST /api/blocks` | `{ userId }` | 204. They can't message, call or open a chat with you; you don't see their new messages |
-| 🔜 | `DELETE /api/blocks/:userId` | | 204 |
-| 🔜 | `POST /api/reports` | `{ userId, messageId?, reason: "spam" \| "abuse" \| "impersonation" \| "other", note?: string (≤ 500) }` | 201 `{ reportId }` |
+| ✅ | `GET /api/blocks` | | `{ people: PublicPerson[] }` (`blockedPeopleSchema`), newest first |
+| ✅ | `POST /api/blocks` | `{ userId }` | 204 (again: 204, nothing changes). Neither of you can message, call or open a new chat with the other. 400 yourself, 404 unknown |
+| ✅ | `DELETE /api/blocks/:userId` | | 204 (also when there was no block) |
+| ✅ | `POST /api/reports` | `{ userId, messageId?, reason: "spam" \| "abuse" \| "impersonation" \| "other", note?: string (≤ 500) }` | 201 `{ reportId }` (`reportFiledSchema`); 400 yourself, 404 unknown person or a message that isn't theirs in your chat, 429 past 20 a day |
 
-A blocked person gets the same answers as a stranger where possible (404), and 403 "You can't message this person" when sending into an existing chat.
+A blocked person gets the same answers as a stranger where possible (404 finding you or opening a new chat), 403 "You can't message this person" when sending into an existing chat, and 403 "You can't call this person" when calling. The same goes for a deleted account. See `docs/design/11-safety.md`.
 
 ## Feature switches — group D
 

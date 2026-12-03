@@ -6,7 +6,11 @@ export type RefusalCode =
   | "USERNAME_TAKEN"
   | "USERNAME_INVALID"
   | "TOO_SOON"
-  | "NO_PROFILE";
+  | "NO_PROFILE"
+  | "BLOCKED"
+  | "SELF_BLOCK"
+  | "SELF_REPORT"
+  | "NO_MESSAGE";
 
 /** A store's "no" (not an outage): a rule in the database said this can't happen. */
 export class StoreRefusal extends Error {

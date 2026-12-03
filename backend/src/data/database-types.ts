@@ -99,6 +99,13 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      blocks: {
+        Row: { blocker_id: string; blocked_id: string; created_at: string };
+        Insert: { blocker_id: string; blocked_id: string; created_at?: string };
+        Update: { blocker_id?: string; blocked_id?: string; created_at?: string };
+        ComputedFields: never;
+        Relationships: [];
+      };
       profiles: {
         Row: ProfileRow;
         Insert: Partial<ProfileRow> & Pick<ProfileRow, "display_name" | "id" | "username">;
@@ -129,6 +136,17 @@ export type Database = {
         Returns: number;
       };
       my_profile: { Args: { p_user: string }; Returns: MyProfileRow[] };
+      block_user: { Args: { p_user: string; p_other: string }; Returns: undefined };
+      file_report: {
+        Args: {
+          p_reporter: string;
+          p_reported: string;
+          p_message: string | null;
+          p_reason: string;
+          p_note: string | null;
+        };
+        Returns: string;
+      };
       delete_account: { Args: { p_user: string }; Returns: undefined };
       set_username: { Args: { p_user: string; p_username: string }; Returns: undefined };
       peek_rate_limit: {

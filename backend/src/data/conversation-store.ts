@@ -1,6 +1,7 @@
 import { callStateSchema } from "@samesay/contracts";
 import { z } from "zod";
 import { check, dbDate, parseRows, parseValue } from "./postgrest.js";
+import { StoreRefusal } from "./store-refusal.js";
 import type { SupabaseAdmin } from "./supabase-client.js";
 
 const summarySchema = z
@@ -68,10 +69,9 @@ const memberRow = z.object({ user_id: z.uuid() });
 export function createSupabaseConversationStore(db: SupabaseAdmin): ConversationStore {
   return {
     async open(userId, otherId) {
-      return parseValue(
-        z.uuid(),
-        await db.rpc("open_conversation", { p_user: userId, p_other: otherId }),
-      );
+      const result = await db.rpc("open_conversation", { p_user: userId, p_other: otherId });
+      if (result.error?.message === "BLOCKED") throw new StoreRefusal("BLOCKED");
+      return parseValue(z.uuid(), result);
     },
 
     async otherMember(conversationId, userId) {

@@ -13,6 +13,7 @@ const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 const REFUSALS: Partial<Record<StoreRefusal["code"], () => AppError>> = {
   NOT_A_MEMBER: () => new ForbiddenError("You can only call people you chat with"),
   RING_LIMIT: () => new RateLimitedError("You've called them a lot this hour. Try again later"),
+  BLOCKED: () => new ForbiddenError("You can't call this person"),
 };
 
 export function newCallCode(): string {

@@ -11,10 +11,13 @@ import { StoreRefusal } from "./store-refusal.js";
 export function createMemoryCallStore({
   members,
   now,
+  canContact = () => true,
 }: {
   /** conversationId → its two members */
   members: Record<string, readonly [string, string]>;
   now: () => Date;
+  /** The block rule (`private.can_contact`): false refuses the call (BLOCKED). */
+  canContact?: (a: string, b: string) => boolean;
 }): CallStore {
   const calls = new Map<string, StoredCall>();
   // "Open" = accepted, or still ringing within its ring time (a stale ring the sweep hasn't
@@ -37,6 +40,7 @@ export function createMemoryCallStore({
           (c.callerId === calleeId && c.calleeId === callerId),
       );
       if (between) return Promise.resolve(between);
+      if (!canContact(callerId, calleeId)) return Promise.reject(new StoreRefusal("BLOCKED"));
       const t = now();
       const hourAgo = t.getTime() - 3_600_000;
       const rangLastHour = [...calls.values()].filter(

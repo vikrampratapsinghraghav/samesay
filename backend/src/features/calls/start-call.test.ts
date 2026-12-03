@@ -68,4 +68,19 @@ describe("start a call", () => {
       new RateLimitedError("You've called them a lot this hour. Try again later"),
     );
   });
+
+  it("calling someone blocked either way is 403", async () => {
+    const store = createMemoryCallStore({
+      members: { ab: ["a", "b"] },
+      now: () => new Date(),
+      canContact: () => false,
+    });
+    const start = createStartCall({
+      store,
+      ringer: { ring: () => Promise.resolve(), stop: () => Promise.resolve() },
+    });
+    await expect(start({ callerId: "a", conversationId: "ab", type: "audio" })).rejects.toEqual(
+      new ForbiddenError("You can't call this person"),
+    );
+  });
 });
