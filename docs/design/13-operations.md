@@ -1,6 +1,6 @@
 # Design 13: Operations (kill switches, admin usage, audit log, error tracking, OpenAPI)
 
-Status: **building** (group D). Shapes are in `docs/api/API.md`.
+Status: **built** (group D). Shapes are in `docs/api/API.md`.
 
 ```
 admin ─PUT /api/admin/features/:name──▶ feature_switches ──(cached 15 s)──▶ guards on calls / translation

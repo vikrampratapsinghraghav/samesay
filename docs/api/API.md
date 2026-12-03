@@ -188,6 +188,10 @@ Only user ids in `ADMIN_USER_IDS`; anyone else gets 404. Every request is writte
 | ✅ | `GET /api/admin/usage?days=7` (1–90) | | `{ days: [{ day, newPeople, activePeople, messages, translatedMessages, calls, answeredCalls, callMinutes, translatedCallMinutes }] }` (`adminUsageSchema`) |
 | ✅ | `GET /api/admin/audit?limit=50` (1–200) | | `{ entries: [{ id, adminId, action, target, details, createdAt }] }` (`adminAuditSchema`), newest first |
 
+## OpenAPI
+
+`docs/api/openapi.json` (OpenAPI 3.1) describes every ✅ endpoint, generated from `@samesay/contracts`. After changing a shape, run `pnpm --filter @samesay/contracts openapi`; a test fails while the file is out of date.
+
 ## Building the app against this in parallel
 
 1. Write one typed client in `app/src/api/` that parses every response with `@samesay/contracts` and turns error envelopes into one `ApiError { status, code, message, requestId }`.

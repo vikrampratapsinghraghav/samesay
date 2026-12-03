@@ -17,7 +17,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "verify": "pnpm build && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test"
+    "verify": "pnpm build && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test",
+    "openapi": "pnpm build && node scripts/openapi.mjs"
   },
   "dependencies": {
     "zod": "4.6.7"
