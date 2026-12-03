@@ -5,6 +5,11 @@ import { Header } from "../components/ui/header.tsx";
 import { IconButton } from "../components/ui/icon-button.tsx";
 import { SelectButton } from "../components/ui/select-button.tsx";
 import { Icon } from "../design/icon.tsx";
+import { useState } from "react";
+import { useMe, useUpdateMe } from "../api/hooks.ts";
+import { languageSchema, type Language } from "../api/planned-schemas.ts";
+import { Sheet } from "../components/ui/sheet.tsx";
+import { LANGUAGES, languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";
 import form from "./form-screen.module.css";
 import styles from "./setup-screen.module.css";
@@ -40,17 +45,20 @@ function VoiceStatus({ state }: { state: SetupState }) {
   );
 }
 
-function SetupActions({ state }: { state: SetupState }) {
-  const { go } = useNav();
-  const toState = (next: SetupState) => () => {
-    go({ screen: "setup", state: next }, { replace: true });
-  };
-  const toChats = () => {
-    go({ screen: "chats" });
-  };
+function SetupActions({
+  state,
+  onStep,
+  onDone,
+  saving,
+}: {
+  state: SetupState;
+  onStep: (next: SetupState) => void;
+  onDone: () => void;
+  saving: boolean;
+}) {
   if (state === "saved") {
     return (
-      <Button block onClick={toChats}>
+      <Button block onClick={onDone} loading={saving && "Saving…"}>
         Continue
       </Button>
     );
@@ -58,24 +66,67 @@ function SetupActions({ state }: { state: SetupState }) {
   return (
     <>
       {state === "mic-denied" ? (
-        <Button block icon="retry" onClick={toState("recording")}>
+        <Button
+          block
+          icon="retry"
+          onClick={() => {
+            onStep("recording");
+          }}
+        >
           Try again
         </Button>
       ) : (
-        <Button block icon="pause" onClick={toState("saved")}>
+        <Button
+          block
+          icon="pause"
+          onClick={() => {
+            onStep("saved");
+          }}
+        >
           Stop recording
         </Button>
       )}
-      <Button block variant="quiet" onClick={toChats}>
+      <Button block variant="quiet" onClick={onDone} loading={saving && "Saving…"}>
         Skip, use a standard voice
       </Button>
     </>
   );
 }
 
-/** Language and voice set-up, step 2 of 2 (SPEC 5). */
-export function SetupScreen({ state = "recording" }: { state?: SetupState }) {
-  const { back } = useNav();
+/**
+ * Language and voice set-up, step 2 of 2 (SPEC 5). Saves the language with PATCH /api/me.
+ * Recording the voice itself (and POST /api/me/voice) comes with the native audio work.
+ */
+export function SetupScreen({ state }: { state?: SetupState }) {
+  const { go, back } = useNav();
+  const me = useMe();
+  const save = useUpdateMe();
+  const [step, setStep] = useState<SetupState>("recording");
+  const [picked, setPicked] = useState<Language | null>(null);
+  const [picking, setPicking] = useState(false);
+  const live = !state;
+  const shown = state ?? step;
+  const lang = picked ?? languageSchema.catch("en").parse(me.data?.lang);
+
+  const onStep = (next: SetupState) => {
+    if (live) setStep(next);
+    else go({ screen: "setup", state: next }, { replace: true });
+  };
+  const onDone = () => {
+    if (!live) {
+      go({ screen: "chats" });
+      return;
+    }
+    save.mutate(
+      { lang },
+      {
+        onSuccess: () => {
+          go({ screen: "chats" }, { replace: true });
+        },
+      },
+    );
+  };
+
   return (
     <div className={form.screen}>
       <Header
@@ -85,7 +136,16 @@ export function SetupScreen({ state = "recording" }: { state?: SetupState }) {
       />
       <main className={form.body}>
         <Field label="I speak">
-          {(control) => <SelectButton {...control} value="English" icon="globe" />}
+          {(control) => (
+            <SelectButton
+              {...control}
+              value={languageName(lang)}
+              icon="globe"
+              onPick={() => {
+                setPicking(true);
+              }}
+            />
+          )}
         </Field>
         <section className={styles.card} aria-labelledby="voice-title">
           <span className={styles.duo}>
@@ -98,12 +158,35 @@ export function SetupScreen({ state = "recording" }: { state?: SetupState }) {
             Read this out loud for 30 seconds. Your family will hear translations in your voice.
           </p>
           <p className={styles.script}>{SCRIPT}</p>
-          <VoiceStatus state={state} />
+          <VoiceStatus state={shown} />
         </section>
+        {save.isError && <Alert kind="error">{save.error.message}</Alert>}
         <div className={form.actions}>
-          <SetupActions state={state} />
+          <SetupActions state={shown} onStep={onStep} onDone={onDone} saving={save.isPending} />
         </div>
       </main>
+      {picking && (
+        <Sheet
+          title="I speak"
+          onClose={() => {
+            setPicking(false);
+          }}
+        >
+          {LANGUAGES.map(({ code, name }) => (
+            <Button
+              key={code}
+              block
+              variant={code === lang ? "secondary" : "quiet"}
+              onClick={() => {
+                setPicked(languageSchema.catch("en").parse(code));
+                setPicking(false);
+              }}
+            >
+              {name}
+            </Button>
+          ))}
+        </Sheet>
+      )}
     </div>
   );
 }

@@ -1,7 +1,10 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
-/** A place in the app: a screen name from the screen registry, and one of its states. */
-export type Route = { screen: string; state?: string };
+/**
+ * A place in the app: a screen name from the screen registry. `state` (gallery only) forces
+ * one of its fixed looks; without it the screen loads real data. `params` carry ids.
+ */
+export type Route = { screen: string; state?: string; params?: Record<string, string> };
 
 type Nav = {
   route: Route;

@@ -11,8 +11,9 @@ import { DateChip } from "../components/ui/date-chip.tsx";
 import { EmptyState } from "../components/ui/empty-state.tsx";
 import { LanguageBar } from "../components/ui/language-bar.tsx";
 import { OfflineBar } from "../components/ui/offline-bar.tsx";
-import { SkeletonBar } from "../components/ui/skeleton.tsx";
 import { AttachSheet, type PermissionDenied } from "./attach-sheet.tsx";
+import { LoadingHistory } from "./chat-loading.tsx";
+import { LiveChat } from "./live-chat.tsx";
 import { useNav } from "../lib/nav.tsx";
 import styles from "./chat-screen.module.css";
 
@@ -149,28 +150,6 @@ function Messages({ messages, translate }: { messages: Message[]; translate: boo
   );
 }
 
-const SKELETON_BUBBLES = [
-  { side: "theirs", widths: ["90%", "55%"] },
-  { side: "mine", widths: ["80%"] },
-  { side: "theirs", widths: ["70%"] },
-  { side: "mine", widths: ["95%", "60%"] },
-] as const;
-
-/** History loading: bubble-shaped grey bars in the bubbles' place, no spinner (SPEC 4.18). */
-function LoadingHistory() {
-  return (
-    <div role="status" aria-label="Loading messages" className={styles.loading}>
-      {SKELETON_BUBBLES.map(({ side, widths }, i) => (
-        <div key={i} className={side === "mine" ? styles.skeletonMine : styles.skeletonTheirs}>
-          {widths.map((width) => (
-            <SkeletonBar key={width} width={width} />
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function Body({ state, translate }: { state: ChatState; translate: boolean }) {
   if (state === "loading") return <LoadingHistory />;
   if (state === "empty") {
@@ -251,6 +230,11 @@ function ChatView({ state = "default", attachOpen = false, permissionDenied }: C
 
 /** Chat (SPEC 5): header, messages in both languages, language bar, composer. */
 export function ChatScreen(props: ChatScreenProps) {
+  const conversationId = useNav().route.params?.conversationId;
+  // Opened from the chat list: real data. From the gallery (a state): a fixed look.
+  if (conversationId && !props.state && !props.attachOpen) {
+    return <LiveChat conversationId={conversationId} />;
+  }
   // A new state starts fresh (translate switch, sheet), even when the gallery reuses the screen.
   return <ChatView key={props.state ?? "default"} {...props} />;
 }

@@ -14,6 +14,9 @@ import { Sheet } from "../components/ui/sheet.tsx";
 import { SkeletonBar } from "../components/ui/skeleton.tsx";
 import { TabBar } from "../components/ui/tab-bar.tsx";
 import { Toast } from "../components/ui/toast.tsx";
+import { useMe } from "../api/hooks.ts";
+import { useServices } from "../api/provider.tsx";
+import { languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";
 import styles from "./settings-screen.module.css";
 
@@ -34,8 +37,23 @@ function SettingsLoading() {
 }
 
 /** Profile, language and voice tiles, call and app settings, Sign out (SPEC 4.15). */
-export function SettingsScreen({ state = "default" }: { state?: SettingsState }) {
+export function SettingsScreen({ state }: { state?: SettingsState }) {
   const { go } = useNav();
+  const { auth, mock, mode } = useServices();
+  const me = useMe();
+  // Gallery states are fixed looks; otherwise the profile comes from the API.
+  const live = !state;
+  const loading = state === "loading" || (live && me.isPending);
+  const failed = state === "error" || (live && me.isError);
+  const profile =
+    live && me.data
+      ? {
+          name: me.data.name,
+          handle: `@${me.data.username}`,
+          language: languageName(me.data.lang),
+          voice: me.data.hasVoice ? "Recorded" : "Standard voice",
+        }
+      : { name: "Vikram", handle: "+971 50 123 4567", language: "English", voice: "Recorded" };
   const [translate, setTranslate] = useState(true);
   const [captions, setCaptions] = useState(true);
   const [confirmSignOut, setConfirmSignOut] = useState(state === "sign-out");
@@ -43,22 +61,24 @@ export function SettingsScreen({ state = "default" }: { state?: SettingsState })
     <div className={styles.screen}>
       <Header title="Settings" />
       <main className={styles.body}>
-        {state === "loading" ? (
+        {loading ? (
           <SettingsLoading />
         ) : (
           <>
-            {state === "error" && (
+            {failed && (
               <Alert kind="error">
-                Couldn't save your settings. Check your connection and try again.
+                {live
+                  ? "Couldn't load your settings. Check your connection and try again."
+                  : "Couldn't save your settings. Check your connection and try again."}
               </Alert>
             )}
-            <ProfileCard name="Vikram" phone="+971 50 123 4567" />
+            <ProfileCard name={profile.name} phone={profile.handle} />
             <SettingsTiles>
-              <SettingsTile icon="translate" title="My language" value="English" />
+              <SettingsTile icon="translate" title="My language" value={profile.language} />
               <SettingsTile
                 icon="voice"
                 title="My voice"
-                value="Recorded"
+                value={profile.voice}
                 onOpen={() => {
                   go({ screen: "setup" });
                 }}
@@ -85,7 +105,9 @@ export function SettingsScreen({ state = "default" }: { state?: SettingsState })
                 icon="call-in"
                 label="Demo incoming call"
                 onOpen={() => {
-                  go({ screen: "incoming-call" });
+                  // Mock mode: ring for real, so the incoming-call listener opens the screen.
+                  if (live && mode === "mock") mock.simulateIncomingCall();
+                  else go({ screen: "incoming-call", state: "video" });
                 }}
               />
               <SettingsRow
@@ -129,7 +151,9 @@ export function SettingsScreen({ state = "default" }: { state?: SettingsState })
           <Button
             block
             onClick={() => {
-              go({ screen: "welcome" });
+              void auth.signOut().finally(() => {
+                go({ screen: "welcome" });
+              });
             }}
           >
             Sign out

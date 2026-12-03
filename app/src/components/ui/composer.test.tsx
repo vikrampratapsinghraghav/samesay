@@ -39,3 +39,14 @@ describe("Composer", () => {
     expect(onAttach).toHaveBeenCalledOnce();
   });
 });
+
+describe("Composer typing", () => {
+  it("reports typing, but not on every key", () => {
+    const onTyping = vi.fn();
+    render(<Composer writerLanguage="English" onSend={vi.fn()} onTyping={onTyping} />);
+    const box = screen.getByRole("textbox", { name: "Message" });
+    fireEvent.change(box, { target: { value: "H" } });
+    fireEvent.change(box, { target: { value: "Hi" } });
+    expect(onTyping).toHaveBeenCalledOnce();
+  });
+});

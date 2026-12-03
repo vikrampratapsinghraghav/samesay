@@ -2,6 +2,9 @@ import { AnswerButtons } from "../components/ui/call-controls.tsx";
 import { Avatar } from "../components/ui/avatar.tsx";
 import { Button } from "../components/ui/button.tsx";
 import { Icon } from "../design/icon.tsx";
+import { useEffect } from "react";
+import { useCall, useCallAction, useConversations, useMe } from "../api/hooks.ts";
+import { languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";
 import styles from "./incoming-call-screen.module.css";
 
@@ -12,28 +15,44 @@ const CALLER = { name: "Mexriniso", language: "Oʻzbekcha" };
 const MY_LANGUAGE = "English";
 const MISSED_AT = "09:41";
 
-function Ringing({ kind }: { kind: "video" | "voice" }) {
+type Caller = { name: string; language: string; myLanguage: string };
+const MOCK_CALLER: Caller = { ...CALLER, myLanguage: MY_LANGUAGE };
+
+function Ringing({
+  kind,
+  caller = MOCK_CALLER,
+  onAccept,
+  onDecline,
+}: {
+  kind: "video" | "voice";
+  caller?: Caller;
+  onAccept?: () => void;
+  onDecline?: () => void;
+}) {
   const { go, back } = useNav();
   const callType = kind === "video" ? "Video call" : "Voice call";
   return (
     <>
       <div className={styles.top}>
-        <Avatar name={CALLER.name} size="xl" />
-        <h1 className={styles.name}>{CALLER.name}</h1>
+        <Avatar name={caller.name} size="xl" />
+        <h1 className={styles.name}>{caller.name}</h1>
         <p className={styles.sub}>
-          {callType} · speaks {CALLER.language}
+          {callType} · speaks {caller.language}
         </p>
         <p className={styles.pill}>
           <Icon name="translate" size={20} />
-          You'll hear {MY_LANGUAGE}
+          You'll hear {caller.myLanguage}
         </p>
       </div>
       <AnswerButtons
         kind={kind}
-        onDecline={back}
-        onAccept={() => {
-          go({ screen: "call", state: kind }, { replace: true });
-        }}
+        onDecline={onDecline ?? back}
+        onAccept={
+          onAccept ??
+          (() => {
+            go({ screen: "call", state: kind }, { replace: true });
+          })
+        }
       />
     </>
   );
@@ -65,7 +84,51 @@ function Missed() {
 }
 
 /** Incoming call (SPEC 4.19): who is calling, the language you'll hear, Decline / Accept. */
-export function IncomingCallScreen({ state = "video" }: { state?: IncomingCallState }) {
+/** A real incoming call: answer opens the call, decline goes back; ends itself if they hang up. */
+function LiveIncoming({ callId }: { callId: string }) {
+  const { go, back } = useNav();
+  const call = useCall(callId);
+  const action = useCallAction(callId);
+  const chats = useConversations();
+  const me = useMe();
+  const c = call.data;
+  const other = chats.data?.find((chat) => chat.id === c?.conversationId)?.other;
+  const ended = c !== undefined && c.state !== "ringing";
+  useEffect(() => {
+    // Answered on another phone, cancelled or missed: stop showing the ring.
+    if (ended && c.state !== "accepted") back();
+  }, [back, c, ended]);
+  if (!c) return <main className={styles.screen} />;
+  const caller: Caller = {
+    name: other?.name ?? "",
+    language: languageName(other?.lang),
+    myLanguage: languageName(me.data?.lang ?? "en"),
+  };
+  return (
+    <main className={styles.screen}>
+      <Ringing
+        kind={c.type === "video" ? "video" : "voice"}
+        caller={caller}
+        onDecline={() => {
+          // The declined call comes back and the effect above leaves the screen.
+          action.mutate("decline");
+        }}
+        onAccept={() => {
+          action.mutate("answer", {
+            onSuccess: () => {
+              go({ screen: "call", params: { callId } }, { replace: true });
+            },
+          });
+        }}
+      />
+    </main>
+  );
+}
+
+export function IncomingCallScreen({ state }: { state?: IncomingCallState }) {
+  const callId = useNav().route.params?.callId;
+  if (!state && callId) return <LiveIncoming callId={callId} />;
+  state ??= "video";
   return (
     <main className={styles.screen}>
       {state === "missed" ? <Missed /> : <Ringing kind={state} />}

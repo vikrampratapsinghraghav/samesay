@@ -1,12 +1,13 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { renderWithServices } from "../test/services.tsx";
 import { CallsScreen } from "./calls-screen.tsx";
 
 afterEach(cleanup);
 
 describe("CallsScreen", () => {
   it("lists four calls with a call-back button each", () => {
-    render(<CallsScreen />);
+    renderWithServices(<CallsScreen state="default" />);
     const list = screen.getByRole("list", { name: "Recent calls" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(4);
     expect(screen.getByText("Missed")).toBeDefined();
@@ -17,18 +18,18 @@ describe("CallsScreen", () => {
   });
 
   it("shows skeleton rows while loading", () => {
-    render(<CallsScreen state="loading" />);
+    renderWithServices(<CallsScreen state="loading" />);
     expect(screen.getByRole("status", { name: "Loading calls" })).toBeDefined();
   });
 
   it("explains how to make a first call", () => {
-    render(<CallsScreen state="empty" />);
+    renderWithServices(<CallsScreen state="empty" />);
     expect(screen.getByRole("heading", { name: "No calls yet" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Start a chat" })).toBeDefined();
   });
 
   it("says what went wrong and how to retry", () => {
-    render(<CallsScreen state="error" />);
+    renderWithServices(<CallsScreen state="error" />);
     expect(screen.getByRole("alert").textContent).toContain("Couldn't load your calls");
     expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
   });

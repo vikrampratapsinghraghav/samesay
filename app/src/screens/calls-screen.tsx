@@ -7,13 +7,18 @@ import { Header } from "../components/ui/header.tsx";
 import { IconButton } from "../components/ui/icon-button.tsx";
 import { SkeletonList } from "../components/ui/skeleton.tsx";
 import { TabBar } from "../components/ui/tab-bar.tsx";
+import { useConversations } from "../api/hooks.ts";
+import { useServices } from "../api/provider.tsx";
 import { useNav } from "../lib/nav.tsx";
+import { callRowFrom } from "./view-models.ts";
 import styles from "./calls-screen.module.css";
 
 export const CALLS_STATES = ["default", "loading", "empty", "error"] as const;
 export type CallsState = (typeof CALLS_STATES)[number];
 
 type MockCall = {
+  /** The chat to call back into (live data only). */
+  id?: string;
   name: string;
   direction: CallDirection;
   duration?: string;
@@ -27,16 +32,27 @@ const CALLS: MockCall[] = [
   { name: "James", direction: "no-answer" },
 ];
 
-function Calls() {
+function Calls({ calls }: { calls: MockCall[] }) {
   const { go } = useNav();
+  const { api } = useServices();
+  const callBack = (call: MockCall) => {
+    const type = call.media === "video" ? "video" : "audio";
+    if (!call.id) {
+      go({ screen: "call", state: call.media === "video" ? "video" : "voice" });
+      return;
+    }
+    void api.startCall(call.id, type).then((started) => {
+      go({ screen: "call", params: { callId: started.id } });
+    });
+  };
   return (
     <ChatList label="Recent calls">
-      {CALLS.map((call) => (
+      {calls.map((call) => (
         <CallRow
           key={call.name}
           {...call}
           onCallBack={() => {
-            go({ screen: "call", state: call.media === "video" ? "video" : "voice" });
+            callBack(call);
           }}
         />
       ))}
@@ -44,18 +60,11 @@ function Calls() {
   );
 }
 
-function LoadFailed() {
-  const { go } = useNav();
+function LoadFailed({ onRetry }: { onRetry: () => void }) {
   return (
     <div className={styles.error}>
       <Alert kind="error">Couldn't load your calls. Check your connection and try again.</Alert>
-      <Button
-        variant="secondary"
-        icon="retry"
-        onClick={() => {
-          go({ screen: "calls" }, { replace: true });
-        }}
-      >
+      <Button variant="secondary" icon="retry" onClick={onRetry}>
         Try again
       </Button>
     </div>
@@ -65,7 +74,15 @@ function LoadFailed() {
 function Body({ state }: { state: CallsState }) {
   const { go } = useNav();
   if (state === "loading") return <SkeletonList label="Loading calls" />;
-  if (state === "error") return <LoadFailed />;
+  if (state === "error") {
+    return (
+      <LoadFailed
+        onRetry={() => {
+          go({ screen: "calls", state: "default" }, { replace: true });
+        }}
+      />
+    );
+  }
   if (state === "empty") {
     return (
       <EmptyState
@@ -85,11 +102,29 @@ function Body({ state }: { state: CallsState }) {
       />
     );
   }
-  return <Calls />;
+  return <Calls calls={CALLS} />;
+}
+
+/** Recent calls from the chat list's last calls (the API has no call history yet). */
+function LiveBody() {
+  const query = useConversations();
+  if (query.isPending) return <SkeletonList label="Loading calls" />;
+  if (query.isError) {
+    return (
+      <LoadFailed
+        onRetry={() => {
+          void query.refetch();
+        }}
+      />
+    );
+  }
+  const calls = query.data.flatMap((c) => callRowFrom(c) ?? []);
+  if (calls.length === 0) return <Body state="empty" />;
+  return <Calls calls={calls} />;
 }
 
 /** Calls (SPEC 5): header with new call, the call list, the tab bar. */
-export function CallsScreen({ state = "default" }: { state?: CallsState }) {
+export function CallsScreen({ state }: { state?: CallsState }) {
   const { go } = useNav();
   return (
     <main className={styles.screen}>
@@ -105,9 +140,7 @@ export function CallsScreen({ state = "default" }: { state?: CallsState }) {
           />
         }
       />
-      <div className={styles.scroll}>
-        <Body state={state} />
-      </div>
+      <div className={styles.scroll}>{state ? <Body state={state} /> : <LiveBody />}</div>
       <TabBar
         current="calls"
         onNavigate={(tab) => {

@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { App, routeFromPath } from "./app.tsx";
+import { mockServices } from "./test/services.tsx";
 
 afterEach(cleanup);
 
@@ -10,57 +11,63 @@ const tap = (name: string) => {
 const tapLink = (name: string) => {
   fireEvent.click(screen.getByRole("link", { name }));
 };
-const heading = (name: string) => screen.getByRole("heading", { level: 1, name });
+const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
 
-describe("App navigation (mock screens)", () => {
-  it("goes from Welcome through sign-in and setup to Chats", () => {
-    render(<App path="/" />);
+describe("App on mock data", () => {
+  it("goes from Welcome through sign-in and setup to the chat list", async () => {
+    render(<App path="/" services={mockServices()} />);
     tap("Get started");
-    heading("Your phone number");
+    await heading("Your phone number");
     tap("Send code");
-    heading("Enter the code");
-    tap("Back");
-    tap("Send code");
+    await heading("Enter the code");
     fireEvent.paste(screen.getByRole("textbox", { name: "Digit 1 of 6" }), {
       clipboardData: { getData: () => "481920" },
     });
     tap("Continue");
-    heading("Set up");
+    await heading("Set up");
     tap("Stop recording");
     tap("Continue");
-    heading("Chats");
+    await heading("Chats");
+    expect(await screen.findByRole("list", { name: "Chats" })).toBeDefined();
   });
 
-  it("switches tabs and opens a chat, a call and the attach sheet", () => {
-    render(<App path="/screens/chats" />);
+  it("switches tabs, opens a chat, sends a message and gets a translated reply", async () => {
+    render(<App path="/screens/chats" services={mockServices()} />);
     tapLink("Calls");
-    heading("Calls");
+    await heading("Calls");
     tapLink("Settings");
-    heading("Settings");
+    await heading("Settings");
     tapLink("Chats");
-    fireEvent.click(screen.getByRole("button", { name: /Mexriniso/ }));
-    heading("Mexriniso");
+    fireEvent.click(await screen.findByRole("button", { name: /Mexriniso/ }));
+    await heading("Mexriniso");
+    const log = await screen.findByRole("log");
+    expect(within(log).getByText("Great, I'll wait!")).toBeDefined();
+    fireEvent.change(screen.getByRole("textbox", { name: "Message" }), {
+      target: { value: "How are you?" },
+    });
+    tap("Send");
+    expect(await within(log).findByText("Qalaysiz?")).toBeDefined();
+    expect(await within(log).findByText("Thank you!")).toBeDefined();
     tap("Attach");
     expect(screen.getByRole("dialog", { name: "Send" })).toBeDefined();
     tap("Cancel");
-    tap("Voice call");
-    expect(screen.getByText("04:31 · translating")).toBeDefined();
-    tap("End call");
-    expect(screen.getByText(/Call ended/)).toBeDefined();
-    tap("Back to chat");
-    heading("Mexriniso");
     tap("Back");
-    heading("Chats");
+    await heading("Chats");
   });
 
-  it("reaches the incoming call and every screen state from Settings", () => {
-    render(<App path="/screens/settings" />);
-    tap("Demo incoming call");
-    tap("Accept");
-    expect(screen.getByRole("group", { name: "Call controls" })).toBeDefined();
+  it("rings with a demo incoming call from Settings and answers it", async () => {
+    render(<App path="/screens/settings" services={mockServices()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Demo incoming call" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    expect(await screen.findByRole("group", { name: "Call controls" })).toBeDefined();
     tap("End call");
-    tap("All screens and states");
-    heading("All screens");
+    expect(await screen.findByText(/Call ended/)).toBeDefined();
+  });
+
+  it("opens every screen state from Settings", async () => {
+    render(<App path="/screens/settings" services={mockServices()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "All screens and states" }));
+    await heading("All screens");
   });
 });
 

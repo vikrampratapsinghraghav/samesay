@@ -1,4 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { useConversations } from "../api/hooks.ts";
+import { useServices } from "../api/provider.tsx";
 import { Avatar } from "../components/ui/avatar.tsx";
 import { Button } from "../components/ui/button.tsx";
 import { EmptyState } from "../components/ui/empty-state.tsx";
@@ -8,13 +11,14 @@ import { Input } from "../components/ui/input.tsx";
 import { SkeletonList } from "../components/ui/skeleton.tsx";
 import { Toast } from "../components/ui/toast.tsx";
 import { Icon } from "../design/icon.tsx";
+import { languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";
 import styles from "./new-chat-screen.module.css";
 
 export const NEW_CHAT_STATES = ["default", "no-results", "invite-copied", "loading"] as const;
 export type NewChatState = (typeof NEW_CHAT_STATES)[number];
 
-type Contact = { name: string; reads: string; online?: boolean };
+type Contact = { name: string; reads: string; online?: boolean; username?: string };
 
 const CONTACTS: Contact[] = [
   { name: "Mexriniso", reads: "Oʻzbekcha", online: true },
@@ -44,15 +48,20 @@ function InviteRow({ onInvite }: { onInvite: () => void }) {
 
 function ContactRow({ contact }: { contact: Contact }) {
   const { go } = useNav();
+  const { api } = useServices();
+  const open = () => {
+    const { username } = contact;
+    if (!username) {
+      go({ screen: "chat" }, { replace: true });
+      return;
+    }
+    void api.openConversation(username).then(({ conversationId }) => {
+      go({ screen: "chat", params: { conversationId } }, { replace: true });
+    });
+  };
   return (
     <li>
-      <button
-        type="button"
-        className={styles.row}
-        onClick={() => {
-          go({ screen: "chat" }, { replace: true });
-        }}
-      >
+      <button type="button" className={styles.row} onClick={open}>
         <Avatar name={contact.name} online={contact.online ?? false} />
         <span className={styles.body}>
           <span className={styles.name}>
@@ -66,9 +75,11 @@ function ContactRow({ contact }: { contact: Contact }) {
   );
 }
 
-function Contacts({ query }: { query: string }) {
+function Contacts({ query, contacts }: { query: string; contacts: Contact[] }) {
   const needle = query.trim().toLocaleLowerCase();
-  const found = CONTACTS.filter((c) => c.name.toLocaleLowerCase().includes(needle));
+  const found = contacts.filter(
+    (c) => c.name.toLocaleLowerCase().includes(needle) || c.username?.includes(needle),
+  );
   if (found.length === 0) {
     const who = query.trim();
     return (
@@ -93,7 +104,37 @@ function Contacts({ query }: { query: string }) {
 }
 
 /** New chat (SPEC 5): search, invite by link, and contacts on Samesay with the language they read. */
-export function NewChatScreen({ state = "default" }: { state?: NewChatState }) {
+const USERNAME = /^[a-z0-9_]{3,30}$/;
+
+/** People you chat with, plus whoever has exactly the username typed (there's no search API). */
+function LiveContacts({ query }: { query: string }) {
+  const { api } = useServices();
+  const chats = useConversations();
+  const typed = query.trim().toLowerCase();
+  const lookup = useQuery({
+    queryKey: ["person", typed],
+    queryFn: () => api.getPerson(typed),
+    enabled: USERNAME.test(typed),
+    retry: false,
+  });
+  if (chats.isPending) return <SkeletonList rows={4} label="Loading contacts" />;
+  const known: Contact[] = (chats.data ?? []).map((c) => ({
+    name: c.other.name,
+    username: c.other.username,
+    reads: languageName(c.other.lang),
+  }));
+  const person = lookup.data;
+  const contacts =
+    person && !known.some((c) => c.username === person.username)
+      ? [
+          ...known,
+          { name: person.name, username: person.username, reads: languageName(person.lang) },
+        ]
+      : known;
+  return <Contacts query={lookup.isFetching ? "" : query} contacts={contacts} />;
+}
+
+export function NewChatScreen({ state }: { state?: NewChatState }) {
   const { back } = useNav();
   const [query, setQuery] = useState(state === "no-results" ? NO_RESULTS_QUERY : "");
   const [toast, setToast] = useState<ToastMode>(state === "invite-copied" ? "pinned" : null);
@@ -105,7 +146,7 @@ export function NewChatScreen({ state = "default" }: { state?: NewChatState }) {
         <Input
           variant="search"
           aria-label="Search contacts"
-          placeholder="Name or phone number"
+          placeholder={state ? "Name or phone number" : "Name or username"}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -120,10 +161,12 @@ export function NewChatScreen({ state = "default" }: { state?: NewChatState }) {
             }}
           />
         </div>
-        {state === "loading" ? (
+        {!state ? (
+          <LiveContacts query={query} />
+        ) : state === "loading" ? (
           <SkeletonList rows={4} label="Loading contacts" />
         ) : (
-          <Contacts query={query} />
+          <Contacts query={query} contacts={CONTACTS} />
         )}
       </div>
       {toast && (

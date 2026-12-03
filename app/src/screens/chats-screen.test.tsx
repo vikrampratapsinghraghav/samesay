@@ -1,12 +1,13 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { renderWithServices } from "../test/services.tsx";
 import { ChatsScreen } from "./chats-screen.tsx";
 
 afterEach(cleanup);
 
 describe("ChatsScreen", () => {
   it("lists the six chats with the Chats tab open", () => {
-    render(<ChatsScreen />);
+    render(<ChatsScreen state="default" />);
     const list = screen.getByRole("list", { name: "Chats" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(6);
     expect(screen.getByText("Not sent")).toBeDefined();
@@ -35,5 +36,14 @@ describe("ChatsScreen", () => {
     render(<ChatsScreen state="error" />);
     expect(screen.getByRole("alert").textContent).toContain("Couldn't load your chats");
     expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
+  });
+
+  it("loads the chat list from the API", async () => {
+    renderWithServices(<ChatsScreen />);
+    expect(screen.getByRole("status", { name: "Loading chats" })).toBeDefined();
+    const list = await screen.findByRole("list", { name: "Chats" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(list).getByText("Great, I'll wait!")).toBeDefined();
+    expect(within(list).getAllByText(/unread/)).toHaveLength(2);
   });
 });

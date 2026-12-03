@@ -1,4 +1,6 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
+import { ServicesProvider, useServices } from "./api/provider.tsx";
+import { createServices, type Services } from "./api/services.ts";
 import { NavProvider, useNav, type Route } from "./lib/nav.tsx";
 import { ScreenGallery } from "./screens/gallery.tsx";
 import { SCREENS } from "./screens/registry.tsx";
@@ -16,21 +18,50 @@ export function routeFromPath(path: string): Route {
   return state ? { screen, state } : { screen };
 }
 
+let shared: Services | undefined;
+/** One set of services for the app's lifetime. */
+function defaultServices(): Services {
+  shared ??= createServices();
+  return shared;
+}
+
+/** Someone rings you: show the incoming-call screen, wherever you are. */
+function IncomingCalls() {
+  const { live, auth } = useServices();
+  const { go } = useNav();
+  useEffect(
+    () =>
+      live.onCalls((call) => {
+        if (call.state === "ringing" && call.calleeId === auth.userId()) {
+          go({ screen: "incoming-call", params: { callId: call.id } });
+        }
+      }),
+    [auth, go, live],
+  );
+  return null;
+}
+
 function CurrentScreen() {
   const { route } = useNav();
   const entry = SCREENS.find((s) => s.name === route.screen);
   if (!entry) return <ScreenGallery />;
-  const state = entry.states.find((s) => s === route.state) ?? entry.states[0] ?? "";
-  // A new key per screen and state so local UI (switches, sheets) starts fresh.
+  // A new key per screen, state and ids so local UI (switches, sheets) starts fresh.
+  const key = `${entry.name}/${route.state ?? ""}/${JSON.stringify(route.params ?? {})}`;
   return (
-    <div key={`${entry.name}/${state}`} style={{ display: "contents" }}>
-      {entry.render(state)}
+    <div key={key} style={{ display: "contents" }}>
+      {entry.render(route.state)}
     </div>
   );
 }
 
 /** Picks the page from the URL, then the mock screens navigate in memory. */
-export function App({ path = window.location.pathname }: { path?: string }) {
+export function App({
+  path = window.location.pathname,
+  services = defaultServices(),
+}: {
+  path?: string;
+  services?: Services;
+}) {
   if (DesignPage && path === "/design") {
     return (
       <Suspense>
@@ -39,8 +70,11 @@ export function App({ path = window.location.pathname }: { path?: string }) {
     );
   }
   return (
-    <NavProvider initial={routeFromPath(path)}>
-      <CurrentScreen />
-    </NavProvider>
+    <ServicesProvider services={services}>
+      <NavProvider initial={routeFromPath(path)}>
+        <IncomingCalls />
+        <CurrentScreen />
+      </NavProvider>
+    </ServicesProvider>
   );
 }

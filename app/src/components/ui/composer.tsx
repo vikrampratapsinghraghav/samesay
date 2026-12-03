@@ -11,8 +11,12 @@ type ComposerProps = {
   onSend: (text: string) => void;
   onAttach?: () => void;
   onRecord?: () => void;
+  /** Called while typing, at most every 2 s (for the "typing…" broadcast). */
+  onTyping?: () => void;
   className?: string | undefined;
 };
+
+const TYPING_EVERY_MS = 2000;
 
 /** Grow the box with its text; CSS max-height stops it at 5 lines, then it scrolls. */
 function fitHeight(box: HTMLTextAreaElement) {
@@ -21,14 +25,27 @@ function fitHeight(box: HTMLTextAreaElement) {
 }
 
 /** Attach button, message box and send/record button at the bottom of a chat (SPEC 4.12). */
-export function Composer({ writerLanguage, onSend, onAttach, onRecord, className }: ComposerProps) {
+export function Composer({
+  writerLanguage,
+  onSend,
+  onAttach,
+  onRecord,
+  onTyping,
+  className,
+}: ComposerProps) {
   const [text, setText] = useState("");
   const box = useRef<HTMLTextAreaElement>(null);
+  const lastTyping = useRef(0);
   const trimmed = text.trim();
 
   const change = (event: ChangeEvent<HTMLTextAreaElement>) => {
     setText(event.target.value);
     fitHeight(event.target);
+    const now = Date.now();
+    if (onTyping && now - lastTyping.current > TYPING_EVERY_MS) {
+      lastTyping.current = now;
+      onTyping();
+    }
   };
 
   const send = () => {

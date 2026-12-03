@@ -19,7 +19,7 @@ app/
   src/
     screens/     sign-in, chats, chat, calls, you
     calls/       call screen (web), NativeCall bridge, call state from Realtime
-    api/         typed client for /api/calls and /api/devices
+    api/         typed client for every endpoint in docs/api/API.md, mocks for 🔜 ones, Realtime, React Query hooks
     lib/         supabase client
     design/      Warm chat foundations: tokens.css, fonts.css, base.css, icon.tsx
     components/

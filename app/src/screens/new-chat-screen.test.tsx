@@ -1,12 +1,13 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { renderWithServices } from "../test/services.tsx";
 import { NewChatScreen } from "./new-chat-screen.tsx";
 
 afterEach(cleanup);
 
 describe("NewChatScreen", () => {
   it("shows the invite row and each contact's language", () => {
-    render(<NewChatScreen />);
+    renderWithServices(<NewChatScreen state="default" />);
     expect(screen.getByRole("heading", { name: "New chat" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Close" })).toBeDefined();
     expect(screen.getByRole("button", { name: /Invite to Samesay/ })).toBeDefined();
@@ -16,7 +17,7 @@ describe("NewChatScreen", () => {
   });
 
   it("filters contacts as you type", () => {
-    render(<NewChatScreen />);
+    renderWithServices(<NewChatScreen state="default" />);
     fireEvent.change(screen.getByRole("searchbox", { name: "Search contacts" }), {
       target: { value: "jam" },
     });
@@ -25,7 +26,7 @@ describe("NewChatScreen", () => {
   });
 
   it("offers an invite when no one matches", () => {
-    render(<NewChatScreen state="no-results" />);
+    renderWithServices(<NewChatScreen state="no-results" />);
     expect(
       screen.getByRole("heading", { name: "No one called Zarina on Samesay yet" }),
     ).toBeDefined();
@@ -33,18 +34,18 @@ describe("NewChatScreen", () => {
   });
 
   it("confirms the copied invite link", () => {
-    render(<NewChatScreen state="invite-copied" />);
+    renderWithServices(<NewChatScreen state="invite-copied" />);
     expect(screen.getByRole("status").textContent).toContain("Invite link copied");
   });
 
   it("copies the link when the invite row is tapped", () => {
-    render(<NewChatScreen />);
+    renderWithServices(<NewChatScreen state="default" />);
     fireEvent.click(screen.getByRole("button", { name: /Invite to Samesay/ }));
     expect(screen.getByText("Invite link copied")).toBeDefined();
   });
 
   it("shows skeleton rows while contacts load", () => {
-    render(<NewChatScreen state="loading" />);
+    renderWithServices(<NewChatScreen state="loading" />);
     expect(screen.getByRole("status", { name: "Loading contacts" })).toBeDefined();
   });
 });
