@@ -78,6 +78,17 @@ export function conversationsRoute(deps: ConversationsRouteDeps) {
       const { message, created } = await deps.send({ senderId: me(c), conversationId, ...input });
       return c.json({ message: toPublicMessage(message) }, created ? 201 : 200);
     })
+    .post("/:id/messages/:messageId/retry", async (c) => {
+      const conversationId = idParam(c);
+      const messageId = z.uuid().safeParse(c.req.param("messageId"));
+      if (!messageId.success) throw new NotFoundError("Message not found");
+      const message = await deps.retry({
+        senderId: me(c),
+        conversationId,
+        messageId: messageId.data,
+      });
+      return c.json({ message: toPublicMessage(message) });
+    })
     .post("/:id/delivered", async (c) => {
       const conversationId = idParam(c);
       const { upTo } = await body(c, seenSchema);

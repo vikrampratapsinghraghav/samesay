@@ -88,7 +88,7 @@ A guest who signs in with a phone number keeps the same user id (Supabase `linkI
 | ✅ | `POST /api/conversations/:id/messages` | `{ text (1–2000, not blank), clientId }` | 201 `{ message: PublicMessage }`; **200** for a resend with the same `clientId` (same message back) |
 | ✅ | `POST /api/conversations/:id/delivered` | `{ upTo: iso }` | 204; ✓✓ for the sender |
 | ✅ | `POST /api/conversations/:id/read` | `{ upTo: iso }` | 204; read ticks, clears unread |
-| 🔜 | `POST /api/conversations/:id/messages/:messageId/retry` | | `{ message }`; translates a `failed` message again (sender only) |
+| ✅ | `POST /api/conversations/:id/messages/:messageId/retry` | | `{ message }`; translates a `failed` message again (sender only, else 404). `done`/`none` come back as they are; 409 while it is still translating |
 
 Shapes (`@samesay/contracts`): `publicMessageSchema`, `publicConversationSchema`, `timelineItemSchema` (`{ kind: "message", message } | { kind: "call", call }`).
 
@@ -101,7 +101,7 @@ Shapes (`@samesay/contracts`): `publicMessageSchema`, `publicConversationSchema`
 - Offline: queue sends with their `clientId` and send them on reconnect; a repeat is never doubled.
 - Ticks: sent = saved; delivered = the other person's delivered mark ≥ `createdAt`; read = their read mark ≥ `createdAt`. Start from `otherDeliveredAt` / `otherReadAt` in the chat list, then follow Realtime on `conversation_members` (`last_delivered_at`, `last_read_at`).
 - ✅ Sending to someone who blocked you, or whom you blocked: 403 `FORBIDDEN` "You can't message this person".
-- 🔜 Spam limit: 429 past 30 messages a minute in one chat.
+- ✅ Spam limit: 429 "You're sending messages too fast. Wait a moment" past 30 messages a minute from you in one chat.
 
 ## Calls
 

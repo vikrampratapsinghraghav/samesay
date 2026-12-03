@@ -51,6 +51,10 @@ export interface MessageStore {
    * Refuses BLOCKED when either person blocked the other, or the other account is deleted.
    */
   insert(message: NewMessage): Promise<{ message: StoredMessage; created: boolean }>;
+  /** One message by id, or null. */
+  find(id: string): Promise<StoredMessage | null>;
+  /** Moves a `failed` message back to `pending` for another try; null when it wasn't failed. */
+  retry(id: string): Promise<StoredMessage | null>;
   /** Records the translation outcome of a message still pending. */
   setTranslation(
     id: string,
@@ -100,6 +104,25 @@ export function createSupabaseMessageStore(db: SupabaseAdmin): MessageStore {
       )[0];
       if (!existing) throw new ServiceUnavailableError();
       return { message: existing, created: false };
+    },
+
+    async find(id) {
+      return (
+        parseRows(messageRowSchema, await table().select("*").eq("id", id).limit(1))[0] ?? null
+      );
+    },
+
+    async retry(id) {
+      return (
+        parseRows(
+          messageRowSchema,
+          await table()
+            .update({ translation_status: "pending" })
+            .eq("id", id)
+            .eq("translation_status", "failed")
+            .select("*"),
+        )[0] ?? null
+      );
     },
 
     async setTranslation(id, outcome) {

@@ -714,6 +714,27 @@ describe("people and chats (/api/people, /api/conversations)", () => {
     ).toBe(404);
   });
 
+  it("retry: only the sender, only in their chat; a translated message comes back as it is", async () => {
+    const api = chatApi();
+    const chat = await openChat(api);
+    const sent = await api(VIKRAM.id, "POST", `/api/conversations/${chat}/messages`, {
+      text: "Hi",
+      clientId: CLIENT,
+    });
+    const { message } = z.object({ message: publicMessageSchema }).parse(await sent.json());
+    const path = `/api/conversations/${chat}/messages/${message.id}/retry`;
+    const again = await api(VIKRAM.id, "POST", path);
+    expect(again.status).toBe(200);
+    expect(z.object({ message: publicMessageSchema }).parse(await again.json()).message.id).toBe(
+      message.id,
+    );
+    expect((await api(ANNA.id, "POST", path)).status).toBe(404);
+    expect((await api(EVE.id, "POST", path)).status).toBe(404);
+    expect(
+      (await api(VIKRAM.id, "POST", `/api/conversations/${chat}/messages/nope/retry`)).status,
+    ).toBe(404);
+  });
+
   it("nobody can open a chat with themselves", async () => {
     const res = await chatApi()(VIKRAM.id, "POST", "/api/conversations", { username: "vikram" });
     expect(res.status).toBe(400);

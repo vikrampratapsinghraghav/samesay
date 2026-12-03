@@ -155,6 +155,17 @@ export function createMemoryChatStores({
       return Promise.resolve({ message, created: true });
     },
 
+    find: (id) => Promise.resolve(messages.find((m) => m.id === id) ?? null),
+
+    retry(id) {
+      const i = messages.findIndex((m) => m.id === id && m.translationStatus === "failed");
+      const current = messages[i];
+      if (!current) return Promise.resolve(null);
+      const next: StoredMessage = { ...current, translationStatus: "pending" };
+      messages[i] = next;
+      return Promise.resolve(next);
+    },
+
     setTranslation(id, outcome) {
       const i = messages.findIndex((m) => m.id === id && m.translationStatus === "pending");
       const current = messages[i];

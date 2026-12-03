@@ -3,7 +3,7 @@ import { createMemoryChatStores } from "../../data/memory-chat-stores.js";
 import type { StoredMessage } from "../../data/message-store.js";
 import type { RateLimitStore } from "../../data/rate-limit-store.js";
 import type { ChatTranslator } from "../../services/chat-translate.js";
-import { createSendMessage } from "./send-message.js";
+import { createRetryTranslation, createSendMessage } from "./send-message.js";
 
 const VIKRAM = {
   id: "a0000000-0000-4000-8000-000000000001",
@@ -35,7 +35,8 @@ function setup({
   translator,
   configured = true,
   left = 100,
-}: { translator?: ChatTranslator; configured?: boolean; left?: number } = {}) {
+  spamLeft = 29,
+}: { translator?: ChatTranslator; configured?: boolean; left?: number; spamLeft?: number } = {}) {
   let blocked = false;
   const notified: { recipientId: string; message: StoredMessage }[] = [];
   let t = Date.parse("2026-12-01T12:00:00Z");
@@ -46,8 +47,13 @@ function setup({
   });
   const asked: Parameters<ChatTranslator["translate"]>[0][] = [];
   const takes: number[] = [];
+  const spamKeys: [string, number, number][] = [];
   const budget: Pick<RateLimitStore, "take"> = {
-    take: (_key, _max, _window, cost = 1) => {
+    take: (key, max, window, cost = 1) => {
+      if (key.startsWith("chat-spam:")) {
+        spamKeys.push([key, max, window]);
+        return Promise.resolve(spamLeft);
+      }
       takes.push(cost);
       return Promise.resolve(left);
     },
@@ -73,6 +79,7 @@ function setup({
     asked,
     takes,
     notified,
+    spamKeys,
     block: () => {
       blocked = true;
     },
@@ -223,5 +230,108 @@ describe("send a message", () => {
       send({ senderId: ANNA.id, conversationId: chat, text: "Hi", clientId: id(9) }),
     ).rejects.toMatchObject({ status: 403, message: "You can't message this person" });
     expect(notified).toEqual([]);
+  });
+
+  it("counts each send per sender and chat: 30 a minute", async () => {
+    const { send, stores, spamKeys } = setup();
+    const chat = await stores.conversations.open(VIKRAM.id, ANNA.id);
+    await send({ senderId: VIKRAM.id, conversationId: chat, text: "Hi", clientId: id(1) });
+    expect(spamKeys).toEqual([[`chat-spam:${chat}:${VIKRAM.id}`, 30, 60]]);
+  });
+
+  it("the 31st message in a minute in one chat is 429 and isn't saved", async () => {
+    const { send, stores, notified } = setup({ spamLeft: -1 });
+    const chat = await stores.conversations.open(VIKRAM.id, ANNA.id);
+    await expect(
+      send({ senderId: VIKRAM.id, conversationId: chat, text: "Hi", clientId: id(1) }),
+    ).rejects.toMatchObject({
+      status: 429,
+      message: "You're sending messages too fast. Wait a moment",
+    });
+    expect(await stores.messages.page(chat, { limit: 10 })).toEqual([]);
+    expect(notified).toEqual([]);
+  });
+
+  it("strangers get 404 before anything is counted", async () => {
+    const { send, stores, spamKeys } = setup();
+    const chat = await stores.conversations.open(VIKRAM.id, ANNA.id);
+    await expect(
+      send({ senderId: EVE.id, conversationId: chat, text: "Hi", clientId: id(1) }),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(spamKeys).toEqual([]);
+  });
+});
+
+describe("retry a failed translation", () => {
+  async function failedMessage() {
+    const failing: ChatTranslator = { translate: () => Promise.reject(new Error("Claude down")) };
+    const ctx = setup({ translator: failing });
+    const chat = await ctx.stores.conversations.open(VIKRAM.id, ANNA.id);
+    const { message } = await ctx.send({
+      senderId: VIKRAM.id,
+      conversationId: chat,
+      text: "See you at 7",
+      clientId: id(1),
+    });
+    expect(message.translationStatus).toBe("failed");
+    const working: ChatTranslator = { translate: ({ text }) => Promise.resolve(`uz:${text}`) };
+    const retry = createRetryTranslation({
+      ...ctx.stores,
+      budget: { take: () => Promise.resolve(100) },
+      translator: working,
+    });
+    return { ...ctx, chat, message, retry };
+  }
+
+  it("translates a failed message again", async () => {
+    const { retry, chat, message } = await failedMessage();
+    const again = await retry({ senderId: VIKRAM.id, conversationId: chat, messageId: message.id });
+    expect(again).toMatchObject({ translationStatus: "done", translation: "uz:See you at 7" });
+  });
+
+  it("only the sender can retry; others and other chats get 404", async () => {
+    const { retry, chat, message, stores } = await failedMessage();
+    await expect(
+      retry({ senderId: ANNA.id, conversationId: chat, messageId: message.id }),
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(
+      retry({ senderId: EVE.id, conversationId: chat, messageId: message.id }),
+    ).rejects.toMatchObject({ status: 404 });
+    const other = await stores.conversations.open(VIKRAM.id, SAM.id);
+    await expect(
+      retry({ senderId: VIKRAM.id, conversationId: other, messageId: message.id }),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("a translated message comes back as it is", async () => {
+    const { retry, chat, message } = await failedMessage();
+    await retry({ senderId: VIKRAM.id, conversationId: chat, messageId: message.id });
+    const again = await retry({ senderId: VIKRAM.id, conversationId: chat, messageId: message.id });
+    expect(again.translationStatus).toBe("done");
+  });
+
+  it("two taps at once: the second gets 409", async () => {
+    const { chat, message, stores } = await failedMessage();
+    let release: () => void = () => undefined;
+    const slow: ChatTranslator = {
+      translate: ({ text }) =>
+        new Promise((resolve) => {
+          release = () => {
+            resolve(`uz:${text}`);
+          };
+        }),
+    };
+    const retry = createRetryTranslation({
+      ...stores,
+      budget: { take: () => Promise.resolve(100) },
+      translator: slow,
+    });
+    const first = retry({ senderId: VIKRAM.id, conversationId: chat, messageId: message.id });
+    await new Promise((r) => setTimeout(r, 0));
+    await expect(
+      retry({ senderId: VIKRAM.id, conversationId: chat, messageId: message.id }),
+    ).rejects.toMatchObject({ status: 409 });
+    release();
+    await expect(first).resolves.toMatchObject({ translationStatus: "done" });
   });
 });

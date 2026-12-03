@@ -192,4 +192,20 @@ describe("Supabase message store", () => {
       }),
     ).rejects.toEqual(new StoreRefusal("BLOCKED"));
   });
+
+  it("finds one message by id", async () => {
+    const { messages, seen } = fake(() => ({ json: [ROW] }));
+    await expect(messages.find(ROW.id)).resolves.toMatchObject({ id: ROW.id });
+    expect(seen[0]?.search.get("id")).toBe(`eq.${ROW.id}`);
+    await expect(fake(() => ({ json: [] })).messages.find(ROW.id)).resolves.toBeNull();
+  });
+
+  it("retry moves only a failed message back to pending", async () => {
+    const { messages, seen } = fake(() => ({ json: [ROW] }));
+    await expect(messages.retry(ROW.id)).resolves.toMatchObject({ translationStatus: "pending" });
+    expect(seen[0]?.method).toBe("PATCH");
+    expect(seen[0]?.search.get("translation_status")).toBe("eq.failed");
+    expect(seen[0]?.body).toEqual({ translation_status: "pending" });
+    await expect(fake(() => ({ json: [] })).messages.retry(ROW.id)).resolves.toBeNull();
+  });
 });
