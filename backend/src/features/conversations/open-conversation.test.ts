@@ -38,6 +38,7 @@ describe("find someone and open a chat", () => {
       name: "Anna",
       username: "anna",
       lang: "uz",
+      lastSeenAt: null,
     });
   });
 

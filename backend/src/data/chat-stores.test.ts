@@ -98,6 +98,7 @@ describe("Supabase conversation store", () => {
       other_name: "Anna",
       other_username: "anna",
       other_lang: "uz",
+      other_last_seen_at: "2026-12-01T11:00:00+00:00",
       last_message_id: ROW.id,
       last_sender_id: A,
       last_body: "See you at 7",
@@ -114,7 +115,7 @@ describe("Supabase conversation store", () => {
     expect(await ok.conversations.list(B)).toMatchObject([
       {
         conversationId: CONV,
-        other: { name: "Anna" },
+        other: { name: "Anna", lastSeenAt: new Date("2026-12-01T11:00:00Z") },
         lastMessage: { body: "See you at 7" },
         lastCall: { type: "video", state: "missed", callerId: B },
         unread: 1,

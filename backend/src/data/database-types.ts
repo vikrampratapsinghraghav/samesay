@@ -147,6 +147,7 @@ export type Database = {
         };
         Returns: string;
       };
+      touch_last_seen: { Args: { p_user: string }; Returns: undefined };
       delete_account: { Args: { p_user: string }; Returns: undefined };
       set_username: { Args: { p_user: string; p_username: string }; Returns: undefined };
       peek_rate_limit: {
@@ -231,6 +232,7 @@ type ConversationListRow = {
   other_name: string;
   other_username: string;
   other_lang: string;
+  other_last_seen_at: string | null;
   last_message_id: string | null;
   last_sender_id: string | null;
   last_body: string | null;

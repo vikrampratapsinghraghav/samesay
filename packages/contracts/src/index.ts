@@ -107,6 +107,8 @@ export const publicPersonSchema = z.object({
   name: z.string(),
   username: z.string(),
   lang: z.string(),
+  /** When this person last used the app (at most a minute stale), or null if never. */
+  lastSeenAt: isoDate.nullable(),
 });
 export type PublicPerson = z.infer<typeof publicPersonSchema>;
 
@@ -142,6 +144,9 @@ export type TimelineItem = z.infer<typeof timelineItemSchema>;
 
 /** Realtime broadcast channel for "typing…" in one chat (never stored). */
 export const typingChannel = (conversationId: string): string => `typing:${conversationId}`;
+
+/** Realtime presence channel every signed-in app joins (key = user id), for "online now". */
+export const PRESENCE_CHANNEL = "online";
 
 // ---------- your account ----------
 

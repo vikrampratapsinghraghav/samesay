@@ -5,8 +5,8 @@ import { createListCalls } from "./list-calls.js";
 
 const T0 = new Date("2026-12-01T12:00:00Z");
 const PEOPLE: Record<string, Person> = {
-  b: { id: "b", name: "Anna", username: "anna", lang: "uz" },
-  c: { id: "c", name: "Carl", username: "carl", lang: "en" },
+  b: { id: "b", name: "Anna", username: "anna", lang: "uz", lastSeenAt: null },
+  c: { id: "c", name: "Carl", username: "carl", lang: "en", lastSeenAt: null },
 };
 
 function setup() {

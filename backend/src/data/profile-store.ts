@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseRows, parseValue } from "./postgrest.js";
+import { check, dbDate, parseRows, parseValue } from "./postgrest.js";
 import type { SupabaseAdmin } from "./supabase-client.js";
 
 export interface CallPerson {
@@ -20,6 +20,8 @@ export interface ProfileStore {
   people(ids: readonly string[]): Promise<Person[]>;
   /** Someone by exact username (lowercase), or null. Never a phone number or voice id. */
   findByUsername(username: string): Promise<Person | null>;
+  /** Records that someone was just seen (`touch_last_seen()`: writes at most once a minute). */
+  touchLastSeen(userId: string): Promise<void>;
 }
 
 export interface Person {
@@ -27,15 +29,27 @@ export interface Person {
   name: string;
   username: string;
   lang: string;
+  /** When they last used the app; null if never or hidden (deleted account). */
+  lastSeenAt: Date | null;
 }
 
 const nameRow = z.object({ display_name: z.string() });
-const personRow = z.object({
-  id: z.uuid(),
-  display_name: z.string(),
-  username: z.string(),
-  lang: z.string(),
-});
+const personRow = z
+  .object({
+    id: z.uuid(),
+    display_name: z.string(),
+    username: z.string(),
+    lang: z.string(),
+    last_seen_at: dbDate.nullable(),
+  })
+  .transform((r): Person => ({
+    id: r.id,
+    name: r.display_name,
+    username: r.username,
+    lang: r.lang,
+    lastSeenAt: r.last_seen_at,
+  }));
+const PERSON_COLUMNS = "id, display_name, username, lang, last_seen_at";
 const languageRow = z.object({
   id: z.string(),
   lang: z.string(),
@@ -78,33 +92,30 @@ export function createSupabaseProfileStore(db: SupabaseAdmin): ProfileStore {
 
     async people(ids) {
       if (ids.length === 0) return [];
+      return parseRows(
+        personRow,
+        await db
+          .from("profiles")
+          .select(PERSON_COLUMNS)
+          .in("id", [...ids]),
+      );
+    },
+
+    async findByUsername(username) {
       const rows = parseRows(
         personRow,
         await db
           .from("profiles")
-          .select("id, display_name, username, lang")
-          .in("id", [...ids]),
+          .select(PERSON_COLUMNS)
+          .eq("username", username.toLowerCase())
+          .is("deleted_at", null)
+          .limit(1),
       );
-      return rows.map((r) => ({
-        id: r.id,
-        name: r.display_name,
-        username: r.username,
-        lang: r.lang,
-      }));
+      return rows[0] ?? null;
     },
 
-    async findByUsername(username) {
-      const row = parseRows(
-        personRow,
-        await db
-          .from("profiles")
-          .select("id, display_name, username, lang")
-          .eq("username", username.toLowerCase())
-          .limit(1),
-      )[0];
-      return row
-        ? { id: row.id, name: row.display_name, username: row.username, lang: row.lang }
-        : null;
+    async touchLastSeen(userId) {
+      check((await db.rpc("touch_last_seen", { p_user: userId })).error);
     },
   };
 }

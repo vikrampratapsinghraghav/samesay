@@ -12,6 +12,7 @@ const person = (id: string, name: string): Person => ({
   name,
   username: name.toLowerCase(),
   lang: "en",
+  lastSeenAt: null,
 });
 
 function setup() {

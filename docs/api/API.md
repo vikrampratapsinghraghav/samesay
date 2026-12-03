@@ -76,7 +76,7 @@ A guest who signs in with a phone number keeps the same user id (Supabase `linkI
 |---|---|---|
 | ✅ | `GET /api/people/:username` | `{ person: PublicPerson }`; 404 unknown. There's no search or listing |
 
-`PublicPerson = { id, name, username, lang }` (`publicPersonSchema`). 🔜 adds `lastSeenAt: string | null` (group C).
+`PublicPerson = { id, name, username, lang, lastSeenAt }` (`publicPersonSchema`). ✅ `lastSeenAt` (iso or null) moves forward on any signed-in request, at most once a minute.
 
 ## Chats
 
@@ -155,7 +155,7 @@ Use the app's Supabase client with the signed-in session. Row-level security fil
 | ✅ `postgres_changes` on `public.messages`, filter `conversation_id=eq.<id>` | new messages and translations | chat screen; then `POST /delivered` |
 | ✅ `postgres_changes` on `public.conversation_members` | `last_delivered_at`, `last_read_at` | ticks |
 | ✅ broadcast `typing:<conversationId>` (`typingChannel()`) | `{ userId }` while typing; never stored | "typing…" |
-| 🔜 presence `online` | who is online now | green dot; `lastSeenAt` from the API otherwise |
+| ✅ presence `online` (`PRESENCE_CHANNEL`), key = your user id | who is online now (app-only; the backend stores nothing) | green dot; `lastSeenAt` from the API otherwise |
 
 Realtime rows use database column names (`conversation_id`, `translation_status`…). After a reconnect, fill the gap with `GET /messages?after=<newest createdAt you have>`.
 

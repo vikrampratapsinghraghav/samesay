@@ -15,6 +15,7 @@ import {
   appLanguageSchema,
   reportReasonSchema,
   blockedPeopleSchema,
+  publicPersonSchema,
 } from "./index.js";
 
 describe("contracts", () => {
@@ -101,6 +102,7 @@ describe("contracts", () => {
         name: "Anna",
         username: "anna",
         lang: "uz",
+        lastSeenAt: "2026-12-03T10:00:00.000Z",
       },
       lastMessage: null,
       lastCall: {
@@ -146,5 +148,19 @@ describe("contracts", () => {
   it("safety: report reasons and the block list", () => {
     expect(reportReasonSchema.options).toEqual(["spam", "abuse", "impersonation", "other"]);
     expect(blockedPeopleSchema.safeParse({ people: [] }).success).toBe(true);
+  });
+
+  it("a person says when they were last seen (iso or null)", () => {
+    const anna = {
+      id: "b0000000-0000-4000-8000-000000000001",
+      name: "Anna",
+      username: "anna",
+      lang: "uz",
+    };
+    expect(publicPersonSchema.safeParse({ ...anna, lastSeenAt: null }).success).toBe(true);
+    expect(
+      publicPersonSchema.safeParse({ ...anna, lastSeenAt: "2026-12-03T10:00:00.000Z" }).success,
+    ).toBe(true);
+    expect(publicPersonSchema.safeParse(anna).success).toBe(false);
   });
 });

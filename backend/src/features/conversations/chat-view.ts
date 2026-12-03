@@ -22,7 +22,7 @@ export function toPublicMessage(m: StoredMessage): PublicMessage {
 export function toPublicConversation(s: ConversationSummary): PublicConversation {
   return {
     id: s.conversationId,
-    other: s.other,
+    other: { ...s.other, lastSeenAt: s.other.lastSeenAt?.toISOString() ?? null },
     lastMessage: s.lastMessage,
     lastCall: s.lastCall,
     lastAt: s.lastAt.toISOString(),

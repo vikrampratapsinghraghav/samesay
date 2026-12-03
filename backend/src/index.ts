@@ -1,3 +1,4 @@
+import { every } from "hono/combine";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 import { loadEnv, type Env } from "./config/env.js";
@@ -21,6 +22,7 @@ import { createChats } from "./features/conversations/create-chats.js";
 import { createDevices } from "./features/devices/devices.js";
 import { createMessagePush } from "./features/message-push/message-push.js";
 import { databaseProbe } from "./features/readiness/database-probe.js";
+import { createPresence } from "./features/presence/presence.js";
 import { createRateLimit } from "./features/rate-limit/rate-limit.js";
 import { createReports } from "./features/reports/reports.js";
 import { createPushRinger } from "./features/ringing/push-ringer.js";
@@ -28,6 +30,7 @@ import { createSignInCheck } from "./features/sign-in-check/sign-in-check.js";
 import { createLogger, type Logger } from "./lib/logger.js";
 import { requireAuth } from "./middleware/auth-guard.js";
 import { requireQuota } from "./middleware/quota-guard.js";
+import { trackSeen } from "./middleware/seen-tracker.js";
 import { createApnsSender } from "./services/apns.js";
 import { createClaudeChatTranslator } from "./services/chat-translate.js";
 import { createFcmSender } from "./services/fcm.js";
@@ -103,12 +106,13 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
     { timeoutMs: AUTH_TIMEOUT_MS },
   );
   const rateLimits = createSupabaseRateLimitStore(db);
-  const limit = requireQuota(createRateLimit({ store: rateLimits }), {
-    cost: 1,
-    timeoutMs: AUTH_TIMEOUT_MS,
-  });
   const devices = createSupabaseDeviceStore(db);
   const profiles = createSupabaseProfileStore(db);
+  // Every signed-in route: the per-person limit, then last seen (never blocks the request).
+  const limit = every(
+    requireQuota(createRateLimit({ store: rateLimits }), { cost: 1, timeoutMs: AUTH_TIMEOUT_MS }),
+    trackSeen(createPresence({ profiles, now: () => new Date(), logger: log })),
+  );
   const callStore = createSupabaseCallStore(db);
   const blocks = createSupabaseBlockStore(db);
   const ringer = createPushRinger({

@@ -208,7 +208,13 @@ describe("call API (/api/calls)", () => {
       store: createMemoryCallStore({ members: { [CONV]: [A, B] }, now }),
       people: (ids) =>
         Promise.resolve(
-          ids.map((id) => ({ id, name: id === A ? "Vikram" : "Anna", username: "u", lang: "en" })),
+          ids.map((id) => ({
+            id,
+            name: id === A ? "Vikram" : "Anna",
+            username: "u",
+            lang: "en",
+            lastSeenAt: null,
+          })),
         ),
       ringer: realtimeOnlyRinger,
       now,
@@ -455,18 +461,21 @@ describe("people and chats (/api/people, /api/conversations)", () => {
     name: "Vikram",
     username: "vikram",
     lang: "en",
+    lastSeenAt: null,
   };
   const ANNA = {
     id: "bbbbbbbb-0000-4000-8000-000000000002",
     name: "Anna",
     username: "anna",
     lang: "uz",
+    lastSeenAt: null,
   };
   const EVE = {
     id: "eeeeeeee-0000-4000-8000-000000000005",
     name: "Eve",
     username: "eve",
     lang: "en",
+    lastSeenAt: null,
   };
   const CLIENT = "cccccccc-0000-4000-8000-000000000003";
 

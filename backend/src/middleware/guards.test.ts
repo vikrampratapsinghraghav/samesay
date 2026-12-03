@@ -14,6 +14,7 @@ import { requireAuth } from "./auth-guard.js";
 import type { AppEnv } from "./context.js";
 import { errorHandler } from "./error-handler.js";
 import { requireQuota } from "./quota-guard.js";
+import { trackSeen } from "./seen-tracker.js";
 
 const user: Principal = { userId: "u1", kind: "user" };
 const okVerifier: AuthVerifier = { verify: () => Promise.resolve(user) };
@@ -111,5 +112,27 @@ describe("requireQuota (fail closed)", () => {
     ["returns an ambiguous result", { consume: () => Promise.resolve({ allowed: "yes" }) }],
   ])("503 when the store %s", async (_name, store) => {
     expect((await call(guarded(okVerifier, store as unknown as QuotaStore))).status).toBe(503);
+  });
+});
+
+describe("trackSeen", () => {
+  it("reports the signed-in person, and nobody when the request isn't signed in", async () => {
+    const seen: string[] = [];
+    const app = new Hono<AppEnv>();
+    app.onError(errorHandler(createLogger({ level: "error", write: () => undefined })));
+    app.get(
+      "/x",
+      requireAuth(okVerifier, { timeoutMs: TIMEOUT }),
+      trackSeen((id) => seen.push(id)),
+      (c) => c.json({}),
+    );
+    app.get(
+      "/open",
+      trackSeen((id) => seen.push(id)),
+      (c) => c.json({}),
+    );
+    expect((await call(app)).status).toBe(200);
+    expect((await call(app, "/open", null)).status).toBe(200);
+    expect(seen).toEqual(["u1"]);
   });
 });
