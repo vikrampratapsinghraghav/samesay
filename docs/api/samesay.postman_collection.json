@@ -1,0 +1,978 @@
+{
+  "info": {
+    "name": "Samesay API",
+    "description": "Generated from docs/api/openapi.json. Set baseUrl and token in the collection variables. Plain-words contract: docs/api/API.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "health",
+      "item": [
+        {
+          "name": "Liveness",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "health"],
+              "variable": [],
+              "query": []
+            },
+            "description": "Liveness",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "ready",
+      "item": [
+        {
+          "name": "Readiness (503 when the database doesn't answer)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ready",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "ready"],
+              "variable": [],
+              "query": []
+            },
+            "description": "Readiness (503 when the database doesn't answer)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "features",
+      "item": [
+        {
+          "name": "Which features are on (503 when that can't be told)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/features",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "features"],
+              "variable": [],
+              "query": []
+            },
+            "description": "Which features are on (503 when that can't be told)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "me",
+      "item": [
+        {
+          "name": "Your account",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "me"],
+              "variable": [],
+              "query": []
+            },
+            "description": "Your account"
+          }
+        },
+        {
+          "name": "Change your name or language",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "me"],
+              "variable": [],
+              "query": []
+            },
+            "description": "Change your name or language",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"string\",\n  \"lang\": \"en\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete your account",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "me"],
+              "variable": [],
+              "query": []
+            },
+            "description": "Delete your account",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirm\": \"DELETE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Change your username (409 taken, 429 within 30 days)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/username",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "me", "username"],
+              "variable": [],
+              "query": []
+            },
+            "description": "Change your username (409 taken, 429 within 30 days)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Your own voice for calls (null: the standard voice)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/voice",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "me", "voice"],
+              "variable": [],
+              "query": []
+            },
+            "description": "Your own voice for calls (null: the standard voice)"
+          }
+        },
+        {
+          "name": "Clone your voice (202; 403 guests, 429 after 3 a day, 503 switched off)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/voice",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "me", "voice"],
+              "variable": [],
+              "query": []
+            },
+            "description": "Clone your voice (202; 403 guests, 429 after 3 a day, 503 switched off)",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "audio",
+                  "type": "file",
+                  "value": ""
+                },
+                {
+                  "key": "consent",
+                  "type": "text",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete your voice; calls use the standard voice",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/voice",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "me", "voice"],
+              "variable": [],
+              "query": []
+            },
+            "description": "Delete your voice; calls use the standard voice"
+          }
+        }
+      ]
+    },
+    {
+      "name": "usernames",
+      "item": [
+        {
+          "name": "Is this username free?",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/usernames/:username",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "usernames", ":username"],
+              "variable": [
+                {
+                  "key": "username",
+                  "value": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "Is this username free?"
+          }
+        }
+      ]
+    },
+    {
+      "name": "people",
+      "item": [
+        {
+          "name": "One person by exact username (404 unknown)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/people/:username",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "people", ":username"],
+              "variable": [
+                {
+                  "key": "username",
+                  "value": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "One person by exact username (404 unknown)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "conversations",
+      "item": [
+        {
+          "name": "Your chats, newest activity first",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/conversations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "conversations"],
+              "variable": [],
+              "query": []
+            },
+            "description": "Your chats, newest activity first"
+          }
+        },
+        {
+          "name": "Open (or return) the chat with someone",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/conversations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "conversations"],
+              "variable": [],
+              "query": []
+            },
+            "description": "Open (or return) the chat with someone",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The chat timeline (messages and calls)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/conversations/:id/messages",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "conversations", ":id", "messages"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ],
+              "query": [
+                {
+                  "key": "before",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Older than this, newest first"
+                },
+                {
+                  "key": "after",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Newer than this, oldest first (catch up)"
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true,
+                  "description": "1 to 100 (50)"
+                }
+              ]
+            },
+            "description": "The chat timeline (messages and calls)"
+          }
+        },
+        {
+          "name": "Send a message (201; 200 for a resend with the same clientId)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/conversations/:id/messages",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "conversations", ":id", "messages"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "Send a message (201; 200 for a resend with the same clientId)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"string\",\n  \"clientId\": \"00000000-0000-0000-0000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Translate a failed message again (sender only)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/conversations/:id/messages/:messageId/retry",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "api",
+                "conversations",
+                ":id",
+                "messages",
+                ":messageId",
+                "retry"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                },
+                {
+                  "key": "messageId",
+                  "value": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "Translate a failed message again (sender only)"
+          }
+        },
+        {
+          "name": "Delivered ticks",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/conversations/:id/delivered",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "conversations", ":id", "delivered"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "Delivered ticks",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"upTo\": \"2026-12-04T09:00:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Read ticks; clears unread",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/conversations/:id/read",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "conversations", ":id", "read"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "Read ticks; clears unread",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"upTo\": \"2026-12-04T09:00:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "calls",
+      "item": [
+        {
+          "name": "Your calls, newest first",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/calls",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "calls"],
+              "variable": [],
+              "query": [
+                {
+                  "key": "before",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Older than this"
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true,
+                  "description": "1 to 100 (50)"
+                }
+              ]
+            },
+            "description": "Your calls, newest first"
+          }
+        },
+        {
+          "name": "Start a call (201 ringing; 200 when it joined a call already ringing)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/calls",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "calls"],
+              "variable": [],
+              "query": []
+            },
+            "description": "Start a call (201 ringing; 200 when it joined a call already ringing)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"conversationId\": \"00000000-0000-0000-0000-000000000000\",\n  \"type\": \"audio\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "One call",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/calls/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "calls", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "One call"
+          }
+        },
+        {
+          "name": "Answer (409 answered elsewhere, 410 ended)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/calls/:id/answer",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "calls", ":id", "answer"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "Answer (409 answered elsewhere, 410 ended)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Decline",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/calls/:id/decline",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "calls", ":id", "decline"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "Decline"
+          }
+        },
+        {
+          "name": "Cancel (caller)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/calls/:id/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "calls", ":id", "cancel"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "Cancel (caller)"
+          }
+        },
+        {
+          "name": "End",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/calls/:id/end",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "calls", ":id", "end"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "End"
+          }
+        },
+        {
+          "name": "LiveKit token for the call (10 min)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/calls/:id/join",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "calls", ":id", "join"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "LiveKit token for the call (10 min)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "devices",
+      "item": [
+        {
+          "name": "Register a phone for push",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "devices"],
+              "variable": [],
+              "query": []
+            },
+            "description": "Register a phone for push",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"string\",\n  \"deviceId\": \"string\",\n  \"platform\": \"ios\",\n  \"environment\": \"sandbox\",\n  \"purpose\": \"calls\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Forget a phone (sign-out)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/devices",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "devices"],
+              "variable": [],
+              "query": []
+            },
+            "description": "Forget a phone (sign-out)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "blocks",
+      "item": [
+        {
+          "name": "People you blocked",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/blocks",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "blocks"],
+              "variable": [],
+              "query": []
+            },
+            "description": "People you blocked"
+          }
+        },
+        {
+          "name": "Block someone",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/blocks",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "blocks"],
+              "variable": [],
+              "query": []
+            },
+            "description": "Block someone",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"00000000-0000-0000-0000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Lift a block",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/blocks/:userId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "blocks", ":userId"],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "Lift a block"
+          }
+        }
+      ]
+    },
+    {
+      "name": "reports",
+      "item": [
+        {
+          "name": "Report someone (20 a day)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reports"],
+              "variable": [],
+              "query": []
+            },
+            "description": "Report someone (20 a day)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"00000000-0000-0000-0000-000000000000\",\n  \"messageId\": \"00000000-0000-0000-0000-000000000000\",\n  \"reason\": \"spam\",\n  \"note\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "admin",
+      "item": [
+        {
+          "name": "Admin: flip a kill switch",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/features/:name",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "features", ":name"],
+              "variable": [
+                {
+                  "key": "name",
+                  "value": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "Admin: flip a kill switch",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Admin: counts per UTC day",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/usage",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "usage"],
+              "variable": [],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "",
+                  "disabled": true,
+                  "description": "1 to 90 (7)"
+                }
+              ]
+            },
+            "description": "Admin: counts per UTC day"
+          }
+        },
+        {
+          "name": "Admin: newest admin actions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/audit",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "audit"],
+              "variable": [],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true,
+                  "description": "1 to 200 (50)"
+                }
+              ]
+            },
+            "description": "Admin: newest admin actions"
+          }
+        }
+      ]
+    }
+  ]
+}
