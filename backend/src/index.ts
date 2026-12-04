@@ -20,6 +20,8 @@ import { createSupabaseReportStore } from "./data/report-store.js";
 import { createSupabaseAdmin, type SupabaseAdmin } from "./data/supabase-client.js";
 import { createSupabaseDatabaseHealth } from "./data/supabase-database-health.js";
 import { createAccount } from "./features/account/account.js";
+import { createVoice } from "./features/voice/voice.js";
+import { createSupabaseVoiceStore } from "./data/voice-store.js";
 import { createBlocks } from "./features/blocks/blocks.js";
 import { createCalls } from "./features/calls/create-calls.js";
 import { createLiveKitEvents } from "./features/calls/livekit-events.js";
@@ -132,6 +134,14 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
     requireQuota(createRateLimit({ store: rateLimits }), { cost: 1, timeoutMs: AUTH_TIMEOUT_MS }),
     trackSeen(createPresence({ profiles, now: () => new Date(), logger: log })),
   );
+  // No provider until the owner picks one (Design 14): uploads answer 503, the rest works.
+  const voice = createVoice({
+    store: createSupabaseVoiceStore(db),
+    cloner: undefined,
+    budget: rateLimits,
+    now: () => new Date(),
+    logger: log,
+  });
   const callStore = createSupabaseCallStore(db);
   const blocks = createSupabaseBlockStore(db);
   const ringer = createPushRinger({
@@ -269,9 +279,19 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
         calls: profiles,
         budget: rateLimits,
         logger: log,
+        beforeDelete: (userId) => voice.remove(userId),
       }),
       auth,
       limit,
+    },
+    voice: {
+      ...voice,
+      auth,
+      limit,
+      voiceCloningOn: requireSwitch(
+        () => switches.isOn("voiceCloning"),
+        "Voice cloning is switched off for now. Try again later",
+      ),
     },
     ...(livekit
       ? {

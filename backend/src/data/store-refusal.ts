@@ -10,7 +10,9 @@ export type RefusalCode =
   | "BLOCKED"
   | "SELF_BLOCK"
   | "SELF_REPORT"
-  | "NO_MESSAGE";
+  | "NO_MESSAGE"
+  | "GUEST"
+  | "SUPERSEDED";
 
 /** A store's "no" (not an outage): a rule in the database said this can't happen. */
 export class StoreRefusal extends Error {

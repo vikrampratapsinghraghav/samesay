@@ -6,6 +6,7 @@ import {
   blockedPeopleSchema,
   featuresSchema,
   meSchema,
+  myVoiceSchema,
   publicCallSchema,
   publicConversationSchema,
   publicMessageSchema,
@@ -39,6 +40,8 @@ const errorEnvelope = z.object({
 interface Operation {
   summary: string;
   body?: z.ZodType;
+  /** A multipart form instead of JSON (file uploads), as plain JSON Schema. */
+  form?: Record<string, unknown>;
   /** Success status and body; a missing body means no content (204). */
   ok?: { status: number; schema?: z.ZodType };
   query?: Record<string, { schema: z.ZodType; description: string }>;
@@ -85,6 +88,27 @@ const PATHS: Record<
       body: z.strictObject({ username: z.string() }),
       ok: { status: 200, schema: z.object({ me: meSchema }) },
     }),
+  },
+  "/api/me/voice": {
+    get: op("Your own voice for calls (null: the standard voice)", {
+      ok: { status: 200, schema: myVoiceSchema },
+    }),
+    post: op("Clone your voice (202; 403 guests, 429 after 3 a day, 503 switched off)", {
+      form: {
+        type: "object",
+        required: ["audio", "consent"],
+        properties: {
+          audio: {
+            type: "string",
+            contentMediaType: "audio/mp4",
+            description: "m4a, webm or wav; 1 KB to 10 MB (30 s to 3 min of speech)",
+          },
+          consent: { const: "true" },
+        },
+      },
+      ok: { status: 202, schema: myVoiceSchema },
+    }),
+    delete: op("Delete your voice; calls use the standard voice", { ok: { status: 204 } }),
   },
   "/api/usernames/{username}": {
     get: op("Is this username free?", { ok: { status: 200, schema: usernameAvailabilitySchema } }),
@@ -255,6 +279,9 @@ function operation(path: string, o: Operation) {
       })),
     ],
     ...(o.body ? { requestBody: { required: true, content: json(o.body, "input") } } : {}),
+    ...(o.form
+      ? { requestBody: { required: true, content: { "multipart/form-data": { schema: o.form } } } }
+      : {}),
     responses: {
       [String(ok.status)]: {
         description: "Success",

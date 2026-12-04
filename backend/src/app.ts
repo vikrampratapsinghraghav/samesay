@@ -20,6 +20,7 @@ import { featuresRoute, type FeaturesRouteDeps } from "./routes/features.js";
 import type { LiveKitEvents } from "./features/calls/livekit-events.js";
 import { livekitRoute } from "./routes/livekit.js";
 import { meRoute, usernamesRoute, type AccountRouteDeps } from "./routes/me.js";
+import { VOICE_UPLOAD_MAX_BYTES, voiceRoute, type VoiceRouteDeps } from "./routes/voice.js";
 import { health } from "./routes/health.js";
 import { peopleRoute, type PeopleRouteDeps } from "./routes/people.js";
 import { readyRoute } from "./routes/ready.js";
@@ -42,6 +43,8 @@ export interface AppDeps {
   conversations?: ConversationsRouteDeps;
   /** Your own account and usernames; left out when the database isn't configured. */
   account?: AccountRouteDeps;
+  /** Your own voice for calls; left out when the database isn't configured. */
+  voice?: VoiceRouteDeps;
   /** Blocking people; left out when the database isn't configured. */
   blocks?: BlocksRouteDeps;
   /** Reporting people; left out when the database isn't configured. */
@@ -61,7 +64,8 @@ export interface AppDeps {
  *   2. requestLogger wraps the rest, so it sees the final status, including errors
  *   3. secureHeaders applied to every response, including 404 and 500
  *   4. cors          answers preflights and allows only the listed browser origins
- *   5. bodyLimit     rejects oversized bodies before any route reads them
+ *   5. bodyLimit     rejects oversized bodies before any route reads them (voice uploads,
+ *                    and only those, may be up to 10 MB)
  */
 export function createApp({
   logger,
@@ -74,6 +78,7 @@ export function createApp({
   people,
   conversations,
   account,
+  voice,
   blocks,
   reports,
   features,
@@ -100,13 +105,16 @@ export function createApp({
       maxAge: 600,
     }),
   );
-  app.use(
-    bodyLimit({
-      maxSize: bodyLimitBytes,
-      onError: () => {
-        throw new PayloadTooLargeError();
-      },
-    }),
+  const tooLarge = () => {
+    throw new PayloadTooLargeError();
+  };
+  const ordinaryLimit = bodyLimit({ maxSize: bodyLimitBytes, onError: tooLarge });
+  // The file plus room for the multipart framing and the consent field.
+  const uploadLimit = bodyLimit({ maxSize: VOICE_UPLOAD_MAX_BYTES + 64 * 1024, onError: tooLarge });
+  app.use((c, next) =>
+    c.req.method === "POST" && c.req.path === "/api/me/voice"
+      ? uploadLimit(c, next)
+      : ordinaryLimit(c, next),
   );
 
   app.route("/api/health", health);
@@ -115,6 +123,7 @@ export function createApp({
   if (devices) app.route("/api/devices", devicesRoute(devices));
   if (people) app.route("/api/people", peopleRoute(people));
   if (conversations) app.route("/api/conversations", conversationsRoute(conversations));
+  if (voice) app.route("/api/me/voice", voiceRoute(voice));
   if (account) {
     app.route("/api/me", meRoute(account));
     app.route("/api/usernames", usernamesRoute(account));

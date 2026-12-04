@@ -20,6 +20,12 @@ export async function body<T>(c: Context<AppEnv>, schema: z.ZodType<T>): Promise
   return parse(schema, raw ?? {});
 }
 
+/** A multipart form, checked with `schema`; a body that isn't a form is 400 too. */
+export async function form<T>(c: Context<AppEnv>, schema: z.ZodType<T>): Promise<T> {
+  const raw: unknown = await c.req.parseBody().catch(() => undefined);
+  return parse(schema, raw ?? {});
+}
+
 /** The query string, checked with `schema`; 400 with one detail per problem otherwise. */
 export const query = <T>(c: Context<AppEnv>, schema: z.ZodType<T>): T =>
   parse(schema, c.req.query());

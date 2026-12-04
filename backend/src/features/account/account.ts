@@ -42,12 +42,15 @@ export function createAccount({
   budget,
   logger,
   now = () => new Date(),
+  beforeDelete,
 }: {
   accounts: AccountStore;
   calls: Pick<ProfileStore, "translatedSecondsToday">;
   budget: Pick<RateLimitStore, "peek">;
   logger?: Logger;
   now?: () => Date;
+  /** Removes your own voice (database and provider) first; a failure is logged, never blocking. */
+  beforeDelete?: (userId: string) => Promise<void>;
 }) {
   async function view(account: Account): Promise<Me> {
     const tier = account.isGuest ? "guest" : "user";
@@ -118,6 +121,12 @@ export function createAccount({
 
     /** Deletes the account for good; the app signs out afterwards. */
     async deleteAccount(userId: string): Promise<void> {
+      await beforeDelete?.(userId).catch((err: unknown) => {
+        logger?.warn("voice not removed before account deletion", {
+          userId,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
       await accounts.remove(userId);
       logger?.info("account deleted", { userId });
     },

@@ -15,7 +15,7 @@ admin ─PUT /api/admin/features/:name──▶ feature_switches ──(cached 1
 - `GET /api/features` → `{ calls, translation, voiceCloning }` (signed in, rate limited). Read once per 15 s per server; if the read fails it answers 503 (deny when unsure), never a guess.
 - `calls` off: starting and answering a call answer 503 "Calls are switched off for now. Try again later". Declining, cancelling, ending and the sweep still work, so nothing gets stuck.
 - `translation` off: chat messages still send but arrive untranslated (`failed`), spending nothing; retry answers 503; answered calls don't start the translator.
-- `voice_cloning` off: reported only (A3 isn't built yet).
+- `voice_cloning` off: uploading a voice answers 503 "Voice cloning is switched off for now. Try again later"; reading and deleting your voice still work.
 
 ## Admins and the audit log
 
