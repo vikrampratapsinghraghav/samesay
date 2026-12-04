@@ -81,4 +81,14 @@ describe("SettingsScreen", () => {
       expect(screen.queryByRole("button", { name: /My voice/ })).toBeNull();
     });
   });
+
+  it("shows your voice's status from the API", async () => {
+    const services = mockServices();
+    vi.spyOn(services.api, "getVoice").mockResolvedValue({
+      status: "processing",
+      createdAt: new Date().toISOString(),
+    });
+    renderWithServices(<SettingsScreen />, { services });
+    expect(await screen.findByText("Being made…")).toBeDefined();
+  });
 });

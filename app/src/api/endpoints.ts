@@ -1,5 +1,7 @@
 import {
   blockedPeopleSchema,
+  myVoiceSchema,
+  type MyVoice,
   featuresSchema,
   type Features,
   meSchema,
@@ -21,17 +23,19 @@ import {
 } from "@samesay/contracts";
 import { z } from "zod";
 import type { Http } from "./http.ts";
-import { voiceResponse, type Voice } from "./planned-schemas.ts";
 
 /** One Calls-tab row from GET /api/calls. */
 const callHistoryItemSchema = z.object({ call: publicCallSchema, other: publicPersonSchema });
 export type CallHistoryItem = z.infer<typeof callHistoryItemSchema>;
 
+/** Your cloned voice, or null for the standard voice. */
+export type Voice = MyVoice["voice"];
+
 export type TimelinePage = { before?: string; after?: string; limit?: number };
 
 /** Every endpoint in docs/api/API.md. Live and mock implementations both satisfy this. */
 export type Api = {
-  // Me (✅, voice 🔜)
+  // Me (✅)
   getMe: () => Promise<Me>;
   updateMe: (patch: { name?: string; lang?: AppLanguage }) => Promise<Me>;
   checkUsername: (username: string) => Promise<boolean>;
@@ -76,12 +80,8 @@ export type Api = {
 
 export type EndpointName = keyof Api;
 
-/** 🔜 endpoints: mocked until their status flips to ✅ in docs/api/API.md. */
-export const PLANNED: ReadonlySet<EndpointName> = new Set<EndpointName>([
-  "getVoice",
-  "uploadVoice",
-  "deleteVoice",
-]);
+/** 🔜 endpoints: mocked until their status flips to ✅ in docs/api/API.md. None left. */
+export const PLANNED: ReadonlySet<EndpointName> = new Set<EndpointName>([]);
 
 const callResponse = z.object({ call: publicCallSchema });
 const meResponse = z.object({ me: meSchema });
@@ -109,12 +109,12 @@ export function createLiveApi(http: Http): Api {
         .available,
     setUsername: async (username) =>
       (await http("PUT", "/api/me/username", { body: { username }, schema: meResponse })).me,
-    getVoice: async () => (await http("GET", "/api/me/voice", { schema: voiceResponse })).voice,
+    getVoice: async () => (await http("GET", "/api/me/voice", { schema: myVoiceSchema })).voice,
     uploadVoice: async (audio) => {
       const form = new FormData();
       form.append("audio", audio);
       form.append("consent", "true");
-      return (await http("POST", "/api/me/voice", { form, schema: voiceResponse })).voice;
+      return (await http("POST", "/api/me/voice", { form, schema: myVoiceSchema })).voice;
     },
     deleteVoice: () => http("DELETE", "/api/me/voice"),
     deleteAccount: () => http("DELETE", "/api/me", { body: { confirm: "DELETE" } }),

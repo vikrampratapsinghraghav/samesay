@@ -25,7 +25,7 @@ describe("App on mock data", () => {
     });
     tap("Continue");
     await heading("Set up");
-    tap("Stop recording");
+    // The voice is optional: Continue without recording.
     tap("Continue");
     await heading("Chats");
     expect(await screen.findByRole("list", { name: "Chats" })).toBeDefined();

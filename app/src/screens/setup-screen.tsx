@@ -6,7 +6,8 @@ import { IconButton } from "../components/ui/icon-button.tsx";
 import { SelectButton } from "../components/ui/select-button.tsx";
 import { Icon } from "../design/icon.tsx";
 import { useState } from "react";
-import { useMe, useUpdateMe } from "../api/hooks.ts";
+import { useFeatures, useMe, useUpdateMe } from "../api/hooks.ts";
+import { VoiceRecorder } from "./voice-recorder.tsx";
 import {
   appLanguageSchema as languageSchema,
   type AppLanguage as Language,
@@ -97,19 +98,21 @@ function SetupActions({
 }
 
 /**
- * Language and voice set-up, step 2 of 2 (SPEC 5). Saves the language with PATCH /api/me.
- * Recording the voice itself (and POST /api/me/voice) comes with the native audio work.
+ * Language and voice set-up, step 2 of 2 (SPEC 5). Saves the language with PATCH /api/me and
+ * records the voice (POST /api/me/voice). Guests and a switched-off voice cloning skip the voice.
  */
 export function SetupScreen({ state }: { state?: SetupState }) {
   const { go, back } = useNav();
   const me = useMe();
   const save = useUpdateMe();
+  const features = useFeatures();
   const [step, setStep] = useState<SetupState>("recording");
   const [picked, setPicked] = useState<Language | null>(null);
   const [picking, setPicking] = useState(false);
   const live = !state;
   const shown = state ?? step;
   const lang = picked ?? languageSchema.catch("en").parse(me.data?.lang);
+  const showVoice = !live || (me.data?.isGuest !== true && features.data?.voiceCloning !== false);
 
   const onStep = (next: SetupState) => {
     if (live) setStep(next);
@@ -150,22 +153,30 @@ export function SetupScreen({ state }: { state?: SetupState }) {
             />
           )}
         </Field>
-        <section className={styles.card} aria-labelledby="voice-title">
-          <span className={styles.duo}>
-            <Icon name="voice" weight="duotone" size={28} />
-          </span>
-          <h2 id="voice-title" className={styles.title}>
-            Your voice
-          </h2>
-          <p className={styles.text}>
-            Read this out loud for 30 seconds. Your family will hear translations in your voice.
-          </p>
-          <p className={styles.script}>{SCRIPT}</p>
-          <VoiceStatus state={shown} />
-        </section>
+        {showVoice && (
+          <section className={styles.card} aria-labelledby="voice-title">
+            <span className={styles.duo}>
+              <Icon name="voice" weight="duotone" size={28} />
+            </span>
+            <h2 id="voice-title" className={styles.title}>
+              Your voice
+            </h2>
+            <p className={styles.text}>
+              Read this out loud for 30 seconds. Your family will hear translations in your voice.
+            </p>
+            <p className={styles.script}>{SCRIPT}</p>
+            {live ? <VoiceRecorder /> : <VoiceStatus state={shown} />}
+          </section>
+        )}
         {save.isError && <Alert kind="error">{save.error.message}</Alert>}
         <div className={form.actions}>
-          <SetupActions state={shown} onStep={onStep} onDone={onDone} saving={save.isPending} />
+          {live ? (
+            <Button block onClick={onDone} loading={save.isPending && "Saving…"}>
+              Continue
+            </Button>
+          ) : (
+            <SetupActions state={shown} onStep={onStep} onDone={onDone} saving={save.isPending} />
+          )}
         </div>
       </main>
       {picking && (

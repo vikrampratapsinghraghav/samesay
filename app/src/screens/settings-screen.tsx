@@ -14,7 +14,7 @@ import { Sheet } from "../components/ui/sheet.tsx";
 import { SkeletonBar } from "../components/ui/skeleton.tsx";
 import { TabBar } from "../components/ui/tab-bar.tsx";
 import { Toast } from "../components/ui/toast.tsx";
-import { useDeleteAccount, useFeatures, useMe } from "../api/hooks.ts";
+import { useDeleteAccount, useFeatures, useMe, useVoice } from "../api/hooks.ts";
 import { useServices } from "../api/provider.tsx";
 import { languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";
@@ -36,12 +36,20 @@ function SettingsLoading() {
   );
 }
 
+const VOICE_WORDS = {
+  ready: "Recorded",
+  processing: "Being made…",
+  failed: "Didn't work, record again",
+  none: "Standard voice",
+} as const;
+
 /** Profile, language and voice tiles, call and app settings, Sign out (SPEC 4.15). */
 export function SettingsScreen({ state }: { state?: SettingsState }) {
   const { go } = useNav();
   const { auth, mock, mode } = useServices();
   const me = useMe();
   const voiceOn = useFeatures().data?.voiceCloning !== false;
+  const voice = useVoice();
   // Gallery states are fixed looks; otherwise the profile comes from the API.
   const live = !state;
   const loading = state === "loading" || (live && me.isPending);
@@ -53,7 +61,7 @@ export function SettingsScreen({ state }: { state?: SettingsState }) {
           // Guests have no phone number: show the username instead.
           handle: me.data.phone ?? `@${me.data.username}`,
           language: languageName(me.data.lang),
-          voice: me.data.hasVoice ? "Recorded" : "Standard voice",
+          voice: VOICE_WORDS[voice.data?.status ?? "none"],
         }
       : { name: "Vikram", handle: "+971 50 123 4567", language: "English", voice: "Recorded" };
   const [translate, setTranslate] = useState(true);

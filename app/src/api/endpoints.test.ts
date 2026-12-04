@@ -4,33 +4,23 @@ import type { Http } from "./http.ts";
 import { MockBackend } from "./mock-backend.ts";
 
 describe("liveSwitch", () => {
-  it("calls live endpoints for real and keeps planned ones mocked unless listed", () => {
-    const isLive = liveSwitch("live", new Set(["getVoice"]));
-    expect(isLive("listConversations")).toBe(true);
-    expect(isLive("getVoice")).toBe(true);
-    expect(isLive("deleteVoice")).toBe(false);
-    expect(liveSwitch("mock", new Set(["getVoice"]))("listConversations")).toBe(false);
-  });
-
-  it("calls every shipped endpoint for real; only voice stays mocked", () => {
-    const isLive = liveSwitch("live", new Set());
+  it("calls every endpoint for real in live mode, none in mock mode", () => {
+    const live = liveSwitch("live", new Set());
+    const mock = liveSwitch("mock", new Set(["getVoice"]));
     for (const name of [
       "getMe",
-      "updateMe",
-      "checkUsername",
-      "setUsername",
       "deleteAccount",
       "listBlocks",
-      "block",
-      "unblock",
       "report",
       "retryMessage",
       "getFeatures",
+      "getVoice",
+      "uploadVoice",
+      "deleteVoice",
+      "listConversations",
     ] as const) {
-      expect(isLive(name), name).toBe(true);
-    }
-    for (const name of ["getVoice", "uploadVoice", "deleteVoice"] as const) {
-      expect(isLive(name), name).toBe(false);
+      expect(live(name), name).toBe(true);
+      expect(mock(name), name).toBe(false);
     }
   });
 });
