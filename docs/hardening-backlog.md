@@ -32,7 +32,7 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 - [x] Tests for the translator's room wiring: a fake LiveKit room covers tracks per listener, captions, one pipeline per person, reconnects, ignored tracks, joining late, budget end
 - [x] LiveKit tokens: apps can publish only microphone and camera, no data. Still to do in the app: accept translations and captions only from the translator
 
-- [ ] A deleted account's access token stays valid until it expires (up to 1 hour; tokens are checked locally). Its profile is gone from `/api/me`, renames and username changes are refused, and group B's contact check refuses messages and calls; a phone registered in that hour is harmless but should also be refused
+- [ ] A deleted account's access token stays valid until it expires (up to 1 hour; tokens are checked locally). Its profile is gone from `/api/me`, renames and username changes are refused, and group B's contact check refuses messages and calls; a phone registered in that hour is harmless but should also be refused — phones are now refused too (401, `register_device` NO_PROFILE); the token itself still lives up to an hour (Supabase setting)
 - [x] Admins live in the `admins` table (`is_admin()` on every admin request): removing one takes effect at once, no redeploy
 - [ ] No hosted error tracker yet (crashes are `error` log lines only); pick one (free tier or paid) when the owner decides
 - [x] Signed-out requests to `/api/admin/*` get 404, like everyone who isn't an admin

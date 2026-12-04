@@ -106,4 +106,24 @@ describe("devices", () => {
       }),
     ).rejects.toEqual(new ConflictError("This phone is registered to another account"));
   });
+
+  it("a deleted account (its token still valid for up to an hour) is 401: sign in again", async () => {
+    const devices = createDevices({
+      store: {
+        register: () => Promise.reject(new StoreRefusal("NO_PROFILE")),
+        remove: () => Promise.resolve(),
+        forUser: () => Promise.resolve([]),
+        drop: () => Promise.resolve(),
+      },
+    });
+    await expect(
+      devices.register({
+        userId: "u1",
+        token: "t".repeat(64),
+        deviceId: "iphone-15",
+        platform: "ios",
+        environment: "production",
+      }),
+    ).rejects.toMatchObject({ status: 401 });
+  });
 });

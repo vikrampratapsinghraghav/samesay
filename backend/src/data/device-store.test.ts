@@ -97,6 +97,14 @@ describe("Supabase device store", () => {
     await expect(store.register(PHONE)).rejects.toEqual(new StoreRefusal("TOKEN_TAKEN"));
   });
 
+  it("a deleted account can't register a phone (NO_PROFILE)", async () => {
+    const { store } = fake(() => ({
+      status: 400,
+      json: { code: "P0001", message: "NO_PROFILE", details: null, hint: null },
+    }));
+    await expect(store.register(PHONE)).rejects.toEqual(new StoreRefusal("NO_PROFILE"));
+  });
+
   it("any other database error while registering is an outage", async () => {
     const { store } = fake(() => ({ status: 500, json: { message: "boom" } }));
     await expect(store.register(PHONE)).rejects.toBeInstanceOf(ServiceUnavailableError);
