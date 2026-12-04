@@ -36,7 +36,7 @@ import { StoreRefusal } from "./data/store-refusal.js";
 import { createLogger } from "./lib/logger.js";
 import { requireAuth } from "./middleware/auth-guard.js";
 import { requireQuota } from "./middleware/quota-guard.js";
-import { requireAdmin, requireSwitch } from "./middleware/switch-guard.js";
+import { hiddenUnlessSignedIn, requireAdmin, requireSwitch } from "./middleware/switch-guard.js";
 import { createKillSwitches } from "./features/kill-switches/kill-switches.js";
 import { createAdmin } from "./features/admin/admin.js";
 import type { AuditEntry } from "./data/admin-store.js";
@@ -976,7 +976,12 @@ describe("operations (/api/features, /api/admin)", () => {
     });
     const { app } = setup({
       features: { current: switches.current, auth, limit },
-      admin: { ...admin, auth, limit, admin: requireAdmin(new Set([ADMIN])) },
+      admin: {
+        ...admin,
+        auth: hiddenUnlessSignedIn(auth),
+        limit,
+        admin: requireAdmin((id) => Promise.resolve(id === ADMIN), { timeoutMs: 100 }),
+      },
     });
     const api = (as: string, method: string, path: string, json?: unknown) =>
       app.request(path, {
@@ -1010,6 +1015,12 @@ describe("operations (/api/features, /api/admin)", () => {
       false,
     );
     expect(audited[0]).toMatchObject({ adminId: ADMIN, action: "feature.set", target: "calls" });
+  });
+
+  it("signed out, /api/admin is a plain 404 too", async () => {
+    const res = await opsApi().api("not-a-token", "GET", "/api/admin/usage");
+    expect(res.status).toBe(404);
+    expect(errorEnvelopeSchema.parse(await res.json()).error.code).toBe("NOT_FOUND");
   });
 
   it("anyone else gets a plain 404 on every admin route, and nothing is audited", async () => {

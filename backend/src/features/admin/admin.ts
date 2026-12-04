@@ -14,7 +14,7 @@ export function createAdmin({
   onSwitched = () => undefined,
   logger,
 }: {
-  store: AdminStore;
+  store: Pick<AdminStore, "audit" | "recentAudit" | "usage">;
   features: FeatureStore;
   /** Runs after a switch flips (drops this server's cached switches). */
   onSwitched?: () => void;

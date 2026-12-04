@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { check, dbDate, parseRows } from "./postgrest.js";
+import { check, dbDate, parseRows, parseValue } from "./postgrest.js";
 import type { SupabaseAdmin } from "./supabase-client.js";
 
 type AuditDetails = Record<string, string | number | boolean | null>;
@@ -15,6 +15,8 @@ export interface AuditEntry {
 }
 
 export interface AdminStore {
+  /** Whether this person is an admin (`is_admin()`: listed in `admins`, not deleted or a guest). */
+  isAdmin(userId: string): Promise<boolean>;
   /** Appends one row to the append-only audit log; a failed write rejects (503). */
   audit(entry: AuditEntry): Promise<void>;
   /** The newest audit rows first. */
@@ -69,6 +71,10 @@ const auditRow = z
 
 export function createSupabaseAdminStore(db: SupabaseAdmin): AdminStore {
   return {
+    async isAdmin(userId) {
+      return parseValue(z.boolean(), await db.rpc("is_admin", { p_user: userId }));
+    },
+
     async audit({ adminId, action, target, details }) {
       const { error } = await db
         .from("admin_audit")

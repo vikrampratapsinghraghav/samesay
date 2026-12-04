@@ -19,7 +19,7 @@ admin ─PUT /api/admin/features/:name──▶ feature_switches ──(cached 1
 
 ## Admins and the audit log
 
-- Admins are listed by user id in `ADMIN_USER_IDS` (env, comma-separated uuids). Anyone else gets **404** on `/api/admin/*`, the same as a route that doesn't exist.
+- Admins are rows in the `admins` table (added by the database owner with SQL; no endpoint grants admin), checked with `is_admin()` on each admin request (5 s cap; can't check → 503). A deleted or guest account is never an admin. Anyone else gets **404** on `/api/admin/*`, signed in or not, the same as a route that doesn't exist.
 - Every admin request writes one `admin_audit` row (admin id, action, target, details) **before** it acts. If the row can't be written, the request is 503 and nothing happens: no unaudited admin action.
 - `PUT /api/admin/features/:name` `{ enabled }` → `{ features }`. Logs "feature switched" (name, enabled, admin id).
 - `GET /api/admin/usage?days=7` (1–90) → one row per UTC day: new people, active people, messages, translated messages, calls, answered calls, call minutes, translated call minutes. Counts only, never names or text (`admin_usage()` SQL function, service role only).

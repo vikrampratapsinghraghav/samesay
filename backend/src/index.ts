@@ -6,7 +6,7 @@ import type { StoredCall } from "./data/call-store.js";
 import { createSupabaseFeatureStore } from "./data/feature-store.js";
 import { createAdmin } from "./features/admin/admin.js";
 import { createKillSwitches } from "./features/kill-switches/kill-switches.js";
-import { requireAdmin, requireSwitch } from "./middleware/switch-guard.js";
+import { hiddenUnlessSignedIn, requireAdmin, requireSwitch } from "./middleware/switch-guard.js";
 import { loadEnv, type Env } from "./config/env.js";
 import { createSupabaseAccountStore } from "./data/account-store.js";
 import { createSupabaseBlockStore } from "./data/block-store.js";
@@ -125,6 +125,7 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
   const devices = createSupabaseDeviceStore(db);
   const profiles = createSupabaseProfileStore(db);
   const featureStore = createSupabaseFeatureStore(db);
+  const adminStore = createSupabaseAdminStore(db);
   const switches = createKillSwitches({ store: featureStore, now: () => new Date() });
   // Every signed-in route: the per-person limit, then last seen (never blocks the request).
   const limit = every(
@@ -242,14 +243,15 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
     features: { current: switches.current, auth, limit },
     admin: {
       ...createAdmin({
-        store: createSupabaseAdminStore(db),
+        store: adminStore,
         features: featureStore,
         onSwitched: switches.forget,
         logger: log,
       }),
-      auth,
+      // Signed out, /api/admin is a plain 404, the same as for signed-in people who aren't admins.
+      auth: hiddenUnlessSignedIn(auth),
       limit,
-      admin: requireAdmin(new Set(env.ADMIN_USER_IDS)),
+      admin: requireAdmin((id) => adminStore.isAdmin(id), { timeoutMs: AUTH_TIMEOUT_MS }),
     },
     blocks: { ...createBlocks({ blocks, profiles, logger: log }), auth, limit },
     reports: {

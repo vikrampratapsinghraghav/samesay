@@ -120,6 +120,13 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      admins: {
+        Row: { user_id: string; added_at: string };
+        Insert: { user_id: string; added_at?: string };
+        Update: { user_id?: string; added_at?: string };
+        ComputedFields: never;
+        Relationships: [];
+      };
       admin_audit: {
         Row: {
           id: number;
@@ -176,6 +183,7 @@ export type Database = {
         Returns: string;
       };
       touch_last_seen: { Args: { p_user: string }; Returns: undefined };
+      is_admin: { Args: { p_user: string }; Returns: boolean };
       fail_stale_translations: { Args: { p_before: string }; Returns: number };
       set_feature: {
         Args: { p_name: string; p_enabled: boolean; p_admin: string };

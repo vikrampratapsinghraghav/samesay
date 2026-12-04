@@ -24,17 +24,6 @@ const origins = z
     ),
   );
 
-const uuids = z
-  .string()
-  .default("")
-  .transform((v) =>
-    v
-      .split(",")
-      .map((id) => id.trim())
-      .filter(Boolean),
-  )
-  .pipe(z.array(z.uuid()));
-
 const secret = (min: number) => z.string().min(min, `must be at least ${String(min)} characters`);
 
 const envSchema = z
@@ -51,8 +40,6 @@ const envSchema = z
     READINESS_TIMEOUT_MS: z.coerce.number().int().min(100).max(10_000).default(2000),
     // Comma-separated browser origins allowed to call the API (CORS). Empty: none.
     ALLOWED_ORIGINS: origins,
-    // Comma-separated user ids allowed into /api/admin (kill switches, usage). Empty: nobody.
-    ADMIN_USER_IDS: uuids,
 
     // Secrets: optional in development, required in production (see superRefine)
     SUPABASE_URL: z.url({ protocol: /^https$/ }).optional(),

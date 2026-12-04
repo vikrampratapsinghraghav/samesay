@@ -180,7 +180,7 @@ When `translation` is off, messages still send but arrive with `translationStatu
 
 ### Admin (not for the app)
 
-Only user ids in `ADMIN_USER_IDS`; anyone else gets 404. Every request is written to the audit log first.
+Only people in the `admins` table; anyone else, signed in or not, gets 404. Every request is written to the audit log first.
 
 | | Endpoint | Body | Returns |
 |---|---|---|---|
