@@ -16,6 +16,7 @@ import {
   reportReasonSchema,
   blockedPeopleSchema,
   featuresSchema,
+  myVoiceSchema,
   adminUsageSchema,
   adminAuditSchema,
   publicPersonSchema,
@@ -199,5 +200,17 @@ describe("contracts", () => {
         ],
       }).success,
     ).toBe(true);
+  });
+
+  it("your voice: processing, ready or failed, or null", () => {
+    expect(myVoiceSchema.safeParse({ voice: null }).success).toBe(true);
+    expect(
+      myVoiceSchema.safeParse({
+        voice: { status: "processing", createdAt: "2026-12-04T10:00:00.000Z" },
+      }).success,
+    ).toBe(true);
+    expect(myVoiceSchema.safeParse({ voice: { status: "done", createdAt: "x" } }).success).toBe(
+      false,
+    );
   });
 });

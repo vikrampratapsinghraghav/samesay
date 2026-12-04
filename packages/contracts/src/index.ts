@@ -228,3 +228,10 @@ export const adminAuditSchema = z.object({
     }),
   ),
 });
+
+/** GET/POST /api/me/voice: your cloned voice, or null when you use the standard voice. */
+export const voiceStatusSchema = z.enum(["processing", "ready", "failed"]);
+export const myVoiceSchema = z.object({
+  voice: z.object({ status: voiceStatusSchema, createdAt: isoDate }).nullable(),
+});
+export type MyVoice = z.infer<typeof myVoiceSchema>;

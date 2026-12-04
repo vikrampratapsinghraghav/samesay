@@ -17,11 +17,13 @@ function setup({
   refusal,
   translatedSeconds = 600,
   chatLeft = 1500,
+  beforeDelete,
 }: {
   account?: Partial<Account>;
   refusal?: "USERNAME_TAKEN" | "TOO_SOON" | "USERNAME_INVALID" | "NO_PROFILE";
   translatedSeconds?: number;
   chatLeft?: number;
+  beforeDelete?: (userId: string) => Promise<void>;
 } = {}) {
   let me: Account | null = {
     id: ID,
@@ -62,6 +64,7 @@ function setup({
       write: (l) => logs.push(JSON.parse(l) as Record<string, unknown>),
     }),
     now: () => NOW,
+    ...(beforeDelete ? { beforeDelete } : {}),
   });
   return {
     account: useCases,
@@ -172,5 +175,24 @@ describe("account", () => {
     await account.deleteAccount(ID);
     await expect(account.me(ID)).rejects.toMatchObject({ status: 404 });
     expect(logs).toContainEqual(expect.objectContaining({ msg: "account deleted", userId: ID }));
+  });
+
+  it("removes your own voice first; if that fails the account is still deleted", async () => {
+    const seen: string[] = [];
+    const ok = setup({
+      beforeDelete: (id) => {
+        seen.push(id);
+        return Promise.resolve();
+      },
+    });
+    await ok.account.deleteAccount(ID);
+    expect(seen).toEqual([ID]);
+
+    const broken = setup({ beforeDelete: () => Promise.reject(new Error("provider down")) });
+    await expect(broken.account.deleteAccount(ID)).resolves.toBeUndefined();
+    await expect(broken.account.me(ID)).rejects.toMatchObject({ status: 404 });
+    expect(broken.logs).toContainEqual(
+      expect.objectContaining({ msg: "voice not removed before account deletion", userId: ID }),
+    );
   });
 });

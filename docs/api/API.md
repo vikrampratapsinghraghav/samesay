@@ -56,9 +56,9 @@ Every error has one shape (`errors/envelope.ts`):
 | ✅ | `PATCH /api/me` | `{ name?: string (1–40), lang?: "en" \| "uz" \| "ru" }` | `{ me: Me }` |
 | ✅ | `GET /api/usernames/:username` | | `{ available: boolean }` (lowercase `[a-z0-9_]{3,30}`) |
 | ✅ | `PUT /api/me/username` | `{ username }` | `{ me: Me }`; 409 taken; 429 changed in the last 30 days |
-| 🔜 | `GET /api/me/voice` | | `{ voice: { status: "processing" \| "ready" \| "failed", createdAt } \| null }` |
-| 🔜 | `POST /api/me/voice` | `multipart/form-data`: `audio` (m4a/webm/wav, 30 s–3 min, ≤ 10 MB), `consent: "true"` | 202 `{ voice }`; replaces an earlier voice |
-| 🔜 | `DELETE /api/me/voice` | | 204; calls fall back to the standard voice |
+| ✅ | `GET /api/me/voice` | | `{ voice: { status: "processing" \| "ready" \| "failed", createdAt } \| null }` (`myVoiceSchema`). Still processing after 10 min reads as `failed` |
+| ✅ | `POST /api/me/voice` | `multipart/form-data`: `audio` (m4a/webm/wav, 30 s–3 min, 1 KB–10 MB), `consent: "true"` | 202 `{ voice }` (processing; poll `GET`); replaces an earlier voice once ready. 400 bad form, 403 guests, 413 over 10 MB, 429 after 3 tries a day, 503 switched off or **no provider yet** ("Voice cloning isn't available yet") |
+| ✅ | `DELETE /api/me/voice` | | 204; calls fall back to the standard voice at once |
 | ✅ | `DELETE /api/me` | `{ confirm: "DELETE" }` | 204 (400 without the exact confirm); deletes the messages you sent, push tokens, cloned voice and your sign-in; your profile becomes "Deleted account" in the other person's chats and calls. Then sign out |
 
 `Me` is `meSchema` and the availability answer is `usernameAvailabilitySchema` (`@samesay/contracts`); `lang` values are `appLanguageSchema`. `translation.callSecondsLeft` counts today (UTC); `chatCharactersLeft` counts the current 24-hour window that starts with your first translated message. Neither goes below 0.
@@ -180,7 +180,7 @@ When `translation` is off, messages still send but arrive with `translationStatu
 
 ### Admin (not for the app)
 
-Only user ids in `ADMIN_USER_IDS`; anyone else gets 404. Every request is written to the audit log first.
+Only people in the `admins` table; anyone else, signed in or not, gets 404. Every request is written to the audit log first.
 
 | | Endpoint | Body | Returns |
 |---|---|---|---|

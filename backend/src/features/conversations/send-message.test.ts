@@ -3,7 +3,8 @@ import { createMemoryChatStores } from "../../data/memory-chat-stores.js";
 import type { StoredMessage } from "../../data/message-store.js";
 import type { RateLimitStore } from "../../data/rate-limit-store.js";
 import type { ChatTranslator } from "../../services/chat-translate.js";
-import { createRetryTranslation, createSendMessage } from "./send-message.js";
+import { createLogger } from "../../lib/logger.js";
+import { createRetryTranslation, createSendMessage, createSweepPending } from "./send-message.js";
 
 const VIKRAM = {
   id: "a0000000-0000-4000-8000-000000000001",
@@ -393,5 +394,28 @@ describe("retry a failed translation", () => {
     ).rejects.toMatchObject({ status: 409 });
     release();
     await expect(first).resolves.toMatchObject({ translationStatus: "done" });
+  });
+});
+
+describe("sweep stale translations", () => {
+  it("fails messages pending for over 5 minutes and logs how many", async () => {
+    const asked: Date[] = [];
+    const logs: Record<string, unknown>[] = [];
+    const sweep = createSweepPending({
+      messages: {
+        failStale: (before) => {
+          asked.push(before);
+          return Promise.resolve(3);
+        },
+      },
+      now: () => new Date("2026-12-04T10:00:00Z"),
+      logger: createLogger({
+        level: "debug",
+        write: (line) => logs.push(JSON.parse(line) as Record<string, unknown>),
+      }),
+    });
+    await expect(sweep()).resolves.toBe(3);
+    expect(asked).toEqual([new Date("2026-12-04T09:55:00Z")]);
+    expect(logs.find((l) => l["msg"] === "stale translations failed")).toMatchObject({ count: 3 });
   });
 });

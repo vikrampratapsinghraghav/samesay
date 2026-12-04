@@ -30,7 +30,7 @@ export interface DeviceStore {
    * Saves this install's token for the person, in one transaction (`register_device()`): a token
    * registered to another account moves only when the same install (device id) asks, e.g. a new
    * sign-in on that phone, otherwise it refuses (TOKEN_TAKEN); a new token replaces the install's old one; each
-   * person keeps their 5 most recent phones.
+   * person keeps their 5 most recent phones. A deleted account is refused (NO_PROFILE).
    */
   register(device: DeviceToken): Promise<void>;
   /** Forgets one of the person's own tokens (sign-out). */
@@ -53,8 +53,8 @@ export function createSupabaseDeviceStore(db: SupabaseAdmin): DeviceStore {
         p_kind: d.kind,
         p_environment: d.environment,
       });
-      if (error?.message === "TOKEN_TAKEN") {
-        throw new StoreRefusal("TOKEN_TAKEN");
+      if (error?.message === "TOKEN_TAKEN" || error?.message === "NO_PROFILE") {
+        throw new StoreRefusal(error.message);
       }
       check(error);
     },

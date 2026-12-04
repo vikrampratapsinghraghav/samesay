@@ -105,4 +105,12 @@ describe("Supabase admin store", () => {
       ServiceUnavailableError,
     );
   });
+
+  it("asks is_admin()", async () => {
+    const { admin, calls } = store(200, true);
+    await expect(admin.isAdmin(ADMIN)).resolves.toBe(true);
+    expect(calls[0]?.url).toContain("/rpc/is_admin");
+    expect(calls[0]?.body).toEqual({ p_user: ADMIN });
+    await expect(store(200, "yes").admin.isAdmin(ADMIN)).rejects.toThrow(ServiceUnavailableError);
+  });
 });

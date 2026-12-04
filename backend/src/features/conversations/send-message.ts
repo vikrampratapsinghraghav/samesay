@@ -253,3 +253,26 @@ export function createRetryTranslation({
     return saved;
   };
 }
+
+/** A translation still pending after this long was cut short (crash, deploy). */
+const STALE_PENDING_MS = 5 * 60_000;
+
+/**
+ * Run by the scheduled sweep: messages stuck `pending` for over 5 minutes become `failed`, so the
+ * sender sees "not translated" and can retry instead of waiting forever.
+ */
+export function createSweepPending({
+  messages,
+  now,
+  logger,
+}: {
+  messages: Pick<MessageStore, "failStale">;
+  now: () => Date;
+  logger?: Logger;
+}) {
+  return async (): Promise<number> => {
+    const count = await messages.failStale(new Date(now().getTime() - STALE_PENDING_MS));
+    if (count > 0) logger?.warn("stale translations failed", { count });
+    return count;
+  };
+}

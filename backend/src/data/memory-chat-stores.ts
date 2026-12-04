@@ -163,6 +163,7 @@ export function createMemoryChatStores({
       return Promise.resolve({ message, created: true });
     },
 
+    failStale: () => Promise.resolve(0),
     find: (id) => Promise.resolve(messages.find((m) => m.id === id) ?? null),
     findByClient: (conversationId, senderId, clientId) =>
       Promise.resolve(

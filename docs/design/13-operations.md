@@ -15,11 +15,11 @@ admin ─PUT /api/admin/features/:name──▶ feature_switches ──(cached 1
 - `GET /api/features` → `{ calls, translation, voiceCloning }` (signed in, rate limited). Read once per 15 s per server; if the read fails it answers 503 (deny when unsure), never a guess.
 - `calls` off: starting and answering a call answer 503 "Calls are switched off for now. Try again later". Declining, cancelling, ending and the sweep still work, so nothing gets stuck.
 - `translation` off: chat messages still send but arrive untranslated (`failed`), spending nothing; retry answers 503; answered calls don't start the translator.
-- `voice_cloning` off: reported only (A3 isn't built yet).
+- `voice_cloning` off: uploading a voice answers 503 "Voice cloning is switched off for now. Try again later"; reading and deleting your voice still work.
 
 ## Admins and the audit log
 
-- Admins are listed by user id in `ADMIN_USER_IDS` (env, comma-separated uuids). Anyone else gets **404** on `/api/admin/*`, the same as a route that doesn't exist.
+- Admins are rows in the `admins` table (added by the database owner with SQL, e.g. `insert into public.admins (user_id) values ('<your user id>')`; no endpoint grants admin; the table starts empty, so add the owner at the first deploy), checked with `is_admin()` on each admin request (5 s cap; can't check → 503). A deleted or guest account is never an admin. Anyone else gets **404** on `/api/admin/*`, signed in or not, the same as a route that doesn't exist.
 - Every admin request writes one `admin_audit` row (admin id, action, target, details) **before** it acts. If the row can't be written, the request is 503 and nothing happens: no unaudited admin action.
 - `PUT /api/admin/features/:name` `{ enabled }` → `{ features }`. Logs "feature switched" (name, enabled, admin id).
 - `GET /api/admin/usage?days=7` (1–90) → one row per UTC day: new people, active people, messages, translated messages, calls, answered calls, call minutes, translated call minutes. Counts only, never names or text (`admin_usage()` SQL function, service role only).

@@ -1,6 +1,6 @@
 import type { DeviceStore } from "../../data/device-store.js";
 import { StoreRefusal } from "../../data/store-refusal.js";
-import { ConflictError } from "../../errors/app-error.js";
+import { ConflictError, UnauthorizedError } from "../../errors/app-error.js";
 
 /**
  * Phones that ring and notify a person. An iPhone registers two tokens: its VoIP token rings for
@@ -29,6 +29,10 @@ export function createDevices({ store }: { store: DeviceStore }) {
         .catch((err: unknown) => {
           if (err instanceof StoreRefusal && err.code === "TOKEN_TAKEN") {
             throw new ConflictError("This phone is registered to another account");
+          }
+          // The account was deleted while its sign-in token is still valid.
+          if (err instanceof StoreRefusal && err.code === "NO_PROFILE") {
+            throw new UnauthorizedError();
           }
           throw err;
         });

@@ -15,7 +15,7 @@ import type { AppEnv } from "./context.js";
 import { errorHandler } from "./error-handler.js";
 import { requireQuota } from "./quota-guard.js";
 import { trackSeen } from "./seen-tracker.js";
-import { requireAdmin, requireSwitch } from "./switch-guard.js";
+import { hiddenUnlessSignedIn, requireAdmin, requireSwitch } from "./switch-guard.js";
 
 const user: Principal = { userId: "u1", kind: "user" };
 const okVerifier: AuthVerifier = { verify: () => Promise.resolve(user) };
@@ -146,8 +146,20 @@ describe("requireSwitch and requireAdmin", () => {
     app.get("/feature", requireSwitch(isOn, "Calls are switched off"), (c) => c.json({}));
     app.get(
       "/admin",
+      hiddenUnlessSignedIn(requireAuth(okVerifier, { timeoutMs: TIMEOUT })),
+      requireAdmin((id) => Promise.resolve(admins.includes(id)), { timeoutMs: TIMEOUT }),
+      (c) => c.json({}),
+    );
+    app.get(
+      "/admin-down",
       requireAuth(okVerifier, { timeoutMs: TIMEOUT }),
-      requireAdmin(new Set(admins)),
+      requireAdmin(() => Promise.reject(new Error("db down")), { timeoutMs: TIMEOUT }),
+      (c) => c.json({}),
+    );
+    app.get(
+      "/admin-slow",
+      requireAuth(okVerifier, { timeoutMs: TIMEOUT }),
+      requireAdmin(() => never<boolean>(), { timeoutMs: TIMEOUT }),
       (c) => c.json({}),
     );
     return app;
@@ -193,5 +205,21 @@ describe("requireSwitch and requireAdmin", () => {
     );
     expect(stranger.status).toBe(404);
     expect(codeOf(stranger.body)).toBe("NOT_FOUND");
+  });
+
+  it("signed out, the admin routes look like they don't exist (404, not 401)", async () => {
+    const res = await call(
+      switched(() => Promise.resolve(true)),
+      "/admin",
+      null,
+    );
+    expect(res.status).toBe(404);
+    expect(codeOf(res.body)).toBe("NOT_FOUND");
+  });
+
+  it("an admin check that fails or hangs is 503, never a pass", async () => {
+    const app = switched(() => Promise.resolve(true));
+    expect((await call(app, "/admin-down")).status).toBe(503);
+    expect((await call(app, "/admin-slow")).status).toBe(503);
   });
 });

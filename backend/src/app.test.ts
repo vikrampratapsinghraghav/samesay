@@ -6,6 +6,7 @@ import {
   blockedPeopleSchema,
   reportFiledSchema,
   meSchema,
+  myVoiceSchema,
   usernameAvailabilitySchema,
   publicCallSchema,
   publicConversationSchema,
@@ -36,11 +37,13 @@ import { StoreRefusal } from "./data/store-refusal.js";
 import { createLogger } from "./lib/logger.js";
 import { requireAuth } from "./middleware/auth-guard.js";
 import { requireQuota } from "./middleware/quota-guard.js";
-import { requireAdmin, requireSwitch } from "./middleware/switch-guard.js";
+import { hiddenUnlessSignedIn, requireAdmin, requireSwitch } from "./middleware/switch-guard.js";
 import { createKillSwitches } from "./features/kill-switches/kill-switches.js";
 import { createAdmin } from "./features/admin/admin.js";
 import type { AuditEntry } from "./data/admin-store.js";
 import type { QuotaStore } from "./domain/guards.js";
+import type { VoiceAttempt, VoiceStore } from "./data/voice-store.js";
+import { createVoice } from "./features/voice/voice.js";
 
 const allowAll: QuotaStore = { consume: () => Promise.resolve({ allowed: true, remaining: 99 }) };
 
@@ -976,7 +979,12 @@ describe("operations (/api/features, /api/admin)", () => {
     });
     const { app } = setup({
       features: { current: switches.current, auth, limit },
-      admin: { ...admin, auth, limit, admin: requireAdmin(new Set([ADMIN])) },
+      admin: {
+        ...admin,
+        auth: hiddenUnlessSignedIn(auth),
+        limit,
+        admin: requireAdmin((id) => Promise.resolve(id === ADMIN), { timeoutMs: 100 }),
+      },
     });
     const api = (as: string, method: string, path: string, json?: unknown) =>
       app.request(path, {
@@ -1010,6 +1018,12 @@ describe("operations (/api/features, /api/admin)", () => {
       false,
     );
     expect(audited[0]).toMatchObject({ adminId: ADMIN, action: "feature.set", target: "calls" });
+  });
+
+  it("signed out, /api/admin is a plain 404 too", async () => {
+    const res = await opsApi().api("not-a-token", "GET", "/api/admin/usage");
+    expect(res.status).toBe(404);
+    expect(errorEnvelopeSchema.parse(await res.json()).error.code).toBe("NOT_FOUND");
   });
 
   it("anyone else gets a plain 404 on every admin route, and nothing is audited", async () => {
@@ -1049,5 +1063,147 @@ describe("operations (/api/features, /api/admin)", () => {
     expect((await api(ADMIN, "PUT", "/api/admin/features/calls", { enabled: false })).status).toBe(
       503,
     );
+  });
+});
+
+describe("your own voice (/api/me/voice)", () => {
+  const ME = "a9000000-0000-4000-8000-000000000001";
+
+  function voiceApi({ provider = true, switchOn = true } = {}) {
+    let row: VoiceAttempt | null = null;
+    const store: VoiceStore = {
+      get: () => Promise.resolve(row),
+      start: (_u, attemptId) => {
+        row = { attemptId, status: "processing", createdAt: new Date("2026-12-04T10:00:00Z") };
+        return Promise.resolve();
+      },
+      finish: (_u, _a, voiceId) => {
+        if (row) row = { ...row, status: voiceId ? "ready" : "failed" };
+        return Promise.resolve(null);
+      },
+      remove: () => {
+        row = null;
+        return Promise.resolve(null);
+      },
+      queueDeletion: () => Promise.resolve(),
+      pendingDeletions: () => Promise.resolve([]),
+      forgetDeletion: () => Promise.resolve(),
+    };
+    const jobs: Promise<void>[] = [];
+    const voice = createVoice({
+      store,
+      cloner: provider
+        ? { create: () => Promise.resolve({ voiceId: "v1" }), remove: () => Promise.resolve() }
+        : undefined,
+      budget: { take: () => Promise.resolve(2), peek: () => Promise.resolve(3) },
+      now: () => new Date("2026-12-04T10:00:00Z"),
+      background: (job) => jobs.push(job),
+      logger: createLogger({ level: "error", write: () => undefined }),
+    });
+    const verifier: AuthVerifier = {
+      verify: (token) => Promise.resolve(token === ME ? { userId: ME, kind: "user" } : null),
+    };
+    const { app } = setup({
+      voice: {
+        ...voice,
+        auth: requireAuth(verifier, { timeoutMs: 100 }),
+        limit: requireQuota(allowAll, { cost: 1, timeoutMs: 100 }),
+        voiceCloningOn: requireSwitch(
+          () => Promise.resolve(switchOn),
+          "Voice cloning is switched off for now. Try again later",
+        ),
+      },
+    });
+    const upload = (
+      fields: { audio?: Blob; consent?: string } = {
+        audio: new Blob([new Uint8Array(2048)], { type: "audio/mp4" }),
+        consent: "true",
+      },
+    ) => {
+      const form = new FormData();
+      if (fields.audio) form.set("audio", fields.audio, "voice.m4a");
+      if (fields.consent !== undefined) form.set("consent", fields.consent);
+      return app.request("/api/me/voice", {
+        method: "POST",
+        headers: { authorization: `Bearer ${ME}` },
+        body: form,
+      });
+    };
+    const call = (method: string) =>
+      app.request("/api/me/voice", { method, headers: { authorization: `Bearer ${ME}` } });
+    return { app, upload, call, settle: () => Promise.all(jobs) };
+  }
+
+  it("no voice yet is null; an upload is 202 processing, then ready", async () => {
+    const { upload, call, settle } = voiceApi();
+    expect(await (await call("GET")).json()).toEqual({ voice: null });
+    const res = await upload();
+    expect(res.status).toBe(202);
+    expect(myVoiceSchema.parse(await res.json())).toEqual({
+      voice: { status: "processing", createdAt: "2026-12-04T10:00:00.000Z" },
+    });
+    await settle();
+    expect(await (await call("GET")).json()).toMatchObject({ voice: { status: "ready" } });
+  });
+
+  it("uploads bigger than the normal body limit get through; over 10 MB is 413", async () => {
+    const { upload } = voiceApi();
+    // setup() caps ordinary bodies at 1 KB; the 2 KB upload above passed, this one doesn't.
+    const big = new Blob([new Uint8Array(11 * 1024 * 1024)], { type: "audio/mp4" });
+    expect((await upload({ audio: big, consent: "true" })).status).toBe(413);
+  });
+
+  it("nothing is read before sign-in and the cheap checks pass", async () => {
+    const big = new Blob([new Uint8Array(11 * 1024 * 1024)], { type: "audio/mp4" });
+    const signedOut = await voiceApi().app.request("/api/me/voice", {
+      method: "POST",
+      body: big,
+    });
+    expect(signedOut.status).toBe(401);
+    const none = await voiceApi({ provider: false }).upload({ audio: big, consent: "true" });
+    expect(none.status).toBe(503);
+  });
+
+  it.each([
+    ["no consent", { audio: new Blob([new Uint8Array(2048)], { type: "audio/mp4" }) }],
+    [
+      "consent not true",
+      { audio: new Blob([new Uint8Array(2048)], { type: "audio/mp4" }), consent: "yes" },
+    ],
+    ["no audio", { consent: "true" }],
+    [
+      "not audio",
+      { audio: new Blob([new Uint8Array(2048)], { type: "image/png" }), consent: "true" },
+    ],
+    [
+      "too short",
+      { audio: new Blob([new Uint8Array(10)], { type: "audio/mp4" }), consent: "true" },
+    ],
+  ])("%s is 400", async (_name, fields) => {
+    const res = await voiceApi().upload(fields);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: { code: "VALIDATION_FAILED" } });
+  });
+
+  it("switched off or no provider is 503", async () => {
+    const off = await voiceApi({ switchOn: false }).upload();
+    expect(off.status).toBe(503);
+    expect(await off.json()).toMatchObject({
+      error: { message: "Voice cloning is switched off for now. Try again later" },
+    });
+    const none = await voiceApi({ provider: false }).upload();
+    expect(none.status).toBe(503);
+    expect(await none.json()).toMatchObject({
+      error: { message: "Voice cloning isn't available yet" },
+    });
+  });
+
+  it("delete is 204 and you're back on the standard voice; signed out is 401", async () => {
+    const { app, upload, call, settle } = voiceApi();
+    await upload();
+    await settle();
+    expect((await call("DELETE")).status).toBe(204);
+    expect(await (await call("GET")).json()).toEqual({ voice: null });
+    expect((await app.request("/api/me/voice")).status).toBe(401);
   });
 });

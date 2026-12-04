@@ -6,7 +6,7 @@ import type { StoredCall } from "./data/call-store.js";
 import { createSupabaseFeatureStore } from "./data/feature-store.js";
 import { createAdmin } from "./features/admin/admin.js";
 import { createKillSwitches } from "./features/kill-switches/kill-switches.js";
-import { requireAdmin, requireSwitch } from "./middleware/switch-guard.js";
+import { hiddenUnlessSignedIn, requireAdmin, requireSwitch } from "./middleware/switch-guard.js";
 import { loadEnv, type Env } from "./config/env.js";
 import { createSupabaseAccountStore } from "./data/account-store.js";
 import { createSupabaseBlockStore } from "./data/block-store.js";
@@ -20,6 +20,8 @@ import { createSupabaseReportStore } from "./data/report-store.js";
 import { createSupabaseAdmin, type SupabaseAdmin } from "./data/supabase-client.js";
 import { createSupabaseDatabaseHealth } from "./data/supabase-database-health.js";
 import { createAccount } from "./features/account/account.js";
+import { createVoice } from "./features/voice/voice.js";
+import { createSupabaseVoiceStore } from "./data/voice-store.js";
 import { createBlocks } from "./features/blocks/blocks.js";
 import { createCalls } from "./features/calls/create-calls.js";
 import { createLiveKitEvents } from "./features/calls/livekit-events.js";
@@ -125,12 +127,21 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
   const devices = createSupabaseDeviceStore(db);
   const profiles = createSupabaseProfileStore(db);
   const featureStore = createSupabaseFeatureStore(db);
+  const adminStore = createSupabaseAdminStore(db);
   const switches = createKillSwitches({ store: featureStore, now: () => new Date() });
   // Every signed-in route: the per-person limit, then last seen (never blocks the request).
   const limit = every(
     requireQuota(createRateLimit({ store: rateLimits }), { cost: 1, timeoutMs: AUTH_TIMEOUT_MS }),
     trackSeen(createPresence({ profiles, now: () => new Date(), logger: log })),
   );
+  // No provider until the owner picks one (Design 14): uploads answer 503, the rest works.
+  const voice = createVoice({
+    store: createSupabaseVoiceStore(db),
+    cloner: undefined,
+    budget: rateLimits,
+    now: () => new Date(),
+    logger: log,
+  });
   const callStore = createSupabaseCallStore(db);
   const blocks = createSupabaseBlockStore(db);
   const ringer = createPushRinger({
@@ -216,6 +227,26 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
         "Calls are switched off for now. Try again later",
       ),
       sweepSecret: env.SWEEP_SECRET,
+      // The same scheduled run also unsticks translations cut short by a crash or deploy and
+      // retries provider voice deletes. Each part runs even if another fails; a failed call
+      // sweep still fails the run (after the others), so the scheduler sees it.
+      sweep: async () => {
+        const [settled, staleTranslations, voiceDeletions] = await Promise.all([
+          calls.sweep().then(
+            (value) => ({ ok: true as const, value }),
+            (error: unknown) => ({ ok: false as const, error }),
+          ),
+          chats.sweepPending().catch((err: unknown) => {
+            log.error("stale translations not swept", {
+              error: err instanceof Error ? err.message : String(err),
+            });
+            return 0;
+          }),
+          voice.sweepDeletions(),
+        ]);
+        if (!settled.ok) throw settled.error;
+        return { ...settled.value, staleTranslations, voiceDeletions };
+      },
     },
     devices: { ...createDevices({ store: devices }), auth, limit },
     people: { findPerson: chats.findPerson, auth, limit },
@@ -231,14 +262,15 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
     features: { current: switches.current, auth, limit },
     admin: {
       ...createAdmin({
-        store: createSupabaseAdminStore(db),
+        store: adminStore,
         features: featureStore,
         onSwitched: switches.forget,
         logger: log,
       }),
-      auth,
+      // Signed out, /api/admin is a plain 404, the same as for signed-in people who aren't admins.
+      auth: hiddenUnlessSignedIn(auth),
       limit,
-      admin: requireAdmin(new Set(env.ADMIN_USER_IDS)),
+      admin: requireAdmin((id) => adminStore.isAdmin(id), { timeoutMs: AUTH_TIMEOUT_MS }),
     },
     blocks: { ...createBlocks({ blocks, profiles, logger: log }), auth, limit },
     reports: {
@@ -256,9 +288,19 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
         calls: profiles,
         budget: rateLimits,
         logger: log,
+        beforeDelete: (userId) => voice.remove(userId),
       }),
       auth,
       limit,
+    },
+    voice: {
+      ...voice,
+      auth,
+      limit,
+      voiceCloningOn: requireSwitch(
+        () => switches.isOn("voiceCloning"),
+        "Voice cloning is switched off for now. Try again later",
+      ),
     },
     ...(livekit
       ? {

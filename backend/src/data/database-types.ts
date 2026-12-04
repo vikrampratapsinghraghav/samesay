@@ -120,6 +120,41 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      voice_clones: {
+        Row: {
+          user_id: string;
+          attempt_id: string;
+          status: string;
+          consent_at: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          attempt_id: string;
+          status: string;
+          consent_at: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: { status?: string; updated_at?: string };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      voice_deletions: {
+        Row: { voice_id: string; queued_at: string };
+        Insert: { voice_id: string; queued_at?: string };
+        Update: { voice_id?: string; queued_at?: string };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      admins: {
+        Row: { user_id: string; added_at: string };
+        Insert: { user_id: string; added_at?: string };
+        Update: { user_id?: string; added_at?: string };
+        ComputedFields: never;
+        Relationships: [];
+      };
       admin_audit: {
         Row: {
           id: number;
@@ -176,6 +211,17 @@ export type Database = {
         Returns: string;
       };
       touch_last_seen: { Args: { p_user: string }; Returns: undefined };
+      is_admin: { Args: { p_user: string }; Returns: boolean };
+      start_voice_clone: { Args: { p_user: string; p_attempt: string }; Returns: undefined };
+      finish_voice_clone: {
+        Args: { p_user: string; p_attempt: string; p_voice_id: string | null };
+        Returns: string | null;
+      };
+      delete_voice_clone: { Args: { p_user: string }; Returns: string | null };
+      queue_voice_deletion: { Args: { p_voice_id: string }; Returns: undefined };
+      pending_voice_deletions: { Args: { p_limit: number }; Returns: string[] };
+      forget_voice_deletion: { Args: { p_voice_id: string }; Returns: undefined };
+      fail_stale_translations: { Args: { p_before: string }; Returns: number };
       set_feature: {
         Args: { p_name: string; p_enabled: boolean; p_admin: string };
         Returns: undefined;
@@ -270,6 +316,7 @@ type MessageRow = {
   translation: string | null;
   translation_lang: string | null;
   translation_status: string;
+  pending_since: string | null;
 };
 
 type ConversationListRow = {
