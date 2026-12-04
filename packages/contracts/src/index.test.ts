@@ -15,6 +15,10 @@ import {
   appLanguageSchema,
   reportReasonSchema,
   blockedPeopleSchema,
+  featuresSchema,
+  adminUsageSchema,
+  adminAuditSchema,
+  publicPersonSchema,
 } from "./index.js";
 
 describe("contracts", () => {
@@ -101,6 +105,7 @@ describe("contracts", () => {
         name: "Anna",
         username: "anna",
         lang: "uz",
+        lastSeenAt: "2026-12-03T10:00:00.000Z",
       },
       lastMessage: null,
       lastCall: {
@@ -146,5 +151,53 @@ describe("contracts", () => {
   it("safety: report reasons and the block list", () => {
     expect(reportReasonSchema.options).toEqual(["spam", "abuse", "impersonation", "other"]);
     expect(blockedPeopleSchema.safeParse({ people: [] }).success).toBe(true);
+  });
+
+  it("a person says when they were last seen (iso or null)", () => {
+    const anna = {
+      id: "b0000000-0000-4000-8000-000000000001",
+      name: "Anna",
+      username: "anna",
+      lang: "uz",
+    };
+    expect(publicPersonSchema.safeParse({ ...anna, lastSeenAt: null }).success).toBe(true);
+    expect(
+      publicPersonSchema.safeParse({ ...anna, lastSeenAt: "2026-12-03T10:00:00.000Z" }).success,
+    ).toBe(true);
+    expect(publicPersonSchema.safeParse(anna).success).toBe(false);
+  });
+
+  it("operations: feature switches and the admin views", () => {
+    expect(
+      featuresSchema.safeParse({ calls: true, translation: false, voiceCloning: true }).success,
+    ).toBe(true);
+    expect(featuresSchema.safeParse({ calls: "yes" }).success).toBe(false);
+    const day = {
+      day: "2026-12-03",
+      newPeople: 1,
+      activePeople: 2,
+      messages: 3,
+      translatedMessages: 2,
+      calls: 1,
+      answeredCalls: 1,
+      callMinutes: 4,
+      translatedCallMinutes: 4,
+    };
+    expect(adminUsageSchema.safeParse({ days: [day] }).success).toBe(true);
+    expect(adminUsageSchema.safeParse({ days: [{ ...day, calls: -1 }] }).success).toBe(false);
+    expect(
+      adminAuditSchema.safeParse({
+        entries: [
+          {
+            id: 1,
+            adminId: "a4000000-0000-4000-8000-000000000001",
+            action: "feature.set",
+            target: "calls",
+            details: { enabled: false },
+            createdAt: "2026-12-03T10:00:00.000Z",
+          },
+        ],
+      }).success,
+    ).toBe(true);
   });
 });

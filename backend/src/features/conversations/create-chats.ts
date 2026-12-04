@@ -9,7 +9,7 @@ import type { ChatTranslator } from "../../services/chat-translate.js";
 import { createListMessages } from "./list-messages.js";
 import { createMarkSeen } from "./mark-seen.js";
 import { createFindPerson, createOpenConversation } from "./open-conversation.js";
-import { createSendMessage } from "./send-message.js";
+import { createRetryTranslation, createSendMessage } from "./send-message.js";
 
 /** Every chat use case, wired to its stores and the translator. */
 export function createChats({
@@ -20,6 +20,7 @@ export function createChats({
   blocks,
   budget,
   translator,
+  translationOn,
   onSent,
   logger,
   now = () => new Date(),
@@ -31,6 +32,8 @@ export function createChats({
   blocks: Pick<BlockStore, "hasBlocked">;
   budget: Pick<RateLimitStore, "take">;
   translator: ChatTranslator | undefined;
+  /** The `translation` kill switch (off or unknown: messages arrive untranslated). */
+  translationOn?: () => Promise<boolean>;
   /** Notifies the reader of a new message; must never reject. */
   onSent?: (sent: { recipientId: string; message: StoredMessage }) => Promise<void>;
   logger?: Logger;
@@ -47,7 +50,17 @@ export function createChats({
       profiles,
       budget,
       translator,
+      ...(translationOn ? { translationOn } : {}),
       ...(onSent ? { onSent } : {}),
+      ...(logger ? { logger } : {}),
+    }),
+    retry: createRetryTranslation({
+      conversations,
+      messages,
+      profiles,
+      budget,
+      translator,
+      ...(translationOn ? { translationOn } : {}),
       ...(logger ? { logger } : {}),
     }),
     markSeen: createMarkSeen({ conversations, now }),

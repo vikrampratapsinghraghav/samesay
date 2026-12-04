@@ -51,6 +51,16 @@ export interface MessageStore {
    * Refuses BLOCKED when either person blocked the other, or the other account is deleted.
    */
   insert(message: NewMessage): Promise<{ message: StoredMessage; created: boolean }>;
+  /** One message by id, or null. */
+  find(id: string): Promise<StoredMessage | null>;
+  /** The message a sender saved under this client id in this chat, or null. */
+  findByClient(
+    conversationId: string,
+    senderId: string,
+    clientId: string,
+  ): Promise<StoredMessage | null>;
+  /** Moves a `failed` message back to `pending` for another try; null when it wasn't failed. */
+  retry(id: string): Promise<StoredMessage | null>;
   /** Records the translation outcome of a message still pending. */
   setTranslation(
     id: string,
@@ -89,17 +99,41 @@ export function createSupabaseMessageStore(db: SupabaseAdmin): MessageStore {
       const inserted = parseRows(messageRowSchema, result)[0];
       if (inserted) return { message: inserted, created: true };
       // Already there: a resend of the same message.
-      const existing = parseRows(
+      const existing = await this.findByClient(m.conversationId, m.senderId, m.clientId);
+      if (!existing) throw new ServiceUnavailableError();
+      return { message: existing, created: false };
+    },
+
+    async find(id) {
+      return (
+        parseRows(messageRowSchema, await table().select("*").eq("id", id).limit(1))[0] ?? null
+      );
+    },
+
+    async retry(id) {
+      return (
+        parseRows(
+          messageRowSchema,
+          await table()
+            .update({ translation_status: "pending" })
+            .eq("id", id)
+            .eq("translation_status", "failed")
+            .select("*"),
+        )[0] ?? null
+      );
+    },
+
+    async findByClient(conversationId, senderId, clientId) {
+      const rows = parseRows(
         messageRowSchema,
         await table()
           .select("*")
-          .eq("conversation_id", m.conversationId)
-          .eq("sender_id", m.senderId)
-          .eq("client_id", m.clientId)
+          .eq("conversation_id", conversationId)
+          .eq("sender_id", senderId)
+          .eq("client_id", clientId)
           .limit(1),
-      )[0];
-      if (!existing) throw new ServiceUnavailableError();
-      return { message: existing, created: false };
+      );
+      return rows[0] ?? null;
     },
 
     async setTranslation(id, outcome) {

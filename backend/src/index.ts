@@ -1,5 +1,12 @@
+import { every } from "hono/combine";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
+import { createSupabaseAdminStore } from "./data/admin-store.js";
+import type { StoredCall } from "./data/call-store.js";
+import { createSupabaseFeatureStore } from "./data/feature-store.js";
+import { createAdmin } from "./features/admin/admin.js";
+import { createKillSwitches } from "./features/kill-switches/kill-switches.js";
+import { requireAdmin, requireSwitch } from "./middleware/switch-guard.js";
 import { loadEnv, type Env } from "./config/env.js";
 import { createSupabaseAccountStore } from "./data/account-store.js";
 import { createSupabaseBlockStore } from "./data/block-store.js";
@@ -19,8 +26,9 @@ import { createLiveKitEvents } from "./features/calls/livekit-events.js";
 import { createStartTranslator } from "./features/calls/start-translator.js";
 import { createChats } from "./features/conversations/create-chats.js";
 import { createDevices } from "./features/devices/devices.js";
-import { createMessagePush } from "./features/message-push/message-push.js";
+import { createMessagePush, createMissedCallPush } from "./features/message-push/message-push.js";
 import { databaseProbe } from "./features/readiness/database-probe.js";
+import { createPresence } from "./features/presence/presence.js";
 import { createRateLimit } from "./features/rate-limit/rate-limit.js";
 import { createReports } from "./features/reports/reports.js";
 import { createPushRinger } from "./features/ringing/push-ringer.js";
@@ -28,6 +36,7 @@ import { createSignInCheck } from "./features/sign-in-check/sign-in-check.js";
 import { createLogger, type Logger } from "./lib/logger.js";
 import { requireAuth } from "./middleware/auth-guard.js";
 import { requireQuota } from "./middleware/quota-guard.js";
+import { trackSeen } from "./middleware/seen-tracker.js";
 import { createApnsSender } from "./services/apns.js";
 import { createClaudeChatTranslator } from "./services/chat-translate.js";
 import { createFcmSender } from "./services/fcm.js";
@@ -50,6 +59,16 @@ function loadEnvOrExit(): Env {
 
 const env = loadEnvOrExit();
 const logger = createLogger({ level: env.LOG_LEVEL });
+
+// Error tracking without a vendor: crashes outside a request are logged like request errors
+// (one `error` line), then the process exits so the host restarts it in a clean state.
+process.on("unhandledRejection", (err) => {
+  logger.error("unhandled rejection", { err });
+});
+process.on("uncaughtException", (err) => {
+  logger.error("crashed", { err });
+  process.exit(1);
+});
 
 // Without LiveKit settings calls still ring and settle, but joining answers 503 and there is
 // no translator, room closing or room webhook.
@@ -103,17 +122,34 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
     { timeoutMs: AUTH_TIMEOUT_MS },
   );
   const rateLimits = createSupabaseRateLimitStore(db);
-  const limit = requireQuota(createRateLimit({ store: rateLimits }), {
-    cost: 1,
-    timeoutMs: AUTH_TIMEOUT_MS,
-  });
   const devices = createSupabaseDeviceStore(db);
   const profiles = createSupabaseProfileStore(db);
+  const featureStore = createSupabaseFeatureStore(db);
+  const switches = createKillSwitches({ store: featureStore, now: () => new Date() });
+  // Every signed-in route: the per-person limit, then last seen (never blocks the request).
+  const limit = every(
+    requireQuota(createRateLimit({ store: rateLimits }), { cost: 1, timeoutMs: AUTH_TIMEOUT_MS }),
+    trackSeen(createPresence({ profiles, now: () => new Date(), logger: log })),
+  );
   const callStore = createSupabaseCallStore(db);
   const blocks = createSupabaseBlockStore(db);
   const ringer = createPushRinger({
     devices,
     names: profiles,
+    logger: log,
+    ...(apns ? { apns } : {}),
+    ...(fcm ? { fcm } : {}),
+  });
+  // The translator only joins answered calls while the `translation` switch is on (unknown: off).
+  const switchedOn =
+    (name: "translation", run: (call: StoredCall) => Promise<void>) => async (call: StoredCall) => {
+      const on = await switches.isOn(name).catch(() => false);
+      if (on) await run(call);
+      else log.warn("translator not started", { callId: call.id, reason: `${name} switched off` });
+    };
+  const missedCallPush = createMissedCallPush({
+    devices,
+    profiles,
     logger: log,
     ...(apns ? { apns } : {}),
     ...(fcm ? { fcm } : {}),
@@ -126,25 +162,31 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
     logger: log,
     ...(livekit
       ? {
-          onAccepted: createStartTranslator({
-            profiles,
-            markTranslated: async (callId) => {
-              await callStore.updateIfState(callId, "accepted", { translated: true });
-            },
-            dispatch: livekit.translator,
-            logger: log,
-          }),
-          // Everyone (the translator too) leaves the room as soon as the call is over.
-          onFinished: async (call) => {
-            await livekit.rooms.close(call.code).catch((err: unknown) => {
-              log.warn("room not closed", {
-                callId: call.id,
-                error: err instanceof Error ? err.message : String(err),
-              });
-            });
-          },
+          onAccepted: switchedOn(
+            "translation",
+            createStartTranslator({
+              profiles,
+              markTranslated: async (callId) => {
+                await callStore.updateIfState(callId, "accepted", { translated: true });
+              },
+              dispatch: livekit.translator,
+              logger: log,
+            }),
+          ),
         }
       : {}),
+    // Everyone (the translator too) leaves the room as soon as the call is over; then a call
+    // that rang out tells the callee they missed it.
+    onFinished: async (call) => {
+      await livekit?.rooms.close(call.code).catch((err: unknown) => {
+        log.warn("room not closed", {
+          callId: call.id,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
+      // Not awaited: the push never rejects, and must not hold up the reply or the sweep.
+      void missedCallPush(call);
+    },
   });
   const chats = createChats({
     profiles,
@@ -154,6 +196,7 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
     blocks,
     budget: rateLimits,
     translator: chatTranslator,
+    translationOn: () => switches.isOn("translation"),
     onSent: createMessagePush({
       devices,
       names: profiles,
@@ -168,11 +211,35 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
       ...calls,
       auth,
       limit,
+      callsOn: requireSwitch(
+        () => switches.isOn("calls"),
+        "Calls are switched off for now. Try again later",
+      ),
       sweepSecret: env.SWEEP_SECRET,
     },
     devices: { ...createDevices({ store: devices }), auth, limit },
     people: { findPerson: chats.findPerson, auth, limit },
-    conversations: { ...chats, auth, limit },
+    conversations: {
+      ...chats,
+      auth,
+      limit,
+      translationOn: requireSwitch(
+        () => switches.isOn("translation"),
+        "Translation is switched off for now. Try again later",
+      ),
+    },
+    features: { current: switches.current, auth, limit },
+    admin: {
+      ...createAdmin({
+        store: createSupabaseAdminStore(db),
+        features: featureStore,
+        onSwitched: switches.forget,
+        logger: log,
+      }),
+      auth,
+      limit,
+      admin: requireAdmin(new Set(env.ADMIN_USER_IDS)),
+    },
     blocks: { ...createBlocks({ blocks, profiles, logger: log }), auth, limit },
     reports: {
       ...createReports({

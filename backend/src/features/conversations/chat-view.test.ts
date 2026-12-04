@@ -30,6 +30,7 @@ describe("what apps see of chats", () => {
         name: "Anna",
         username: "anna",
         lang: "uz",
+        lastSeenAt: null,
       },
       lastMessage: null,
       lastCall: {

@@ -56,6 +56,7 @@ function setup({
       languages: () => Promise.resolve([]),
       translatedSecondsToday: () => Promise.resolve(0),
       findByUsername: () => Promise.resolve(null),
+      touchLastSeen: () => Promise.resolve(),
       people: () => Promise.resolve([]),
     },
     apns: {
@@ -157,6 +158,7 @@ describe("push ringer", () => {
         languages: () => Promise.resolve([]),
         translatedSecondsToday: () => Promise.resolve(0),
         findByUsername: () => Promise.resolve(null),
+        touchLastSeen: () => Promise.resolve(),
         people: () => Promise.resolve([]),
       },
       logger: createLogger({

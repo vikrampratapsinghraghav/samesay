@@ -11,10 +11,12 @@ import type { Logger } from "./lib/logger.js";
 import type { AppEnv } from "./middleware/context.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { requestLogger } from "./middleware/request-logger.js";
+import { adminRoute, type AdminRouteDeps } from "./routes/admin.js";
 import { blocksRoute, type BlocksRouteDeps } from "./routes/blocks.js";
 import { callsRoute, type CallsRouteDeps } from "./routes/calls.js";
 import { conversationsRoute, type ConversationsRouteDeps } from "./routes/conversations.js";
 import { devicesRoute, type DevicesRouteDeps } from "./routes/devices.js";
+import { featuresRoute, type FeaturesRouteDeps } from "./routes/features.js";
 import type { LiveKitEvents } from "./features/calls/livekit-events.js";
 import { livekitRoute } from "./routes/livekit.js";
 import { meRoute, usernamesRoute, type AccountRouteDeps } from "./routes/me.js";
@@ -44,6 +46,10 @@ export interface AppDeps {
   blocks?: BlocksRouteDeps;
   /** Reporting people; left out when the database isn't configured. */
   reports?: ReportsRouteDeps;
+  /** Which features are on; left out when the database isn't configured. */
+  features?: FeaturesRouteDeps;
+  /** Kill switches, usage and the audit log; left out when the database isn't configured. */
+  admin?: AdminRouteDeps;
   /** LiveKit webhooks (room finished); left out when LiveKit isn't configured. */
   livekitEvents?: LiveKitEvents;
 }
@@ -70,6 +76,8 @@ export function createApp({
   account,
   blocks,
   reports,
+  features,
+  admin,
   livekitEvents,
 }: AppDeps) {
   const app = new Hono<AppEnv>();
@@ -113,6 +121,8 @@ export function createApp({
   }
   if (blocks) app.route("/api/blocks", blocksRoute(blocks));
   if (reports) app.route("/api/reports", reportsRoute(reports));
+  if (features) app.route("/api/features", featuresRoute(features));
+  if (admin) app.route("/api/admin", adminRoute(admin));
   if (livekitEvents) app.route("/api/livekit", livekitRoute(livekitEvents));
 
   app.notFound(notFoundHandler);

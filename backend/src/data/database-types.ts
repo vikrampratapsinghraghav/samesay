@@ -2,6 +2,8 @@
  * Table and function types for the samesay Supabase project, generated from the live schema
  * (Supabase type generator) after supabase/migrations/*. Regenerate after every migration.
  */
+type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
 export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "17.1";
@@ -106,6 +108,32 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      feature_switches: {
+        Row: { name: string; enabled: boolean; updated_at: string; updated_by: string | null };
+        Insert: { name: string; enabled: boolean; updated_at?: string; updated_by?: string | null };
+        Update: {
+          name?: string;
+          enabled?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      admin_audit: {
+        Row: {
+          id: number;
+          admin_id: string;
+          action: string;
+          target: string | null;
+          details: Json;
+          created_at: string;
+        };
+        Insert: { admin_id: string; action: string; target?: string | null; details?: Json };
+        Update: { [_ in never]: never };
+        ComputedFields: never;
+        Relationships: [];
+      };
       profiles: {
         Row: ProfileRow;
         Insert: Partial<ProfileRow> & Pick<ProfileRow, "display_name" | "id" | "username">;
@@ -146,6 +174,25 @@ export type Database = {
           p_note: string | null;
         };
         Returns: string;
+      };
+      touch_last_seen: { Args: { p_user: string }; Returns: undefined };
+      set_feature: {
+        Args: { p_name: string; p_enabled: boolean; p_admin: string };
+        Returns: undefined;
+      };
+      admin_usage: {
+        Args: { p_days: number };
+        Returns: {
+          day: string;
+          new_people: number;
+          active_people: number;
+          messages: number;
+          translated_messages: number;
+          calls: number;
+          answered_calls: number;
+          call_minutes: number;
+          translated_call_minutes: number;
+        }[];
       };
       delete_account: { Args: { p_user: string }; Returns: undefined };
       set_username: { Args: { p_user: string; p_username: string }; Returns: undefined };
@@ -231,6 +278,7 @@ type ConversationListRow = {
   other_name: string;
   other_username: string;
   other_lang: string;
+  other_last_seen_at: string | null;
   last_message_id: string | null;
   last_sender_id: string | null;
   last_body: string | null;

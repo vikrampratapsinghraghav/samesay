@@ -76,7 +76,7 @@ A guest who signs in with a phone number keeps the same user id (Supabase `linkI
 |---|---|---|
 | ✅ | `GET /api/people/:username` | `{ person: PublicPerson }`; 404 unknown. There's no search or listing |
 
-`PublicPerson = { id, name, username, lang }` (`publicPersonSchema`). 🔜 adds `lastSeenAt: string | null` (group C).
+`PublicPerson = { id, name, username, lang, lastSeenAt }` (`publicPersonSchema`). ✅ `lastSeenAt` (iso or null) moves forward on any signed-in request, at most once a minute.
 
 ## Chats
 
@@ -88,7 +88,7 @@ A guest who signs in with a phone number keeps the same user id (Supabase `linkI
 | ✅ | `POST /api/conversations/:id/messages` | `{ text (1–2000, not blank), clientId }` | 201 `{ message: PublicMessage }`; **200** for a resend with the same `clientId` (same message back) |
 | ✅ | `POST /api/conversations/:id/delivered` | `{ upTo: iso }` | 204; ✓✓ for the sender |
 | ✅ | `POST /api/conversations/:id/read` | `{ upTo: iso }` | 204; read ticks, clears unread |
-| 🔜 | `POST /api/conversations/:id/messages/:messageId/retry` | | `{ message }`; translates a `failed` message again (sender only) |
+| ✅ | `POST /api/conversations/:id/messages/:messageId/retry` | | `{ message }`; translates a `failed` message again (sender only, else 404). `done`/`none` come back as they are; 409 while it is still translating |
 
 Shapes (`@samesay/contracts`): `publicMessageSchema`, `publicConversationSchema`, `timelineItemSchema` (`{ kind: "message", message } | { kind: "call", call }`).
 
@@ -101,7 +101,7 @@ Shapes (`@samesay/contracts`): `publicMessageSchema`, `publicConversationSchema`
 - Offline: queue sends with their `clientId` and send them on reconnect; a repeat is never doubled.
 - Ticks: sent = saved; delivered = the other person's delivered mark ≥ `createdAt`; read = their read mark ≥ `createdAt`. Start from `otherDeliveredAt` / `otherReadAt` in the chat list, then follow Realtime on `conversation_members` (`last_delivered_at`, `last_read_at`).
 - ✅ Sending to someone who blocked you, or whom you blocked: 403 `FORBIDDEN` "You can't message this person".
-- 🔜 Spam limit: 429 past 30 messages a minute in one chat.
+- ✅ Spam limit: 429 "You're sending messages too fast. Wait a moment" past 30 messages a minute from you in one chat.
 
 ## Calls
 
@@ -143,7 +143,7 @@ Shapes (`@samesay/contracts`): `publicMessageSchema`, `publicConversationSchema`
 | ✅ `ring` | iPhone VoIP / Android data | `{ event: "ring", callId, code, type, callerName }` → show the incoming call |
 | ✅ `stop` | same | `{ event: "stop", callId, code, type, callerName }` → stop ringing (answered elsewhere, cancelled, missed) |
 | ✅ `message` | iPhone alert / Android notification | title = sender name, body = message in your language (≤ 200 chars), data `{ event: "message", conversationId, messageId }`; grouped per chat. Hide it while that chat is open |
-| 🔜 `missed-call` | same as `message` | "Missed call from Vikram", data `{ event: "missed-call", callId, conversationId }` |
+| ✅ `missed-call` | same as `message` | title = caller's name, body "Missed call" in your language, grouped per chat; data `{ event: "missed-call", callId, conversationId }`. Only for a call that rang out unanswered. |
 
 ## Live updates (Supabase Realtime)
 
@@ -155,7 +155,7 @@ Use the app's Supabase client with the signed-in session. Row-level security fil
 | ✅ `postgres_changes` on `public.messages`, filter `conversation_id=eq.<id>` | new messages and translations | chat screen; then `POST /delivered` |
 | ✅ `postgres_changes` on `public.conversation_members` | `last_delivered_at`, `last_read_at` | ticks |
 | ✅ broadcast `typing:<conversationId>` (`typingChannel()`) | `{ userId }` while typing; never stored | "typing…" |
-| 🔜 presence `online` | who is online now | green dot; `lastSeenAt` from the API otherwise |
+| ✅ presence `online` (`PRESENCE_CHANNEL`), key = your user id | who is online now (app-only; the backend stores nothing) | green dot; `lastSeenAt` from the API otherwise |
 
 Realtime rows use database column names (`conversation_id`, `translation_status`…). After a reconnect, fill the gap with `GET /messages?after=<newest createdAt you have>`.
 
@@ -174,7 +174,23 @@ A blocked person gets the same answers as a stranger where possible (404 finding
 
 | | Endpoint | Returns |
 |---|---|---|
-| 🔜 | `GET /api/features` | `{ calls: boolean, translation: boolean, voiceCloning: boolean }`. Hide what's off. A switched-off feature answers 503 |
+| ✅ | `GET /api/features` | `{ calls: boolean, translation: boolean, voiceCloning: boolean }` (`featuresSchema`). Hide what's off. A switched-off feature answers 503 ("Calls are switched off for now. Try again later"). A flip reaches every server within 15 s |
+
+When `translation` is off, messages still send but arrive with `translationStatus: "failed"` and retry answers 503; calls connect without the translator.
+
+### Admin (not for the app)
+
+Only user ids in `ADMIN_USER_IDS`; anyone else gets 404. Every request is written to the audit log first.
+
+| | Endpoint | Body | Returns |
+|---|---|---|---|
+| ✅ | `PUT /api/admin/features/:name` (`calls`, `translation`, `voiceCloning`) | `{ enabled: boolean }` | `Features` |
+| ✅ | `GET /api/admin/usage?days=7` (1–90) | | `{ days: [{ day, newPeople, activePeople, messages, translatedMessages, calls, answeredCalls, callMinutes, translatedCallMinutes }] }` (`adminUsageSchema`) |
+| ✅ | `GET /api/admin/audit?limit=50` (1–200) | | `{ entries: [{ id, adminId, action, target, details, createdAt }] }` (`adminAuditSchema`), newest first |
+
+## OpenAPI
+
+`docs/api/openapi.json` (OpenAPI 3.1) describes every ✅ endpoint, generated from `@samesay/contracts`. After changing a shape, run `pnpm --filter @samesay/contracts openapi`; a test fails while the file is out of date.
 
 ## Building the app against this in parallel
 

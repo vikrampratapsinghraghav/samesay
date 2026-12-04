@@ -11,6 +11,8 @@ export interface CallsRouteDeps extends Calls {
   auth: MiddlewareHandler<AppEnv>;
   /** Per-person request limit; runs after `auth`. */
   limit: MiddlewareHandler<AppEnv>;
+  /** The `calls` kill switch, on starting and answering only, so a call can always end. */
+  callsOn: MiddlewareHandler<AppEnv>;
   /** Shared with the scheduler; without it the sweep endpoint refuses (503). */
   sweepSecret: string | undefined;
 }
@@ -37,7 +39,7 @@ export function callsRoute(deps: CallsRouteDeps) {
   const people = new Hono<AppEnv>()
     .use(deps.auth)
     .use(deps.limit)
-    .post("/", async (c) => {
+    .post("/", deps.callsOn, async (c) => {
       const input = await body(c, startSchema);
       const { call, created } = await deps.start({ callerId: me(c), ...input });
       return c.json({ call: toPublicCall(call) }, created && call.state === "ringing" ? 201 : 200);
@@ -53,7 +55,7 @@ export function callsRoute(deps: CallsRouteDeps) {
       const call = await deps.get({ actorId: me(c), callId: idParam(c) });
       return c.json({ call: toPublicCall(call) });
     })
-    .post("/:id/answer", async (c) => {
+    .post("/:id/answer", deps.callsOn, async (c) => {
       const { device: d } = await body(c, deviceSchema);
       const call = await deps.act({
         actorId: me(c),

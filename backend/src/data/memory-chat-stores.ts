@@ -4,9 +4,18 @@ import type { MessageStore, StoredMessage } from "./message-store.js";
 import type { Person, ProfileStore } from "./profile-store.js";
 import { StoreRefusal } from "./store-refusal.js";
 
-export interface MemoryPerson extends Person {
+export interface MemoryPerson extends Omit<Person, "lastSeenAt"> {
   isGuest?: boolean;
+  lastSeenAt?: Date | null;
 }
+
+const toPerson = (p: MemoryPerson): Person => ({
+  id: p.id,
+  name: p.name,
+  username: p.username,
+  lang: p.lang,
+  lastSeenAt: p.lastSeenAt ?? null,
+});
 
 interface Membership {
   userId: string;
@@ -49,18 +58,17 @@ export function createMemoryChatStores({
         }),
       ),
     translatedSecondsToday: () => Promise.resolve(0),
+    touchLastSeen: () => Promise.resolve(),
     people: (ids) =>
       Promise.resolve(
         ids.flatMap((id) => {
           const p = byId.get(id);
-          return p ? [{ id: p.id, name: p.name, username: p.username, lang: p.lang }] : [];
+          return p ? [toPerson(p)] : [];
         }),
       ),
     findByUsername: (username) => {
       const p = people.find((x) => x.username === username.toLowerCase());
-      return Promise.resolve(
-        p ? { id: p.id, name: p.name, username: p.username, lang: p.lang } : null,
-      );
+      return Promise.resolve(p ? toPerson(p) : null);
     },
   };
 
@@ -97,7 +105,7 @@ export function createMemoryChatStores({
         const last = latestIn(id);
         rows.push({
           conversationId: id,
-          other: { id: other.id, name: other.name, username: other.username, lang: other.lang },
+          other: toPerson(other),
           lastMessage: last
             ? {
                 id: last.id,
@@ -153,6 +161,26 @@ export function createMemoryChatStores({
       };
       messages.push(message);
       return Promise.resolve({ message, created: true });
+    },
+
+    find: (id) => Promise.resolve(messages.find((m) => m.id === id) ?? null),
+    findByClient: (conversationId, senderId, clientId) =>
+      Promise.resolve(
+        messages.find(
+          (m) =>
+            m.conversationId === conversationId &&
+            m.senderId === senderId &&
+            m.clientId === clientId,
+        ) ?? null,
+      ),
+
+    retry(id) {
+      const i = messages.findIndex((m) => m.id === id && m.translationStatus === "failed");
+      const current = messages[i];
+      if (!current) return Promise.resolve(null);
+      const next: StoredMessage = { ...current, translationStatus: "pending" };
+      messages[i] = next;
+      return Promise.resolve(next);
     },
 
     setTranslation(id, outcome) {

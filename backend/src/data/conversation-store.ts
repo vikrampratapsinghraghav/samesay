@@ -11,6 +11,7 @@ const summarySchema = z
     other_name: z.string(),
     other_username: z.string(),
     other_lang: z.string(),
+    other_last_seen_at: dbDate.nullable(),
     last_message_id: z.uuid().nullable(),
     last_sender_id: z.uuid().nullable(),
     last_body: z.string().nullable(),
@@ -25,7 +26,13 @@ const summarySchema = z
   })
   .transform((r) => ({
     conversationId: r.conversation_id,
-    other: { id: r.other_id, name: r.other_name, username: r.other_username, lang: r.other_lang },
+    other: {
+      id: r.other_id,
+      name: r.other_name,
+      username: r.other_username,
+      lang: r.other_lang,
+      lastSeenAt: r.other_last_seen_at,
+    },
     lastMessage:
       r.last_message_id && r.last_sender_id && r.last_body !== null
         ? {

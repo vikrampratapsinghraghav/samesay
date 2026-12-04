@@ -52,12 +52,14 @@ describe("Supabase profile store", () => {
       display_name: "Anna",
       username: "anna",
       lang: "uz",
+      last_seen_at: "2026-12-03T09:30:00+00:00",
     };
     await expect(store(200, [row]).findByUsername("Anna")).resolves.toEqual({
       id: row.id,
       name: "Anna",
       username: "anna",
       lang: "uz",
+      lastSeenAt: new Date("2026-12-03T09:30:00Z"),
     });
     await expect(store(200, []).findByUsername("nobody")).resolves.toBeNull();
   });
@@ -67,10 +69,16 @@ describe("Supabase profile store", () => {
       display_name: "Anna",
       username: "anna",
       lang: "uz",
+      last_seen_at: null,
     };
     await expect(store(200, [row]).people([row.id])).resolves.toEqual([
-      { id: row.id, name: "Anna", username: "anna", lang: "uz" },
+      { id: row.id, name: "Anna", username: "anna", lang: "uz", lastSeenAt: null },
     ]);
     await expect(store(200, []).people([])).resolves.toEqual([]);
+  });
+
+  it("records that someone was seen through touch_last_seen()", async () => {
+    await expect(store(200, null).touchLastSeen("a")).resolves.toBeUndefined();
+    await expect(store(500, { message: "down" }).touchLastSeen("a")).rejects.toThrow();
   });
 });

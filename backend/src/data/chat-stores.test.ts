@@ -98,6 +98,7 @@ describe("Supabase conversation store", () => {
       other_name: "Anna",
       other_username: "anna",
       other_lang: "uz",
+      other_last_seen_at: "2026-12-01T11:00:00+00:00",
       last_message_id: ROW.id,
       last_sender_id: A,
       last_body: "See you at 7",
@@ -114,7 +115,7 @@ describe("Supabase conversation store", () => {
     expect(await ok.conversations.list(B)).toMatchObject([
       {
         conversationId: CONV,
-        other: { name: "Anna" },
+        other: { name: "Anna", lastSeenAt: new Date("2026-12-01T11:00:00Z") },
         lastMessage: { body: "See you at 7" },
         lastCall: { type: "video", state: "missed", callerId: B },
         unread: 1,
@@ -191,5 +192,30 @@ describe("Supabase message store", () => {
         translationStatus: "none",
       }),
     ).rejects.toEqual(new StoreRefusal("BLOCKED"));
+  });
+
+  it("finds one message by id", async () => {
+    const { messages, seen } = fake(() => ({ json: [ROW] }));
+    await expect(messages.find(ROW.id)).resolves.toMatchObject({ id: ROW.id });
+    expect(seen[0]?.search.get("id")).toBe(`eq.${ROW.id}`);
+    await expect(fake(() => ({ json: [] })).messages.find(ROW.id)).resolves.toBeNull();
+  });
+
+  it("finds a message by its sender's client id", async () => {
+    const { messages, seen } = fake(() => ({ json: [ROW] }));
+    await expect(
+      messages.findByClient(ROW.conversation_id, ROW.sender_id, ROW.client_id),
+    ).resolves.toMatchObject({ id: ROW.id });
+    expect(seen[0]?.search.get("client_id")).toBe(`eq.${ROW.client_id}`);
+    expect(seen[0]?.search.get("sender_id")).toBe(`eq.${ROW.sender_id}`);
+  });
+
+  it("retry moves only a failed message back to pending", async () => {
+    const { messages, seen } = fake(() => ({ json: [ROW] }));
+    await expect(messages.retry(ROW.id)).resolves.toMatchObject({ translationStatus: "pending" });
+    expect(seen[0]?.method).toBe("PATCH");
+    expect(seen[0]?.search.get("translation_status")).toBe("eq.failed");
+    expect(seen[0]?.body).toEqual({ translation_status: "pending" });
+    await expect(fake(() => ({ json: [] })).messages.retry(ROW.id)).resolves.toBeNull();
   });
 });
