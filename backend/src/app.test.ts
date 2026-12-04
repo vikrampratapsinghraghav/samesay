@@ -1085,6 +1085,9 @@ describe("your own voice (/api/me/voice)", () => {
         row = null;
         return Promise.resolve(null);
       },
+      queueDeletion: () => Promise.resolve(),
+      pendingDeletions: () => Promise.resolve([]),
+      forgetDeletion: () => Promise.resolve(),
     };
     const jobs: Promise<void>[] = [];
     const voice = createVoice({
@@ -1092,7 +1095,7 @@ describe("your own voice (/api/me/voice)", () => {
       cloner: provider
         ? { create: () => Promise.resolve({ voiceId: "v1" }), remove: () => Promise.resolve() }
         : undefined,
-      budget: { take: () => Promise.resolve(2) },
+      budget: { take: () => Promise.resolve(2), peek: () => Promise.resolve(3) },
       now: () => new Date("2026-12-04T10:00:00Z"),
       background: (job) => jobs.push(job),
       logger: createLogger({ level: "error", write: () => undefined }),
@@ -1148,6 +1151,17 @@ describe("your own voice (/api/me/voice)", () => {
     // setup() caps ordinary bodies at 1 KB; the 2 KB upload above passed, this one doesn't.
     const big = new Blob([new Uint8Array(11 * 1024 * 1024)], { type: "audio/mp4" });
     expect((await upload({ audio: big, consent: "true" })).status).toBe(413);
+  });
+
+  it("nothing is read before sign-in and the cheap checks pass", async () => {
+    const big = new Blob([new Uint8Array(11 * 1024 * 1024)], { type: "audio/mp4" });
+    const signedOut = await voiceApi().app.request("/api/me/voice", {
+      method: "POST",
+      body: big,
+    });
+    expect(signedOut.status).toBe(401);
+    const none = await voiceApi({ provider: false }).upload({ audio: big, consent: "true" });
+    expect(none.status).toBe(503);
   });
 
   it.each([

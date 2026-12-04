@@ -37,6 +37,8 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 - [ ] No hosted error tracker yet (crashes are `error` log lines only); pick one (free tier or paid) when the owner decides
 - [x] Signed-out requests to `/api/admin/*` get 404, like everyone who isn't an admin
 - [x] Messages left `pending` by a crash mid-translation: the scheduled sweep fails them after 5 minutes
+- [x] Voice review (A3): the 10 MB upload limit runs after sign-in and cheap checks (provider, guest, tries left); provider voices we drop go through a `voice_deletions` queue written in the same transaction and retried by the sweep; a timed-out clone is aborted and a late result deleted; account deletion queues the voice and drops the attempt, and a late clone can't land on the tombstone; voice functions lock `profiles` first; provider errors are logged by name only; sweep parts run independently; more pgTAP cases (failed attempt, deleted account, anon)
+- [ ] The `admins` table starts empty: add the owner's row with SQL as part of the first deploy (Group E), or kill switches can't be flipped
 
 ## Low
 

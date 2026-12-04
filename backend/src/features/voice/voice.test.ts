@@ -13,6 +13,7 @@ const AUDIO = { audio: new Uint8Array([1, 2, 3]), mimeType: "audio/mp4" };
 function memoryStore(guest = false) {
   let row: (VoiceAttempt & { voiceId: string | null }) | null = null;
   let voiceId: string | null = null;
+  const queue = new Set<string>();
   const store: VoiceStore = {
     get: () => Promise.resolve(row && { ...row }),
     start: (_userId, attemptId) => {
@@ -31,23 +32,40 @@ function memoryStore(guest = false) {
       const old = voiceId;
       voiceId = newId;
       row.status = "ready";
+      if (old && old !== newId) queue.add(old);
       return Promise.resolve(old === newId ? null : old);
     },
     remove: () => {
       const old = voiceId;
       voiceId = null;
       row = null;
+      if (old) queue.add(old);
       return Promise.resolve(old);
     },
+    queueDeletion: (id) => {
+      queue.add(id);
+      return Promise.resolve();
+    },
+    pendingDeletions: (limit) => Promise.resolve([...queue].slice(0, limit)),
+    forgetDeletion: (id) => {
+      queue.delete(id);
+      return Promise.resolve();
+    },
   };
-  return { store, voiceId: () => voiceId };
+  return { store, voiceId: () => voiceId, queue };
 }
 
 function setup({
   cloner,
   guest = false,
   left = 2,
-}: { cloner?: VoiceCloner | null; guest?: boolean; left?: number } = {}) {
+  cloneTimeoutMs,
+}: {
+  cloner?: VoiceCloner | null;
+  guest?: boolean;
+  left?: number;
+  cloneTimeoutMs?: number;
+} = {}) {
   const mem = memoryStore(guest);
   const jobs: Promise<void>[] = [];
   const removed: string[] = [];
@@ -64,8 +82,9 @@ function setup({
   const voice = createVoice({
     store: mem.store,
     cloner: cloner === null ? undefined : (cloner ?? fakeCloner),
-    budget: { take: () => Promise.resolve(left) },
+    budget: { take: () => Promise.resolve(left), peek: () => Promise.resolve(left + 1) },
     now: () => clock,
+    ...(cloneTimeoutMs ? { cloneTimeoutMs } : {}),
     newId: () => `c8000000-0000-4000-8000-00000000000${String(jobs.length + 1)}`,
     background: (job) => jobs.push(job),
     logger: createLogger({
@@ -164,12 +183,107 @@ describe("your own voice", () => {
         create: () => Promise.resolve({ voiceId: "v" }),
         remove: () => Promise.reject(new Error("provider down")),
       },
-      budget: { take: () => Promise.resolve(1) },
+      budget: { take: () => Promise.resolve(1), peek: () => Promise.resolve(2) },
       now: () => T0,
       logger: createLogger({ level: "error", write: () => undefined }),
     });
     await expect(broken.remove(ME)).resolves.toBeUndefined();
     await expect(voice.remove(ME)).resolves.toBeUndefined();
     await expect(voice.get(ME)).resolves.toBeNull();
+  });
+
+  it("a provider voice is forgotten in the queue only once the provider deleted it", async () => {
+    const { voice, mem, settle } = setup();
+    await voice.upload(ME, AUDIO);
+    await settle();
+    await voice.upload(ME, AUDIO);
+    await settle();
+    expect([...mem.queue]).toEqual([]);
+
+    let fail = true;
+    const flaky = setup({
+      cloner: {
+        create: () => Promise.resolve({ voiceId: "voice-f" }),
+        remove: () => (fail ? Promise.reject(new Error("down")) : Promise.resolve()),
+      },
+    });
+    await flaky.voice.upload(ME, AUDIO);
+    await flaky.settle();
+    await flaky.voice.remove(ME);
+    expect([...flaky.mem.queue]).toEqual(["voice-f"]);
+    fail = false;
+    await expect(flaky.voice.sweepDeletions()).resolves.toBe(1);
+    expect([...flaky.mem.queue]).toEqual([]);
+  });
+
+  it("a superseded voice is queued before it is deleted, so an outage can't lose it", async () => {
+    const { voice, mem, settle } = setup({
+      cloner: {
+        create: () => Promise.resolve({ voiceId: "voice-s" }),
+        remove: () => Promise.reject(new Error("down")),
+      },
+    });
+    await voice.upload(ME, AUDIO);
+    await voice.remove(ME);
+    await settle();
+    expect([...mem.queue]).toEqual(["voice-s"]);
+  });
+
+  it("a clone that times out is aborted, and one that still lands later is deleted", async () => {
+    let finishLate: (v: { voiceId: string }) => void = () => undefined;
+    let signal: AbortSignal | undefined;
+    const removed: string[] = [];
+    const { voice, mem, settle } = setup({
+      cloneTimeoutMs: 5,
+      cloner: {
+        create: (input) => {
+          signal = input.signal;
+          return new Promise((resolve) => {
+            finishLate = resolve;
+          });
+        },
+        remove: (id) => {
+          removed.push(id);
+          return Promise.resolve();
+        },
+      },
+    });
+    await voice.upload(ME, AUDIO);
+    await settle();
+    expect(signal?.aborted).toBe(true);
+    await expect(voice.get(ME)).resolves.toMatchObject({ status: "failed" });
+    finishLate({ voiceId: "voice-late" });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(removed).toEqual(["voice-late"]);
+    expect([...mem.queue]).toEqual([]);
+  });
+
+  it("the sweep does nothing without a provider", async () => {
+    await expect(setup({ cloner: null }).voice.sweepDeletions()).resolves.toBe(0);
+  });
+
+  it("checks before the upload is read: no provider 503, guests 403, no tries left 429", async () => {
+    await expect(
+      setup({ cloner: null }).voice.precheck(ME, { guest: false }),
+    ).rejects.toMatchObject({ status: 503 });
+    await expect(setup().voice.precheck(ME, { guest: true })).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(setup({ left: -1 }).voice.precheck(ME, { guest: false })).rejects.toMatchObject({
+      status: 429,
+    });
+    await expect(setup().voice.precheck(ME, { guest: false })).resolves.toBeUndefined();
+  });
+
+  it("provider errors are logged by name only (they can carry the voice id)", async () => {
+    const { voice, logs, settle } = setup({
+      cloner: {
+        create: () => Promise.reject(new Error("POST /v1/voices/voice-9 failed")),
+        remove: () => Promise.resolve(),
+      },
+    });
+    await voice.upload(ME, AUDIO);
+    await settle();
+    expect(JSON.stringify(logs)).not.toContain("voice-9");
   });
 });

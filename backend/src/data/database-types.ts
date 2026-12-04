@@ -141,6 +141,13 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      voice_deletions: {
+        Row: { voice_id: string; queued_at: string };
+        Insert: { voice_id: string; queued_at?: string };
+        Update: { voice_id?: string; queued_at?: string };
+        ComputedFields: never;
+        Relationships: [];
+      };
       admins: {
         Row: { user_id: string; added_at: string };
         Insert: { user_id: string; added_at?: string };
@@ -211,6 +218,9 @@ export type Database = {
         Returns: string | null;
       };
       delete_voice_clone: { Args: { p_user: string }; Returns: string | null };
+      queue_voice_deletion: { Args: { p_voice_id: string }; Returns: undefined };
+      pending_voice_deletions: { Args: { p_limit: number }; Returns: string[] };
+      forget_voice_deletion: { Args: { p_voice_id: string }; Returns: undefined };
       fail_stale_translations: { Args: { p_before: string }; Returns: number };
       set_feature: {
         Args: { p_name: string; p_enabled: boolean; p_admin: string };

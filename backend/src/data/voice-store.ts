@@ -24,6 +24,15 @@ export interface VoiceStore {
   finish(userId: string, attemptId: string, voiceId: string | null): Promise<string | null>;
   /** Forgets your voice at once; returns its id to delete at the provider, or null. */
   remove(userId: string): Promise<string | null>;
+  /**
+   * Provider voices still to delete. `finish`, `remove` and account deletion queue the ids they
+   * drop in the same transaction; `queueDeletion` adds one the database never recorded.
+   */
+  queueDeletion(voiceId: string): Promise<void>;
+  /** Oldest first. */
+  pendingDeletions(limit: number): Promise<string[]>;
+  /** Deleted at the provider: done. */
+  forgetDeletion(voiceId: string): Promise<void>;
 }
 
 const refusal = z.enum(["GUEST", "NO_PROFILE", "SUPERSEDED"]);
@@ -66,6 +75,21 @@ export function createSupabaseVoiceStore(db: SupabaseAdmin): VoiceStore {
 
     async remove(userId) {
       return parseValue(voiceId, await db.rpc("delete_voice_clone", { p_user: userId }));
+    },
+
+    async queueDeletion(id) {
+      check((await db.rpc("queue_voice_deletion", { p_voice_id: id })).error);
+    },
+
+    async pendingDeletions(limit) {
+      return parseValue(
+        z.array(z.string().min(1)),
+        await db.rpc("pending_voice_deletions", { p_limit: limit }),
+      );
+    },
+
+    async forgetDeletion(id) {
+      check((await db.rpc("forget_voice_deletion", { p_voice_id: id })).error);
     },
   };
 }

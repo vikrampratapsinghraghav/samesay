@@ -21,8 +21,12 @@ calls: the translator speaks with profiles.voice_id (already wired), else the st
 - **One voice per person.** A new upload replaces the old voice once the new one is ready; until then calls keep the old one.
 - **First writer wins:** each upload has an attempt id. A result for an attempt that was replaced or deleted meanwhile is thrown away (and that new voice deleted at the provider).
 - **Nothing stays stuck:** a voice still `processing` after 10 minutes reads as `failed`; uploading again starts over.
-- **Delete:** `DELETE /api/me/voice` clears it at once (calls fall back to the standard voice), then deletes it at the provider (logged if that fails). Deleting the account does the same first.
-- **Logs:** user id, attempt id, status. Never audio, never the provider's voice id.
+- **Delete:** `DELETE /api/me/voice` clears it at once (calls fall back to the standard voice), then deletes it at the provider (queued and retried if that fails). Deleting the account does the same first.
+- **Nothing read too early:** sign-in, the switch, a provider being configured, guest and tries-left checks all run before the upload is read; only then does the 10 MB limit apply. Signed-out callers can't make us hold a big body.
+- **No voice lost at the provider:** every provider voice we drop (replaced, deleted, account deleted, superseded, or finished after its 60 s ran out) is written to `voice_deletions` in the same transaction, then deleted at once; if the provider is down, the scheduled sweep retries. A timed-out clone is aborted (`AbortSignal`).
+- **Deleting the account** queues the voice and drops the attempt in `delete_account()`; a clone finishing afterwards is refused (SUPERSEDED) and deleted.
+- **Locks:** voice functions lock `profiles`, then `voice_clones`, so they can't deadlock.
+- **Logs:** user id, attempt id, status, and only the error's name. Never audio, never the provider's voice id.
 
 ## Provider
 

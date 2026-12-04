@@ -227,16 +227,25 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
         "Calls are switched off for now. Try again later",
       ),
       sweepSecret: env.SWEEP_SECRET,
-      // The same scheduled run also unsticks translations cut short by a crash or deploy.
+      // The same scheduled run also unsticks translations cut short by a crash or deploy and
+      // retries provider voice deletes. Each part runs even if another fails; a failed call
+      // sweep still fails the run (after the others), so the scheduler sees it.
       sweep: async () => {
-        const settled = await calls.sweep();
-        const staleTranslations = await chats.sweepPending().catch((err: unknown) => {
-          log.error("stale translations not swept", {
-            error: err instanceof Error ? err.message : String(err),
-          });
-          return 0;
-        });
-        return { ...settled, staleTranslations };
+        const [settled, staleTranslations, voiceDeletions] = await Promise.all([
+          calls.sweep().then(
+            (value) => ({ ok: true as const, value }),
+            (error: unknown) => ({ ok: false as const, error }),
+          ),
+          chats.sweepPending().catch((err: unknown) => {
+            log.error("stale translations not swept", {
+              error: err instanceof Error ? err.message : String(err),
+            });
+            return 0;
+          }),
+          voice.sweepDeletions(),
+        ]);
+        if (!settled.ok) throw settled.error;
+        return { ...settled.value, staleTranslations, voiceDeletions };
       },
     },
     devices: { ...createDevices({ store: devices }), auth, limit },

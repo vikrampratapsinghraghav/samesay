@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(6);
+select plan(7);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at) values
   ('a5000000-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'v5@test.invalid', '{"name":"Vikram","lang":"en"}', now(), now()),
@@ -25,6 +25,9 @@ select is((select pending_since from messages where id = 'd5000000-0000-4000-800
 
 select is(has_function_privilege('authenticated', 'public.fail_stale_translations(timestamptz)', 'execute'), false,
   'apps cannot sweep');
+
+select is(has_function_privilege('anon', 'public.fail_stale_translations(timestamptz)', 'execute'), false,
+  'signed-out callers cannot sweep');
 
 select * from finish();
 rollback;

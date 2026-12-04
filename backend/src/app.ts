@@ -20,7 +20,7 @@ import { featuresRoute, type FeaturesRouteDeps } from "./routes/features.js";
 import type { LiveKitEvents } from "./features/calls/livekit-events.js";
 import { livekitRoute } from "./routes/livekit.js";
 import { meRoute, usernamesRoute, type AccountRouteDeps } from "./routes/me.js";
-import { VOICE_UPLOAD_MAX_BYTES, voiceRoute, type VoiceRouteDeps } from "./routes/voice.js";
+import { voiceRoute, type VoiceRouteDeps } from "./routes/voice.js";
 import { health } from "./routes/health.js";
 import { peopleRoute, type PeopleRouteDeps } from "./routes/people.js";
 import { readyRoute } from "./routes/ready.js";
@@ -64,8 +64,8 @@ export interface AppDeps {
  *   2. requestLogger wraps the rest, so it sees the final status, including errors
  *   3. secureHeaders applied to every response, including 404 and 500
  *   4. cors          answers preflights and allows only the listed browser origins
- *   5. bodyLimit     rejects oversized bodies before any route reads them (voice uploads,
- *                    and only those, may be up to 10 MB)
+ *   5. bodyLimit     rejects oversized bodies before any route reads them (voice uploads
+ *                    have their own 10 MB limit, checked after sign-in)
  */
 export function createApp({
   logger,
@@ -105,16 +105,15 @@ export function createApp({
       maxAge: 600,
     }),
   );
-  const tooLarge = () => {
-    throw new PayloadTooLargeError();
-  };
-  const ordinaryLimit = bodyLimit({ maxSize: bodyLimitBytes, onError: tooLarge });
-  // The file plus room for the multipart framing and the consent field.
-  const uploadLimit = bodyLimit({ maxSize: VOICE_UPLOAD_MAX_BYTES + 64 * 1024, onError: tooLarge });
+  const ordinaryLimit = bodyLimit({
+    maxSize: bodyLimitBytes,
+    onError: () => {
+      throw new PayloadTooLargeError();
+    },
+  });
+  // Voice uploads apply their own 10 MB limit, after sign-in (routes/voice.ts).
   app.use((c, next) =>
-    c.req.method === "POST" && c.req.path === "/api/me/voice"
-      ? uploadLimit(c, next)
-      : ordinaryLimit(c, next),
+    c.req.method === "POST" && c.req.path === "/api/me/voice" ? next() : ordinaryLimit(c, next),
   );
 
   app.route("/api/health", health);

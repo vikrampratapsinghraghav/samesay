@@ -71,4 +71,22 @@ describe("Supabase voice store", () => {
     await expect(voices.remove(ME)).resolves.toBe("voice-1");
     expect(calls[0]?.url).toContain("/rpc/delete_voice_clone");
   });
+
+  it("queues, lists and forgets provider deletions; an odd answer is an outage", async () => {
+    const queued = store(200, null);
+    await queued.voices.queueDeletion("voice-9");
+    await queued.voices.forgetDeletion("voice-9");
+    expect(queued.calls.map((c) => c.url.split("/rpc/")[1])).toEqual([
+      "queue_voice_deletion",
+      "forget_voice_deletion",
+    ]);
+    expect(queued.calls[0]?.body).toEqual({ p_voice_id: "voice-9" });
+
+    const pending = store(200, ["voice-1", "voice-2"]);
+    await expect(pending.voices.pendingDeletions(50)).resolves.toEqual(["voice-1", "voice-2"]);
+    expect(pending.calls[0]?.body).toEqual({ p_limit: 50 });
+    await expect(store(200, [42]).voices.pendingDeletions(50)).rejects.toBeInstanceOf(
+      ServiceUnavailableError,
+    );
+  });
 });
