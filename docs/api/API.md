@@ -190,7 +190,7 @@ Only people in the `admins` table; anyone else, signed in or not, gets 404. Ever
 
 ## OpenAPI
 
-`docs/api/openapi.json` (OpenAPI 3.1) describes every ✅ endpoint, generated from `@samesay/contracts`. After changing a shape, run `pnpm --filter @samesay/contracts openapi`; a test fails while the file is out of date.
+`docs/api/openapi.json` (OpenAPI 3.1) describes every ✅ endpoint, generated from `@samesay/contracts`. After changing a shape, run `pnpm --filter @samesay/contracts openapi`; a test fails while the file is out of date. To browse it in Swagger UI, serve the folder (`pnpm dlx serve docs/api`) and open `/swagger.html`.
 
 ## Building the app against this in parallel
 
