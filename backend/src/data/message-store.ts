@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ServiceUnavailableError } from "../errors/app-error.js";
-import { dbDate, parseRows } from "./postgrest.js";
+import { dbDate, parseRows, parseValue } from "./postgrest.js";
 import { StoreRefusal } from "./store-refusal.js";
 import type { SupabaseAdmin } from "./supabase-client.js";
 
@@ -59,6 +59,8 @@ export interface MessageStore {
     senderId: string,
     clientId: string,
   ): Promise<StoredMessage | null>;
+  /** Messages pending since before `before` become `failed` (`fail_stale_translations()`). */
+  failStale(before: Date): Promise<number>;
   /** Moves a `failed` message back to `pending` for another try; null when it wasn't failed. */
   retry(id: string): Promise<StoredMessage | null>;
   /** Records the translation outcome of a message still pending. */
@@ -107,6 +109,13 @@ export function createSupabaseMessageStore(db: SupabaseAdmin): MessageStore {
     async find(id) {
       return (
         parseRows(messageRowSchema, await table().select("*").eq("id", id).limit(1))[0] ?? null
+      );
+    },
+
+    async failStale(before) {
+      return parseValue(
+        z.number().int().nonnegative(),
+        await db.rpc("fail_stale_translations", { p_before: before.toISOString() }),
       );
     },
 

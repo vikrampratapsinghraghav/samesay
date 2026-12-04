@@ -36,7 +36,7 @@ From two independent reviews of `feat/call-core` (security and architecture, 1 D
 - [ ] Admins come from `ADMIN_USER_IDS` (env): removing one needs a redeploy, and an admin's stolen token works for up to an hour. Move to a table with short-lived step-up if more than one person ever administers
 - [ ] No hosted error tracker yet (crashes are `error` log lines only); pick one (free tier or paid) when the owner decides
 - [ ] Signed-out requests to `/api/admin/*` get 401 (not 404), so the route's existence is visible without a token; signed-in non-admins correctly get 404. Accepted for now (review of groups C–D)
-- [ ] Messages left `pending` by a crash mid-translation stay pending; add them to the sweep (older than a few minutes → `failed`)
+- [x] Messages left `pending` by a crash mid-translation: the scheduled sweep fails them after 5 minutes
 
 ## Low
 

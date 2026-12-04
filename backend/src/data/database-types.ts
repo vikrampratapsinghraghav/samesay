@@ -176,6 +176,7 @@ export type Database = {
         Returns: string;
       };
       touch_last_seen: { Args: { p_user: string }; Returns: undefined };
+      fail_stale_translations: { Args: { p_before: string }; Returns: number };
       set_feature: {
         Args: { p_name: string; p_enabled: boolean; p_admin: string };
         Returns: undefined;
@@ -270,6 +271,7 @@ type MessageRow = {
   translation: string | null;
   translation_lang: string | null;
   translation_status: string;
+  pending_since: string | null;
 };
 
 type ConversationListRow = {

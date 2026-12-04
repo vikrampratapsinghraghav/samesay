@@ -9,7 +9,7 @@ import type { ChatTranslator } from "../../services/chat-translate.js";
 import { createListMessages } from "./list-messages.js";
 import { createMarkSeen } from "./mark-seen.js";
 import { createFindPerson, createOpenConversation } from "./open-conversation.js";
-import { createRetryTranslation, createSendMessage } from "./send-message.js";
+import { createRetryTranslation, createSendMessage, createSweepPending } from "./send-message.js";
 
 /** Every chat use case, wired to its stores and the translator. */
 export function createChats({
@@ -64,6 +64,7 @@ export function createChats({
       ...(logger ? { logger } : {}),
     }),
     markSeen: createMarkSeen({ conversations, now }),
+    sweepPending: createSweepPending({ messages, now, ...(logger ? { logger } : {}) }),
   };
 }
 

@@ -216,6 +216,17 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
         "Calls are switched off for now. Try again later",
       ),
       sweepSecret: env.SWEEP_SECRET,
+      // The same scheduled run also unsticks translations cut short by a crash or deploy.
+      sweep: async () => {
+        const settled = await calls.sweep();
+        const staleTranslations = await chats.sweepPending().catch((err: unknown) => {
+          log.error("stale translations not swept", {
+            error: err instanceof Error ? err.message : String(err),
+          });
+          return 0;
+        });
+        return { ...settled, staleTranslations };
+      },
     },
     devices: { ...createDevices({ store: devices }), auth, limit },
     people: { findPerson: chats.findPerson, auth, limit },

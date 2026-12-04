@@ -14,7 +14,7 @@ send message ─▶ take("chat-spam:<chat>:<sender>", 30 / min) ── over ─�
 - `POST /api/conversations/:id/messages/:messageId/retry` → `{ message }`.
 - Sender only; anyone else, or a message in another chat, is 404 "Message not found".
 - Only a `failed` message is retried: it moves `failed → pending` with a conditional update (first writer wins), then is translated exactly like a new message (same budget, same context). Two taps at once: the loser gets 409.
-- `done` or `none`: nothing to do, the message comes back as it is (200). `pending`: 409 "Still translating".
+- `done` or `none`: nothing to do, the message comes back as it is (200). `pending`: 409 "Still translating". A message pending for over 5 minutes (cut short by a crash) is moved to `failed` by the scheduled sweep (`messages.pending_since`).
 
 ## Last seen and presence
 

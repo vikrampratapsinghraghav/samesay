@@ -218,4 +218,13 @@ describe("Supabase message store", () => {
     expect(seen[0]?.body).toEqual({ translation_status: "pending" });
     await expect(fake(() => ({ json: [] })).messages.retry(ROW.id)).resolves.toBeNull();
   });
+
+  it("fails stale pending translations through fail_stale_translations()", async () => {
+    const { messages, seen } = fake(() => ({ json: 2 }));
+    const before = new Date("2026-12-04T10:00:00Z");
+    await expect(messages.failStale(before)).resolves.toBe(2);
+    expect(seen[0]?.path).toContain("/rpc/fail_stale_translations");
+    expect(seen[0]?.body).toEqual({ p_before: before.toISOString() });
+    await expect(fake(() => ({ json: "x" })).messages.failStale(before)).rejects.toThrow();
+  });
 });
