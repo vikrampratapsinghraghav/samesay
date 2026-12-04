@@ -5,6 +5,7 @@ import {
   useConversations,
   useFeatures,
   useMe,
+  useOnlinePeople,
   useRetryTranslation,
   useSendMessage,
   useTicks,
@@ -101,6 +102,8 @@ export function LiveChat({ conversationId }: { conversationId: string }) {
   // Unknown (loading or unreadable): show everything; the server answers 503 if it's off.
   const features = useFeatures().data;
   const callsOn = features?.calls !== false;
+  const onlinePeople = useOnlinePeople();
+  const isOnline = chat !== undefined && onlinePeople.has(chat.other.id);
   const { typing, notifyTyping } = useTyping(conversationId);
   const [translate, setTranslate] = useState(true);
   const [attaching, setAttaching] = useState(false);
@@ -173,10 +176,13 @@ export function LiveChat({ conversationId }: { conversationId: string }) {
         status={
           typing
             ? "typing…"
-            : chat?.other.lastSeenAt
-              ? lastSeen(chat.other.lastSeenAt)
-              : `Reads ${theirLanguage}`
+            : isOnline
+              ? "online"
+              : chat?.other.lastSeenAt
+                ? lastSeen(chat.other.lastSeenAt)
+                : `Reads ${theirLanguage}`
         }
+        online={isOnline}
         calls={callsOn}
         onBack={back}
         onVoiceCall={() => {

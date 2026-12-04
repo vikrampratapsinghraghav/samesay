@@ -311,3 +311,11 @@ export function useRetryTranslation(conversationId: string) {
     },
   });
 }
+
+/** Who is online now (Realtime presence), by user id. */
+export function useOnlinePeople(): ReadonlySet<string> {
+  const { live } = useServices();
+  const [online, setOnline] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => live.onOnline(setOnline), [live]);
+  return online;
+}

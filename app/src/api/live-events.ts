@@ -18,6 +18,8 @@ export type LiveEvents = {
   onMessages: (conversationId: string, listener: (message: PublicMessage) => void) => Unsubscribe;
   onMembers: (listener: (update: MemberUpdate) => void) => Unsubscribe;
   onCalls: (listener: (call: PublicCall) => void) => Unsubscribe;
+  /** Who is online now (Realtime presence); called at once and on every change. */
+  onOnline: (listener: (userIds: ReadonlySet<string>) => void) => Unsubscribe;
   /** "typing…" broadcast in one chat: `send` while typing, `listener` gets the typist's id. */
   typing: (
     conversationId: string,

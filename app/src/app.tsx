@@ -41,6 +41,19 @@ function IncomingCalls() {
   return null;
 }
 
+/** Stays in the "online" presence channel while the app is open, so others see the green dot. */
+function StayOnline() {
+  const { live } = useServices();
+  useEffect(
+    () =>
+      live.onOnline(() => {
+        // Joining is the point; screens read who is online themselves.
+      }),
+    [live],
+  );
+  return null;
+}
+
 function CurrentScreen() {
   const { route } = useNav();
   const entry = SCREENS.find((s) => s.name === route.screen);
@@ -73,6 +86,7 @@ export function App({
     <ServicesProvider services={services}>
       <NavProvider initial={routeFromPath(path)}>
         <IncomingCalls />
+        <StayOnline />
         <CurrentScreen />
       </NavProvider>
     </ServicesProvider>

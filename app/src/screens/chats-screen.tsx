@@ -7,7 +7,7 @@ import { IconButton } from "../components/ui/icon-button.tsx";
 import { OfflineBar } from "../components/ui/offline-bar.tsx";
 import { SkeletonList } from "../components/ui/skeleton.tsx";
 import { TabBar } from "../components/ui/tab-bar.tsx";
-import { useConversations } from "../api/hooks.ts";
+import { useConversations, useOnlinePeople } from "../api/hooks.ts";
 import { useServices } from "../api/provider.tsx";
 import { useNav } from "../lib/nav.tsx";
 import { useOnline } from "../lib/online.ts";
@@ -115,6 +115,7 @@ function GalleryBody({ state }: { state: ChatsState }) {
 function LiveBody() {
   const { auth } = useServices();
   const query = useConversations();
+  const online = useOnlinePeople();
   if (query.isPending) return <SkeletonList label="Loading chats" />;
   if (query.isError) {
     return (
@@ -126,7 +127,14 @@ function LiveBody() {
     );
   }
   if (query.data.length === 0) return <Empty />;
-  return <Chats chats={query.data.map((c) => chatRowFrom(c, auth.userId()))} />;
+  return (
+    <Chats
+      chats={query.data.map((c) => ({
+        ...chatRowFrom(c, auth.userId()),
+        online: online.has(c.other.id),
+      }))}
+    />
+  );
 }
 
 /** Chats (SPEC 5): header with search and new chat, the chat list, the tab bar. */

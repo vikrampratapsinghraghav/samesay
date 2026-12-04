@@ -1,5 +1,10 @@
-import { typingChannel } from "@samesay/contracts";
-import type { RealtimePostgresChangesPayload, SupabaseClient } from "@supabase/supabase-js";
+import { PRESENCE_CHANNEL, typingChannel } from "@samesay/contracts";
+import {
+  REALTIME_SUBSCRIBE_STATES,
+  type RealtimeChannel,
+  type RealtimePostgresChangesPayload,
+  type SupabaseClient,
+} from "@supabase/supabase-js";
 import type { LiveEvents } from "./live-events.ts";
 import { callFromRow, memberFromRow, messageFromRow } from "./realtime-rows.ts";
 
@@ -31,7 +36,39 @@ export function createSupabaseLiveEvents(
     };
   };
 
+  // One presence channel for the whole app, joined while anyone listens (key = my user id).
+  const onlineListeners = new Set<(userIds: ReadonlySet<string>) => void>();
+  let online: ReadonlySet<string> = new Set();
+  let presence: RealtimeChannel | null = null;
+  const joinPresence = (me: string) => {
+    const channel = supabase.channel(PRESENCE_CHANNEL, { config: { presence: { key: me } } });
+    channel
+      .on("presence", { event: "sync" }, () => {
+        online = new Set(Object.keys(channel.presenceState()));
+        for (const listener of onlineListeners) listener(online);
+      })
+      .subscribe((status) => {
+        if (status === REALTIME_SUBSCRIBE_STATES.SUBSCRIBED)
+          void channel.track({ at: new Date().toISOString() });
+      });
+    return channel;
+  };
+
   return {
+    onOnline: (listener) => {
+      onlineListeners.add(listener);
+      listener(online);
+      const me = myId();
+      if (!presence && me) presence = joinPresence(me);
+      return () => {
+        onlineListeners.delete(listener);
+        if (onlineListeners.size === 0 && presence) {
+          void supabase.removeChannel(presence);
+          presence = null;
+          online = new Set();
+        }
+      };
+    },
     onMessages: (conversationId, listener) =>
       watch(
         `messages:${conversationId}`,

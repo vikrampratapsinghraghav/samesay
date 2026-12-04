@@ -17,6 +17,7 @@ type Events = {
   member: MemberUpdate;
   call: PublicCall;
   typing: { conversationId: string; userId: string };
+  online: ReadonlySet<string>;
 };
 
 const notFound = (what: string) =>
@@ -34,6 +35,7 @@ export class MockBackend {
   private readonly conversations: MockConversation[] = seedConversations();
   private readonly calls = new Map<string, PublicCall>();
   private readonly hub = new Hub<Events>();
+  private online: ReadonlySet<string> = new Set();
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
   /** latencyMs: how long each answer takes; replyMs: how long until the other person writes back. */
@@ -148,6 +150,12 @@ export class MockBackend {
   }
 
   /** Demo: someone rings you (Settings → Demo incoming call). */
+  /** Who the mock says is online now (demo and tests). */
+  setOnline(userIds: string[]) {
+    this.online = new Set(userIds);
+    this.hub.emit("online", this.online);
+  }
+
   simulateIncomingCall(type: "audio" | "video" = "video"): PublicCall {
     const c = this.conversations[0];
     if (!c) throw new Error("no mock chats");
@@ -325,6 +333,10 @@ export class MockBackend {
   };
 
   readonly events: LiveEvents = {
+    onOnline: (listener) => {
+      listener(this.online);
+      return this.hub.on("online", listener);
+    },
     onMessages: (conversationId, listener) =>
       this.hub.on("message", (m) => {
         if (m.conversationId === conversationId) listener(m);

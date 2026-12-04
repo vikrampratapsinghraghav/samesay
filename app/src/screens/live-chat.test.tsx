@@ -108,3 +108,25 @@ describe("LiveChat on the newer endpoints", () => {
     expect(await screen.findByText(/^last seen /)).toBeDefined();
   });
 });
+
+describe("online now", () => {
+  it("shows who is online in the chat list and the chat header", async () => {
+    const services = mockServices();
+    const dad = await dadChat(services);
+    services.mock.setOnline([dad.other.id]);
+    await openDad(services);
+    expect(await screen.findByText("online")).toBeDefined();
+    services.mock.setOnline([]);
+    await waitFor(() => {
+      expect(screen.queryByText("online")).toBeNull();
+    });
+  });
+
+  it("marks online people in the chat list", async () => {
+    const services = mockServices();
+    const dad = await dadChat(services);
+    services.mock.setOnline([dad.other.id]);
+    render(<App path="/screens/chats" services={services} />);
+    expect(await screen.findByRole("button", { name: /Dad, online/ })).toBeDefined();
+  });
+});
