@@ -67,4 +67,18 @@ describe("SettingsScreen", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Try again in a minute");
     expect(signOut).not.toHaveBeenCalled();
   });
+
+  it("hides My voice when voice cloning is switched off", async () => {
+    const services = mockServices();
+    vi.spyOn(services.api, "getFeatures").mockResolvedValue({
+      calls: true,
+      translation: true,
+      voiceCloning: false,
+    });
+    renderWithServices(<SettingsScreen />, { services });
+    await screen.findByText("+971501234567");
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: /My voice/ })).toBeNull();
+    });
+  });
 });

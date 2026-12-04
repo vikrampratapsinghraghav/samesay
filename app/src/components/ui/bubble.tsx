@@ -40,6 +40,8 @@ type BubbleProps = {
   /** Their message is still being translated: the original shows, the text is loading. */
   translating?: boolean;
   onRetry?: () => void;
+  /** Why a failed message failed (default "Not sent"), e.g. "Not translated". */
+  failedLabel?: string;
   voice?: VoiceNote;
   photo?: BubblePhoto;
   /** Group chats only: shown above their first bubble. */
@@ -145,6 +147,7 @@ export function Bubble({
   status,
   translating = false,
   onRetry,
+  failedLabel = "Not sent",
   voice,
   photo,
   author,
@@ -225,7 +228,7 @@ export function Bubble({
         <div className={styles.failRow}>
           <span className={styles.notSent} role="alert">
             <Icon name="warning" size={16} />
-            Not sent
+            {failedLabel}
           </span>
           <button type="button" className={styles.retry} onClick={onRetry}>
             <Icon name="retry" size={16} />

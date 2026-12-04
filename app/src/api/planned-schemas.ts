@@ -12,11 +12,4 @@ export const voiceSchema = z
   .nullable();
 export type Voice = z.infer<typeof voiceSchema>;
 
-export const featuresSchema = z.object({
-  calls: z.boolean(),
-  translation: z.boolean(),
-  voiceCloning: z.boolean(),
-});
-export type Features = z.infer<typeof featuresSchema>;
-
 export const voiceResponse = z.object({ voice: voiceSchema });

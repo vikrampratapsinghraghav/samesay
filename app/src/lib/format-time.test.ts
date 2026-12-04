@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayLabel, duration, listTime } from "./format-time.ts";
+import { dayLabel, duration, lastSeen, listTime } from "./format-time.ts";
 import { languageName } from "./languages.ts";
 
 const now = new Date(2026, 11, 2, 12, 0); // Wed 2 Dec 2026, 12:00 local
@@ -28,5 +28,14 @@ describe("languageName", () => {
     expect(languageName("uz")).toBe("Oʻzbekcha");
     expect(languageName("ru")).toBe("Русский");
     expect(languageName("de")).toBe("de");
+  });
+
+  it("says when someone was last seen", () => {
+    expect(lastSeen(new Date(2026, 11, 2, 11, 59, 30).toISOString(), now)).toBe(
+      "last seen just now",
+    );
+    expect(lastSeen(new Date(2026, 11, 2, 9, 12).toISOString(), now)).toBe("last seen 09:12");
+    expect(lastSeen(new Date(2026, 11, 1, 22, 0).toISOString(), now)).toBe("last seen yesterday");
+    expect(lastSeen(new Date(2026, 10, 12, 8, 0).toISOString(), now)).toBe("last seen 12 Nov");
   });
 });

@@ -35,7 +35,13 @@ export type ChatState = (typeof CHAT_STATES)[number];
 
 const ME = { language: "English" };
 const THEM = { name: "Mexriniso", language: "Oʻzbekcha", status: "online" };
-const THEM_PERSON = PEOPLE[0] ?? { id: "", name: THEM.name, username: "mexriniso", lang: "uz" };
+const THEM_PERSON = PEOPLE[0] ?? {
+  id: "",
+  name: THEM.name,
+  username: "mexriniso",
+  lang: "uz",
+  lastSeenAt: null,
+};
 
 type Message = {
   id: string;

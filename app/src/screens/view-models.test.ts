@@ -76,7 +76,7 @@ describe("bubbleFrom", () => {
 
 const conversation = (over: Partial<PublicConversation> = {}): PublicConversation => ({
   id: ID,
-  other: { id: THEM, name: "Dad", username: "dad", lang: "uz" },
+  other: { id: THEM, name: "Dad", username: "dad", lang: "uz", lastSeenAt: null },
   lastMessage: { id: ID, senderId: THEM, body: "Salom", translation: "Hello" },
   lastCall: null,
   lastAt: new Date().toISOString(),
@@ -102,7 +102,7 @@ describe("chatRowFrom / callRowFrom", () => {
   });
 
   it("tells incoming, outgoing, missed and unanswered calls apart", () => {
-    const other = { id: THEM, name: "Dad", username: "dad", lang: "uz" };
+    const other = { id: THEM, name: "Dad", username: "dad", lang: "uz", lastSeenAt: null };
     const call = (
       callerId: string,
       calleeId: string,
@@ -140,5 +140,26 @@ describe("chatRowFrom / callRowFrom", () => {
       direction: "no-answer",
       media: "video",
     });
+  });
+});
+
+describe("bubbleFrom: a translation that failed", () => {
+  it("offers Try again on my message, saying it wasn't translated", () => {
+    const view = bubbleFrom(
+      message({ senderId: ME, translation: null, translationStatus: "failed" }),
+      ME,
+      noTicks,
+    );
+    expect(view).toMatchObject({ side: "mine", status: "failed", failedLabel: "Not translated" });
+  });
+
+  it("an unsent message still says Not sent", () => {
+    const view = bubbleFrom(
+      { ...message({ senderId: ME, translationStatus: "pending" }), local: "unsent" as const },
+      ME,
+      noTicks,
+    );
+    expect(view).toMatchObject({ status: "failed" });
+    expect(view).not.toHaveProperty("failedLabel");
   });
 });

@@ -1,5 +1,7 @@
 import {
   blockedPeopleSchema,
+  featuresSchema,
+  type Features,
   meSchema,
   reportFiledSchema,
   usernameAvailabilitySchema,
@@ -19,7 +21,7 @@ import {
 } from "@samesay/contracts";
 import { z } from "zod";
 import type { Http } from "./http.ts";
-import { featuresSchema, voiceResponse, type Features, type Voice } from "./planned-schemas.ts";
+import { voiceResponse, type Voice } from "./planned-schemas.ts";
 
 /** One Calls-tab row from GET /api/calls. */
 const callHistoryItemSchema = z.object({ call: publicCallSchema, other: publicPersonSchema });
@@ -40,7 +42,7 @@ export type Api = {
   deleteAccount: () => Promise<void>;
   // People (✅)
   getPerson: (username: string) => Promise<PublicPerson>;
-  // Chats (✅, retry 🔜)
+  // Chats (✅)
   openConversation: (username: string) => Promise<{ conversationId: string; other: PublicPerson }>;
   listConversations: () => Promise<PublicConversation[]>;
   getTimeline: (conversationId: string, page?: TimelinePage) => Promise<TimelineItem[]>;
@@ -68,7 +70,7 @@ export type Api = {
     reason: ReportReason;
     note?: string;
   }) => Promise<string>;
-  // Features (🔜)
+  // Features (✅)
   getFeatures: () => Promise<Features>;
 };
 
@@ -79,8 +81,6 @@ export const PLANNED: ReadonlySet<EndpointName> = new Set<EndpointName>([
   "getVoice",
   "uploadVoice",
   "deleteVoice",
-  "retryMessage",
-  "getFeatures",
 ]);
 
 const callResponse = z.object({ call: publicCallSchema });

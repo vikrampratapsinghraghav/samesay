@@ -96,7 +96,10 @@ export function bubbleFrom(
             originalLanguage: languageName(message.translationLang),
           }
         : {}),
-      status: statusOf(local, ticks),
+      // Saved, but the translation failed: Try again translates it (never sends it twice).
+      ...(local.local === undefined && message.translationStatus === "failed"
+        ? { status: "failed" as const, failedLabel: "Not translated" }
+        : { status: statusOf(local, ticks) }),
     };
   }
   if (translate && message.translationStatus === "pending") {

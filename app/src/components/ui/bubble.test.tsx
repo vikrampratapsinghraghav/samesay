@@ -135,4 +135,10 @@ describe("MessageList", () => {
     const log = screen.getByRole("log", { name: "Messages with Mexriniso" });
     expect(log.getAttribute("aria-live")).toBe("polite");
   });
+
+  it("can say why it failed, e.g. not translated", () => {
+    render(<Bubble side="mine" text="Hello" status="failed" failedLabel="Not translated" />);
+    expect(screen.getByRole("alert").textContent).toBe("Not translated");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
+  });
 });

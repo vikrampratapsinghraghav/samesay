@@ -17,17 +17,17 @@ export const ME: Me = {
 };
 
 export const PEOPLE: PublicPerson[] = [
-  { id: id(11), name: "Mexriniso", username: "mexriniso", lang: "uz" },
-  { id: id(12), name: "Dad", username: "dad", lang: "uz" },
-  { id: id(13), name: "Oydin opa", username: "oydin", lang: "uz" },
-  { id: id(14), name: "James", username: "james", lang: "en" },
-  { id: id(15), name: "Bobur aka", username: "bobur", lang: "uz" },
-  { id: id(16), name: "Nilufar", username: "nilufar", lang: "uz" },
+  { id: id(11), name: "Mexriniso", username: "mexriniso", lang: "uz", lastSeenAt: null },
+  { id: id(12), name: "Dad", username: "dad", lang: "uz", lastSeenAt: null },
+  { id: id(13), name: "Oydin opa", username: "oydin", lang: "uz", lastSeenAt: null },
+  { id: id(14), name: "James", username: "james", lang: "en", lastSeenAt: null },
+  { id: id(15), name: "Bobur aka", username: "bobur", lang: "uz", lastSeenAt: null },
+  { id: id(16), name: "Nilufar", username: "nilufar", lang: "uz", lastSeenAt: null },
 ];
 
 /** People you can look up by username but haven't chatted with yet. */
 export const STRANGERS: PublicPerson[] = [
-  { id: id(17), name: "Zarina", username: "zarina", lang: "uz" },
+  { id: id(17), name: "Zarina", username: "zarina", lang: "uz", lastSeenAt: null },
 ];
 
 /** Canned Uzbek ⇄ English pairs, so mock translations read naturally. */

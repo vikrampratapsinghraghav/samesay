@@ -11,6 +11,8 @@ type ChatHeaderProps = {
   onBack?: () => void;
   onVoiceCall?: () => void;
   onVideoCall?: () => void;
+  /** false hides voice and video call (calls switched off). */
+  calls?: boolean;
   /** Block, report: shown only when given. */
   onMore?: () => void;
 };
@@ -24,6 +26,7 @@ export function ChatHeader({
   onBack,
   onVoiceCall,
   onVideoCall,
+  calls = true,
   onMore,
 }: ChatHeaderProps) {
   return (
@@ -34,8 +37,12 @@ export function ChatHeader({
         <h1 className={styles.name}>{name}</h1>
         <p className={styles.status}>{status}</p>
       </div>
-      <IconButton icon="phone" label="Voice call" tone="plain" onClick={onVoiceCall} />
-      <IconButton icon="video" label="Video call" tone="plain" onClick={onVideoCall} />
+      {calls && (
+        <>
+          <IconButton icon="phone" label="Voice call" tone="plain" onClick={onVoiceCall} />
+          <IconButton icon="video" label="Video call" tone="plain" onClick={onVideoCall} />
+        </>
+      )}
       {onMore && <IconButton icon="more" label="More options" tone="plain" onClick={onMore} />}
     </header>
   );

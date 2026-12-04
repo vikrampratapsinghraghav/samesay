@@ -8,11 +8,11 @@ describe("liveSwitch", () => {
     const isLive = liveSwitch("live", new Set(["getVoice"]));
     expect(isLive("listConversations")).toBe(true);
     expect(isLive("getVoice")).toBe(true);
-    expect(isLive("getFeatures")).toBe(false);
+    expect(isLive("deleteVoice")).toBe(false);
     expect(liveSwitch("mock", new Set(["getVoice"]))("listConversations")).toBe(false);
   });
 
-  it("calls the shipped account and safety endpoints for real", () => {
+  it("calls every shipped endpoint for real; only voice stays mocked", () => {
     const isLive = liveSwitch("live", new Set());
     for (const name of [
       "getMe",
@@ -24,10 +24,12 @@ describe("liveSwitch", () => {
       "block",
       "unblock",
       "report",
+      "retryMessage",
+      "getFeatures",
     ] as const) {
       expect(isLive(name), name).toBe(true);
     }
-    for (const name of ["getVoice", "uploadVoice", "deleteVoice", "retryMessage"] as const) {
+    for (const name of ["getVoice", "uploadVoice", "deleteVoice"] as const) {
       expect(isLive(name), name).toBe(false);
     }
   });

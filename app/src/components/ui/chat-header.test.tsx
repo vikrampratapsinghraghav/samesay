@@ -40,4 +40,10 @@ describe("ChatHeader", () => {
     fireEvent.click(screen.getByRole("button", { name: "More options" }));
     expect(onMore).toHaveBeenCalledOnce();
   });
+
+  it("hides the call buttons when calls are off", () => {
+    render(<ChatHeader name="Dad" status="online" calls={false} />);
+    expect(screen.queryByRole("button", { name: "Voice call" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Video call" })).toBeNull();
+  });
 });

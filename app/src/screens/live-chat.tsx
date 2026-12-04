@@ -1,8 +1,11 @@
 import type { TimelineItem } from "@samesay/contracts";
+import type { LocalMessage } from "../api/hooks.ts";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import {
   useConversations,
+  useFeatures,
   useMe,
+  useRetryTranslation,
   useSendMessage,
   useTicks,
   useTimeline,
@@ -17,7 +20,7 @@ import { EmptyState } from "../components/ui/empty-state.tsx";
 import { LanguageBar } from "../components/ui/language-bar.tsx";
 import { OfflineBar } from "../components/ui/offline-bar.tsx";
 import { Alert } from "../components/ui/alert.tsx";
-import { clockTime, dayLabel } from "../lib/format-time.ts";
+import { clockTime, dayLabel, lastSeen } from "../lib/format-time.ts";
 import { languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";
 import { useOnline } from "../lib/online.ts";
@@ -39,6 +42,7 @@ function Timeline({
   translate,
   name,
   onResend,
+  onRetranslate,
 }: {
   items: TimelineItem[];
   myId: string | null;
@@ -46,6 +50,7 @@ function Timeline({
   translate: boolean;
   name: string;
   onResend: (text: string, clientId: string) => void;
+  onRetranslate: (messageId: string) => void;
 }) {
   const oldestFirst = [...items].reverse();
   return (
@@ -66,7 +71,12 @@ function Timeline({
                 first={!prev || newDay || senderOf(prev) !== item.message.senderId}
                 time={clockTime(item.message.createdAt)}
                 onRetry={() => {
-                  onResend(item.message.body, item.message.clientId);
+                  // Never reached the server: send it again. Saved but untranslated: translate it.
+                  if ((item.message as LocalMessage).local === "unsent") {
+                    onResend(item.message.body, item.message.clientId);
+                  } else {
+                    onRetranslate(item.message.id);
+                  }
                 }}
               />
             )}
@@ -87,6 +97,10 @@ export function LiveChat({ conversationId }: { conversationId: string }) {
   const timeline = useTimeline(conversationId);
   const ticks = useTicks(conversationId);
   const send = useSendMessage(conversationId);
+  const retranslate = useRetryTranslation(conversationId);
+  // Unknown (loading or unreadable): show everything; the server answers 503 if it's off.
+  const features = useFeatures().data;
+  const callsOn = features?.calls !== false;
   const { typing, notifyTyping } = useTyping(conversationId);
   const [translate, setTranslate] = useState(true);
   const [attaching, setAttaching] = useState(false);
@@ -145,6 +159,9 @@ export function LiveChat({ conversationId }: { conversationId: string }) {
         translate={translate}
         name={name}
         onResend={resend}
+        onRetranslate={(messageId) => {
+          retranslate.mutate(messageId);
+        }}
       />
     );
   }
@@ -153,7 +170,14 @@ export function LiveChat({ conversationId }: { conversationId: string }) {
     <main className={styles.screen}>
       <ChatHeader
         name={name}
-        status={typing ? "typing…" : `Reads ${theirLanguage}`}
+        status={
+          typing
+            ? "typing…"
+            : chat?.other.lastSeenAt
+              ? lastSeen(chat.other.lastSeenAt)
+              : `Reads ${theirLanguage}`
+        }
+        calls={callsOn}
         onBack={back}
         onVoiceCall={() => {
           call("audio");
@@ -170,6 +194,16 @@ export function LiveChat({ conversationId }: { conversationId: string }) {
           : {})}
       />
       {!online && <OfflineBar />}
+      {features?.translation === false && (
+        <Alert kind="info" className={styles.alert}>
+          Translation is paused for now. Messages send as written.
+        </Alert>
+      )}
+      {retranslate.isError && (
+        <Alert kind="error" className={styles.alert}>
+          {retranslate.error.message}
+        </Alert>
+      )}
       {callError && (
         <Alert kind="error" className={styles.alert}>
           {callError}

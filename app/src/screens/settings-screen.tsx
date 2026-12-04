@@ -14,7 +14,7 @@ import { Sheet } from "../components/ui/sheet.tsx";
 import { SkeletonBar } from "../components/ui/skeleton.tsx";
 import { TabBar } from "../components/ui/tab-bar.tsx";
 import { Toast } from "../components/ui/toast.tsx";
-import { useDeleteAccount, useMe } from "../api/hooks.ts";
+import { useDeleteAccount, useFeatures, useMe } from "../api/hooks.ts";
 import { useServices } from "../api/provider.tsx";
 import { languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";
@@ -41,6 +41,7 @@ export function SettingsScreen({ state }: { state?: SettingsState }) {
   const { go } = useNav();
   const { auth, mock, mode } = useServices();
   const me = useMe();
+  const voiceOn = useFeatures().data?.voiceCloning !== false;
   // Gallery states are fixed looks; otherwise the profile comes from the API.
   const live = !state;
   const loading = state === "loading" || (live && me.isPending);
@@ -78,14 +79,16 @@ export function SettingsScreen({ state }: { state?: SettingsState }) {
             <ProfileCard name={profile.name} phone={profile.handle} />
             <SettingsTiles>
               <SettingsTile icon="translate" title="My language" value={profile.language} />
-              <SettingsTile
-                icon="voice"
-                title="My voice"
-                value={profile.voice}
-                onOpen={() => {
-                  go({ screen: "setup" });
-                }}
-              />
+              {(!live || voiceOn) && (
+                <SettingsTile
+                  icon="voice"
+                  title="My voice"
+                  value={profile.voice}
+                  onOpen={() => {
+                    go({ screen: "setup" });
+                  }}
+                />
+              )}
             </SettingsTiles>
             <SettingsGroup label="Calls and app">
               <SettingsSwitchRow

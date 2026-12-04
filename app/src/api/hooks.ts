@@ -297,3 +297,17 @@ export function useDeleteAccount() {
   const { api } = useServices();
   return useMutation({ mutationFn: () => api.deleteAccount() });
 }
+
+/** Translates a saved message again after its translation failed (sender only). */
+export function useRetryTranslation(conversationId: string) {
+  const { api } = useServices();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (messageId: string) => api.retryMessage(conversationId, messageId),
+    onSuccess: (message) => {
+      client.setQueryData<TimelineItem[]>(keys.timeline(conversationId), (items = []) =>
+        upsertItem(items, { kind: "message", message }),
+      );
+    },
+  });
+}

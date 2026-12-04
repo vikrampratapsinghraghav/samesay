@@ -30,3 +30,11 @@ export function duration(seconds: number): string {
   const m = Math.floor(s / 60);
   return `${String(m)}:${String(s % 60).padStart(2, "0")}`;
 }
+
+/** "last seen just now", "last seen 09:12", "last seen yesterday", "last seen 12 Nov". */
+export function lastSeen(iso: string, now = new Date()): string {
+  if (now.getTime() - Date.parse(iso) < 2 * 60_000) return "last seen just now";
+  const day = dayLabel(iso, now);
+  if (day === "Today") return `last seen ${clockTime(iso)}`;
+  return `last seen ${day === "Yesterday" ? "yesterday" : day}`;
+}
