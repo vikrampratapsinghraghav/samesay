@@ -1,0 +1,132 @@
+{"t":71,"step":"0-direct-health","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/health"}
+{"t":338,"step":"0-direct-health","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/health","ms":267,"failure":"net::ERR_FAILED"}
+{"t":338,"step":"0-direct-health","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/ready"}
+{"t":779,"step":"0-direct-health","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/ready","ms":441,"failure":"net::ERR_FAILED"}
+{"t":876,"step":"1-welcome","kind":"ws-open","url":"ws://localhost:5173/?token=<redacted>"}
+{"t":2033,"step":"2-sign-in-guest","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":2084,"step":"2-sign-in-guest","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":2084,"step":"2-sign-in-guest","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":2093,"step":"2-sign-in-guest","kind":"request","method":"POST","url":"https://thzeawyhgledzjwoxqgy.supabase.co/auth/v1/signup","bodyShape":{"data":{},"gotrue_meta_security":{}}}
+{"t":2437,"step":"2-sign-in-guest","kind":"response","method":"POST","url":"https://thzeawyhgledzjwoxqgy.supabase.co/auth/v1/signup","status":401,"ms":341,"acao":"*","body":{"msg":"Invalid API key"}}
+{"t":3139,"step":"2-sign-in-guest","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":3205,"step":"2-sign-in-guest","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":3205,"step":"2-sign-in-guest","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":5280,"step":"2-sign-in-guest","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":5366,"step":"2-sign-in-guest","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":5366,"step":"2-sign-in-guest","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":7138,"step":"3-setup","kind":"ws-open","url":"ws://localhost:5173/?token=<redacted>"}
+{"t":8210,"step":"3-setup","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/me/voice"}
+{"t":8210,"step":"3-setup","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/me"}
+{"t":8210,"step":"3-setup","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/features"}
+{"t":8267,"step":"3-setup","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":8336,"step":"3-setup","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":8337,"step":"3-setup","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":8513,"step":"3-setup","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/me/voice","ms":303,"failure":"net::ERR_FAILED"}
+{"t":8781,"step":"3-setup","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/me","ms":571,"failure":"net::ERR_FAILED"}
+{"t":8782,"step":"3-setup","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/features","ms":572,"failure":"net::ERR_FAILED"}
+{"t":9412,"step":"3-setup","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":9514,"step":"3-setup","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/me/voice"}
+{"t":9550,"step":"3-setup","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":9550,"step":"3-setup","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":9758,"step":"3-setup","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/me/voice","ms":244,"failure":"net::ERR_FAILED"}
+{"t":9782,"step":"3-setup","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/me"}
+{"t":9783,"step":"3-setup","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/features"}
+{"t":10040,"step":"3-setup","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/features","ms":257,"failure":"net::ERR_FAILED"}
+{"t":10077,"step":"3-setup","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/me","ms":295,"failure":"net::ERR_FAILED"}
+{"t":11614,"step":"3-setup","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":11734,"step":"3-setup","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":11734,"step":"3-setup","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":11759,"step":"3-setup","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/me/voice"}
+{"t":11938,"step":"4-chats","kind":"ws-open","url":"ws://localhost:5173/?token=<redacted>"}
+{"t":12941,"step":"4-chats","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/conversations"}
+{"t":12994,"step":"4-chats","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":13063,"step":"4-chats","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":13063,"step":"4-chats","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":13197,"step":"4-chats","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/conversations","ms":256,"failure":"net::ERR_FAILED"}
+{"t":14136,"step":"4-chats","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":14196,"step":"4-chats","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":14196,"step":"4-chats","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":14198,"step":"4-chats","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/conversations"}
+{"t":14444,"step":"4-chats","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/conversations","ms":246,"failure":"net::ERR_FAILED"}
+{"t":16260,"step":"4-chats","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":16340,"step":"4-chats","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":16341,"step":"4-chats","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":16446,"step":"4-chats","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/conversations"}
+{"t":16696,"step":"4-chats","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/conversations","ms":250,"failure":"net::ERR_FAILED"}
+{"t":16738,"step":"5-new-chat","kind":"ws-open","url":"ws://localhost:5173/?token=<redacted>"}
+{"t":17741,"step":"5-new-chat","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/conversations"}
+{"t":17810,"step":"5-new-chat","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":17868,"step":"5-new-chat","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":17869,"step":"5-new-chat","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":17974,"step":"5-new-chat","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/conversations","ms":233,"failure":"net::ERR_FAILED"}
+{"t":18925,"step":"5-new-chat","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":18976,"step":"5-new-chat","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/conversations"}
+{"t":19015,"step":"5-new-chat","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":19016,"step":"5-new-chat","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":19289,"step":"5-new-chat","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/conversations","ms":313,"failure":"net::ERR_FAILED"}
+{"t":19515,"step":"5-new-chat","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/people/samesay_test_peer"}
+{"t":19761,"step":"5-new-chat","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/people/samesay_test_peer","ms":246,"failure":"net::ERR_FAILED"}
+{"t":21085,"step":"5-new-chat","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":21142,"step":"5-new-chat","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":21142,"step":"5-new-chat","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":21290,"step":"5-new-chat","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/conversations"}
+{"t":21541,"step":"5-new-chat","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/conversations","ms":251,"failure":"net::ERR_FAILED"}
+{"t":23559,"step":"5b-chat","kind":"ws-open","url":"ws://localhost:5173/?token=<redacted>"}
+{"t":24541,"step":"5b-chat","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":24597,"step":"5b-chat","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":24597,"step":"5b-chat","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":25666,"step":"5b-chat","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":25720,"step":"5b-chat","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":25720,"step":"5b-chat","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":27785,"step":"5b-chat","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":27844,"step":"5b-chat","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":27844,"step":"5b-chat","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":28196,"step":"6-calls","kind":"ws-open","url":"ws://localhost:5173/?token=<redacted>"}
+{"t":29233,"step":"6-calls","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":29297,"step":"6-calls","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":29297,"step":"6-calls","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":30428,"step":"6-calls","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":30508,"step":"6-calls","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":30508,"step":"6-calls","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":32576,"step":"6-calls","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":32636,"step":"6-calls","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":32636,"step":"6-calls","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":32982,"step":"7-settings","kind":"ws-open","url":"ws://localhost:5173/?token=<redacted>"}
+{"t":34045,"step":"7-settings","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/me"}
+{"t":34045,"step":"7-settings","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/features"}
+{"t":34045,"step":"7-settings","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/me/voice"}
+{"t":34111,"step":"7-settings","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":34166,"step":"7-settings","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":34166,"step":"7-settings","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":34357,"step":"7-settings","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/me","ms":312,"failure":"net::ERR_FAILED"}
+{"t":34582,"step":"7-settings","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/features","ms":537,"failure":"net::ERR_FAILED"}
+{"t":34632,"step":"7-settings","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/me/voice","ms":587,"failure":"net::ERR_FAILED"}
+{"t":35241,"step":"7-settings","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":35358,"step":"7-settings","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/me"}
+{"t":35453,"step":"7-settings","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":35453,"step":"7-settings","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":35583,"step":"7-settings","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/features"}
+{"t":35599,"step":"7-settings","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/me","ms":241,"failure":"net::ERR_FAILED"}
+{"t":35630,"step":"7-settings","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/me/voice"}
+{"t":35820,"step":"7-settings","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/features","ms":237,"failure":"net::ERR_FAILED"}
+{"t":35865,"step":"7-settings","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/me/voice","ms":235,"failure":"net::ERR_FAILED"}
+{"t":37517,"step":"7-settings","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":37600,"step":"7-settings","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/me"}
+{"t":37722,"step":"7-settings","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":37722,"step":"7-settings","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":37784,"step":"7b-blocked","kind":"ws-open","url":"ws://localhost:5173/?token=<redacted>"}
+{"t":38810,"step":"7b-blocked","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/blocks"}
+{"t":38861,"step":"7b-blocked","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":38937,"step":"7b-blocked","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":38937,"step":"7b-blocked","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":39055,"step":"7b-blocked","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/blocks","ms":245,"failure":"net::ERR_FAILED"}
+{"t":40000,"step":"7b-blocked","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":40056,"step":"7b-blocked","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/blocks"}
+{"t":40083,"step":"7b-blocked","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":40084,"step":"7b-blocked","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":40310,"step":"7b-blocked","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/blocks","ms":254,"failure":"net::ERR_FAILED"}
+{"t":42144,"step":"7b-blocked","kind":"ws-open","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":42198,"step":"7b-blocked","kind":"ws-error","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0","error":"HTTP Authentication failed; no valid credentials available"}
+{"t":42198,"step":"7b-blocked","kind":"ws-close","url":"wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0"}
+{"t":42311,"step":"7b-blocked","kind":"request","method":"GET","url":"https://samesay-backend.vercel.app/api/blocks"}
+{"t":42562,"step":"7b-blocked","kind":"requestfailed","method":"GET","url":"https://samesay-backend.vercel.app/api/blocks","ms":251,"failure":"net::ERR_FAILED"}

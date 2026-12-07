@@ -1,0 +1,109 @@
+[337ms] [0-direct-health] error: Access to fetch at 'https://samesay-backend.vercel.app/api/health' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[338ms] [0-direct-health] error: Failed to load resource: net::ERR_FAILED
+[779ms] [0-direct-health] error: Access to fetch at 'https://samesay-backend.vercel.app/api/ready' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[779ms] [0-direct-health] error: Failed to load resource: net::ERR_FAILED
+[871ms] [1-welcome] debug: [vite] connecting...
+[883ms] [1-welcome] debug: [vite] connected.
+[1164ms] [1-welcome] info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[2084ms] [2-sign-in-guest] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[2435ms] [2-sign-in-guest] error: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+[3205ms] [2-sign-in-guest] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[5366ms] [2-sign-in-guest] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[7136ms] [3-setup] debug: [vite] connecting...
+[7145ms] [3-setup] debug: [vite] connected.
+[7387ms] [3-setup] info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[8337ms] [3-setup] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[8513ms] [3-setup] error: Access to fetch at 'https://samesay-backend.vercel.app/api/me/voice' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[8513ms] [3-setup] error: Failed to load resource: net::ERR_FAILED
+[8781ms] [3-setup] error: Access to fetch at 'https://samesay-backend.vercel.app/api/me' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[8781ms] [3-setup] error: Failed to load resource: net::ERR_FAILED
+[8782ms] [3-setup] error: Access to fetch at 'https://samesay-backend.vercel.app/api/features' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[8782ms] [3-setup] error: Failed to load resource: net::ERR_FAILED
+[9550ms] [3-setup] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[9758ms] [3-setup] error: Access to fetch at 'https://samesay-backend.vercel.app/api/me/voice' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[9758ms] [3-setup] error: Failed to load resource: net::ERR_FAILED
+[10040ms] [3-setup] error: Access to fetch at 'https://samesay-backend.vercel.app/api/features' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[10040ms] [3-setup] error: Failed to load resource: net::ERR_FAILED
+[10077ms] [3-setup] error: Access to fetch at 'https://samesay-backend.vercel.app/api/me' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[10077ms] [3-setup] error: Failed to load resource: net::ERR_FAILED
+[11734ms] [3-setup] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[11936ms] [4-chats] debug: [vite] connecting...
+[11940ms] [4-chats] debug: [vite] connected.
+[12181ms] [4-chats] info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[13063ms] [4-chats] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[13197ms] [4-chats] error: Access to fetch at 'https://samesay-backend.vercel.app/api/conversations' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[13197ms] [4-chats] error: Failed to load resource: net::ERR_FAILED
+[14196ms] [4-chats] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[14444ms] [4-chats] error: Access to fetch at 'https://samesay-backend.vercel.app/api/conversations' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[14444ms] [4-chats] error: Failed to load resource: net::ERR_FAILED
+[16341ms] [4-chats] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[16695ms] [4-chats] error: Access to fetch at 'https://samesay-backend.vercel.app/api/conversations' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[16696ms] [4-chats] error: Failed to load resource: net::ERR_FAILED
+[16734ms] [5-new-chat] debug: [vite] connecting...
+[16743ms] [5-new-chat] debug: [vite] connected.
+[16987ms] [5-new-chat] info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[17868ms] [5-new-chat] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[17974ms] [5-new-chat] error: Access to fetch at 'https://samesay-backend.vercel.app/api/conversations' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[17974ms] [5-new-chat] error: Failed to load resource: net::ERR_FAILED
+[19015ms] [5-new-chat] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[19289ms] [5-new-chat] error: Access to fetch at 'https://samesay-backend.vercel.app/api/conversations' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[19289ms] [5-new-chat] error: Failed to load resource: net::ERR_FAILED
+[19761ms] [5-new-chat] error: Access to fetch at 'https://samesay-backend.vercel.app/api/people/samesay_test_peer' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[19761ms] [5-new-chat] error: Failed to load resource: net::ERR_FAILED
+[21142ms] [5-new-chat] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[21541ms] [5-new-chat] error: Access to fetch at 'https://samesay-backend.vercel.app/api/conversations' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[21541ms] [5-new-chat] error: Failed to load resource: net::ERR_FAILED
+[23557ms] [5b-chat] debug: [vite] connecting...
+[23561ms] [5b-chat] debug: [vite] connected.
+[23619ms] [5b-chat] info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[24597ms] [5b-chat] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[25720ms] [5b-chat] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[27844ms] [5b-chat] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[28186ms] [6-calls] debug: [vite] connecting...
+[28203ms] [6-calls] debug: [vite] connected.
+[28425ms] [6-calls] info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[29171ms] [6-calls] PAGEERROR: cannot add `postgres_changes` callbacks for realtime:calls after `subscribe()`.
+[29171ms] [6-calls] warning: %s
+
+%s
+ An error occurred in the <LiveBody> component. Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+[29171ms] [6-calls] PAGEERROR: cannot add `postgres_changes` callbacks for realtime:calls after `subscribe()`.
+[29173ms] [6-calls] warning: %s
+
+%s
+ An error occurred in the <LiveBody> component. Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+[29297ms] [6-calls] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[30508ms] [6-calls] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[32636ms] [6-calls] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[32981ms] [7-settings] debug: [vite] connecting...
+[32985ms] [7-settings] debug: [vite] connected.
+[33225ms] [7-settings] info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[34166ms] [7-settings] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[34357ms] [7-settings] error: Access to fetch at 'https://samesay-backend.vercel.app/api/me' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[34357ms] [7-settings] error: Failed to load resource: net::ERR_FAILED
+[34582ms] [7-settings] error: Access to fetch at 'https://samesay-backend.vercel.app/api/features' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[34582ms] [7-settings] error: Failed to load resource: net::ERR_FAILED
+[34632ms] [7-settings] error: Access to fetch at 'https://samesay-backend.vercel.app/api/me/voice' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[34632ms] [7-settings] error: Failed to load resource: net::ERR_FAILED
+[35453ms] [7-settings] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[35599ms] [7-settings] error: Access to fetch at 'https://samesay-backend.vercel.app/api/me' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[35599ms] [7-settings] error: Failed to load resource: net::ERR_FAILED
+[35820ms] [7-settings] error: Access to fetch at 'https://samesay-backend.vercel.app/api/features' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[35820ms] [7-settings] error: Failed to load resource: net::ERR_FAILED
+[35865ms] [7-settings] error: Access to fetch at 'https://samesay-backend.vercel.app/api/me/voice' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[35865ms] [7-settings] error: Failed to load resource: net::ERR_FAILED
+[37722ms] [7-settings] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[37780ms] [7b-blocked] debug: [vite] connecting...
+[37785ms] [7b-blocked] debug: [vite] connected.
+[38047ms] [7b-blocked] info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[38937ms] [7b-blocked] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[39055ms] [7b-blocked] error: Access to fetch at 'https://samesay-backend.vercel.app/api/blocks' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[39055ms] [7b-blocked] error: Failed to load resource: net::ERR_FAILED
+[40084ms] [7b-blocked] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[40310ms] [7b-blocked] error: Access to fetch at 'https://samesay-backend.vercel.app/api/blocks' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[40310ms] [7b-blocked] error: Failed to load resource: net::ERR_FAILED
+[42198ms] [7b-blocked] error: WebSocket connection to 'wss://thzeawyhgledzjwoxqgy.supabase.co/realtime/v1/websocket?apikey=<redacted>&vsn=2.0.0' failed: HTTP Authentication failed; no valid credentials available
+[42562ms] [7b-blocked] error: Access to fetch at 'https://samesay-backend.vercel.app/api/blocks' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[42562ms] [7b-blocked] error: Failed to load resource: net::ERR_FAILED
