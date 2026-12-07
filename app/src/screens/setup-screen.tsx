@@ -6,7 +6,7 @@ import { IconButton } from "../components/ui/icon-button.tsx";
 import { SelectButton } from "../components/ui/select-button.tsx";
 import { Icon } from "../design/icon.tsx";
 import { useState } from "react";
-import { useFeatures, useMe, useUpdateMe } from "../api/hooks.ts";
+import { useFeatures, useMe, useUpdateMe } from "../api/hooks/me.ts";
 import { VoiceRecorder } from "./voice-recorder.tsx";
 import {
   appLanguageSchema as languageSchema,

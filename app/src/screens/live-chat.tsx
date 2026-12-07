@@ -1,17 +1,16 @@
 import type { TimelineItem } from "@samesay/contracts";
-import type { LocalMessage } from "../api/hooks.ts";
+import type { LocalMessage } from "../api/hooks/chats.ts";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import {
   useConversations,
-  useFeatures,
-  useMe,
-  useOnlinePeople,
   useRetryTranslation,
   useSendMessage,
   useTicks,
   useTimeline,
   useTyping,
-} from "../api/hooks.ts";
+} from "../api/hooks/chats.ts";
+import { useFeatures, useMe } from "../api/hooks/me.ts";
+import { useOnlinePeople } from "../api/hooks/presence.ts";
 import { useServices } from "../api/provider.tsx";
 import { Bubble, MessageList } from "../components/ui/bubble.tsx";
 import { ChatHeader } from "../components/ui/chat-header.tsx";

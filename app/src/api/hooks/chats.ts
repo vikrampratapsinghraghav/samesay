@@ -1,67 +1,22 @@
+/** Chats: the chat list, one chat's timeline, sending, ticks and typing. */
 import type { PublicMessage, TimelineItem } from "@samesay/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import type { MemberUpdate } from "./live-events.ts";
-import type { AppLanguage } from "@samesay/contracts";
-import { useServices } from "./provider.tsx";
-
-export const keys = {
-  me: ["me"] as const,
-  features: ["features"] as const,
-  voice: ["voice"] as const,
-  blocks: ["blocks"] as const,
-  conversations: ["conversations"] as const,
-  calls: ["calls"] as const,
-  timeline: (id: string) => ["timeline", id] as const,
-  ticks: (id: string) => ["ticks", id] as const,
-  call: (id: string) => ["call", id] as const,
-};
+import type { MemberUpdate } from "../live-events.ts";
+import { useServices } from "../provider.tsx";
+import { keys } from "./keys.ts";
 
 /** A message the app is still sending, or failed to send (kept with its clientId to resend). */
 export type LocalMessage = PublicMessage & { local?: "sending" | "unsent" };
-
-export function useMe() {
-  const { api } = useServices();
-  return useQuery({ queryKey: keys.me, queryFn: api.getMe });
-}
-
-export function useUpdateMe() {
-  const { api } = useServices();
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (patch: { name?: string; lang?: AppLanguage }) => api.updateMe(patch),
-    onSuccess: (me) => {
-      client.setQueryData(keys.me, me);
-    },
-  });
-}
-
-export function useFeatures() {
-  const { api } = useServices();
-  return useQuery({ queryKey: keys.features, queryFn: api.getFeatures });
-}
 
 export function useConversations() {
   const { api } = useServices();
   return useQuery({ queryKey: keys.conversations, queryFn: api.listConversations });
 }
 
-/** The Calls tab: recent calls across every chat, refreshed when a call changes. */
-export function useCalls() {
-  const { api, live } = useServices();
-  const client = useQueryClient();
-  useEffect(
-    () =>
-      live.onCalls(() => {
-        void client.invalidateQueries({ queryKey: keys.calls });
-      }),
-    [client, live],
-  );
-  return useQuery({ queryKey: keys.calls, queryFn: () => api.listCalls() });
-}
-
 const itemKey = (item: TimelineItem) =>
   item.kind === "message" ? `m:${item.message.clientId}` : `c:${item.call.id}`;
+
 const itemTime = (item: TimelineItem) =>
   item.kind === "message" ? item.message.createdAt : item.call.createdAt;
 
@@ -212,92 +167,6 @@ export function useTyping(conversationId: string) {
   return { typing, notifyTyping: () => channel.current?.send() };
 }
 
-/** One call, kept current from Realtime (answered, ended elsewhere…). */
-export function useCall(callId: string) {
-  const { api, live } = useServices();
-  const client = useQueryClient();
-  const query = useQuery({ queryKey: keys.call(callId), queryFn: () => api.getCall(callId) });
-  useEffect(
-    () =>
-      live.onCalls((call) => {
-        if (call.id === callId) client.setQueryData(keys.call(callId), call);
-      }),
-    [callId, client, live],
-  );
-  return query;
-}
-
-/** Runs a call action (answer, decline, end…) and stores the call it returns. */
-export function useCallAction(callId: string) {
-  const { api } = useServices();
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (action: "answer" | "decline" | "cancel" | "end") => {
-      if (action === "answer") return api.answerCall(callId, deviceId());
-      if (action === "decline") return api.declineCall(callId);
-      if (action === "cancel") return api.cancelCall(callId);
-      return api.endCall(callId);
-    },
-    onSuccess: (call) => {
-      client.setQueryData(keys.call(callId), call);
-      void client.invalidateQueries({ queryKey: keys.conversations });
-    },
-  });
-}
-
-let device: string | undefined;
-/** This install's id for answering calls (`[A-Za-z0-9._-]{1,64}`), so other phones stop ringing. */
-export function deviceId(): string {
-  if (device) return device;
-  try {
-    device = localStorage.getItem("samesay.device") ?? undefined;
-  } catch {
-    device = undefined;
-  }
-  if (!device) {
-    device = `web-${crypto.randomUUID()}`;
-    try {
-      localStorage.setItem("samesay.device", device);
-    } catch {
-      // Private mode: a new id per launch is fine.
-    }
-  }
-  return device;
-}
-
-/** People you blocked (Settings → Blocked people). */
-export function useBlocks() {
-  const { api } = useServices();
-  return useQuery({ queryKey: keys.blocks, queryFn: api.listBlocks });
-}
-
-/** Blocks or unblocks someone; their chat leaves or comes back to the chat list. */
-export function useBlockToggle() {
-  const { api } = useServices();
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: ({ userId, blocked }: { userId: string; blocked: boolean }) =>
-      blocked ? api.block(userId) : api.unblock(userId),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: keys.blocks });
-      void client.invalidateQueries({ queryKey: keys.conversations });
-    },
-  });
-}
-
-export function useReport() {
-  const { api } = useServices();
-  return useMutation({
-    mutationFn: (input: Parameters<typeof api.report>[0]) => api.report(input),
-  });
-}
-
-/** Deletes your account for good (DELETE /api/me); the caller signs out after. */
-export function useDeleteAccount() {
-  const { api } = useServices();
-  return useMutation({ mutationFn: () => api.deleteAccount() });
-}
-
 /** Translates a saved message again after its translation failed (sender only). */
 export function useRetryTranslation(conversationId: string) {
   const { api } = useServices();
@@ -310,47 +179,4 @@ export function useRetryTranslation(conversationId: string) {
       );
     },
   });
-}
-
-/** Who is online now (Realtime presence), by user id. */
-export function useOnlinePeople(): ReadonlySet<string> {
-  const { live } = useServices();
-  const [online, setOnline] = useState<ReadonlySet<string>>(() => new Set());
-  useEffect(() => live.onOnline(setOnline), [live]);
-  return online;
-}
-
-/** Your cloned voice (null = standard voice); checks again every 10 s while it's being made. */
-export function useVoice() {
-  const { api } = useServices();
-  return useQuery({
-    queryKey: keys.voice,
-    queryFn: api.getVoice,
-    refetchInterval: (query) => (query.state.data?.status === "processing" ? 10_000 : false),
-  });
-}
-
-/** Uploads a recording (consent is sent with it) or deletes the voice; refreshes voice and me. */
-export function useVoiceChange() {
-  const { api } = useServices();
-  const client = useQueryClient();
-  const refresh = () => {
-    void client.invalidateQueries({ queryKey: keys.voice });
-    void client.invalidateQueries({ queryKey: keys.me });
-  };
-  const upload = useMutation({
-    mutationFn: (audio: Blob) => api.uploadVoice(audio),
-    onSuccess: (voice) => {
-      client.setQueryData(keys.voice, voice);
-      refresh();
-    },
-  });
-  const remove = useMutation({
-    mutationFn: () => api.deleteVoice(),
-    onSuccess: () => {
-      client.setQueryData(keys.voice, null);
-      refresh();
-    },
-  });
-  return { upload, remove };
 }

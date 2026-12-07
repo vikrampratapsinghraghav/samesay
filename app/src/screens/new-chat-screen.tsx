@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { useConversations } from "../api/hooks.ts";
+import { useConversations } from "../api/hooks/chats.ts";
 import { useServices } from "../api/provider.tsx";
 import { Alert } from "../components/ui/alert.tsx";
 import { Avatar } from "../components/ui/avatar.tsx";

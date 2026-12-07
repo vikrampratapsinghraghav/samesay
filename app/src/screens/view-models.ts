@@ -1,6 +1,6 @@
 import type { PublicCall, PublicConversation, PublicMessage } from "@samesay/contracts";
 import type { CallHistoryItem } from "../api/endpoints.ts";
-import type { LocalMessage } from "../api/hooks.ts";
+import type { LocalMessage } from "../api/hooks/chats.ts";
 import type { BubbleStatus } from "../components/ui/bubble.tsx";
 import type { CallDirection } from "../components/ui/call-row.tsx";
 import type { LastMessage } from "../components/ui/chat-row.tsx";

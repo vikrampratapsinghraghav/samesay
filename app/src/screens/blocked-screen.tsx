@@ -1,5 +1,5 @@
 import type { PublicPerson } from "@samesay/contracts";
-import { useBlocks, useBlockToggle } from "../api/hooks.ts";
+import { useBlocks, useBlockToggle } from "../api/hooks/safety.ts";
 import { PEOPLE } from "../api/mock-data.ts";
 import { Alert } from "../components/ui/alert.tsx";
 import { Avatar } from "../components/ui/avatar.tsx";

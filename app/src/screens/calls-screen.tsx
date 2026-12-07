@@ -7,7 +7,7 @@ import { Header } from "../components/ui/header.tsx";
 import { IconButton } from "../components/ui/icon-button.tsx";
 import { SkeletonList } from "../components/ui/skeleton.tsx";
 import { TabBar } from "../components/ui/tab-bar.tsx";
-import { useCalls } from "../api/hooks.ts";
+import { useCalls } from "../api/hooks/calls.ts";
 import { useServices } from "../api/provider.tsx";
 import { useNav } from "../lib/nav.tsx";
 import { callRowFrom } from "./view-models.ts";
