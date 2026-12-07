@@ -40,6 +40,11 @@ const envSchema = z
     READINESS_TIMEOUT_MS: z.coerce.number().int().min(100).max(10_000).default(2000),
     // Comma-separated browser origins allowed to call the API (CORS). Empty: none.
     ALLOWED_ORIGINS: origins,
+    // Set to "1" by Vercel: the host runs the exported app, so no own server is started.
+    VERCEL: z
+      .literal("1")
+      .optional()
+      .transform((v) => v === "1"),
 
     // Secrets: optional in development, required in production (see superRefine)
     SUPABASE_URL: z.url({ protocol: /^https$/ }).optional(),

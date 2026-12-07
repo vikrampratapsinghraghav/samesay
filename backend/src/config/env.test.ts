@@ -24,7 +24,13 @@ describe("loadEnv", () => {
       BODY_LIMIT_BYTES: 65536,
       READINESS_TIMEOUT_MS: 2000,
       ALLOWED_ORIGINS: [],
+      VERCEL: false,
     });
+  });
+
+  it("knows when it runs on Vercel", () => {
+    expect(loadEnv({ VERCEL: "1" }).VERCEL).toBe(true);
+    expect(loadEnv({ ...prod, VERCEL: "1" }).VERCEL).toBe(true);
   });
 
   it("treats empty strings as unset", () => {

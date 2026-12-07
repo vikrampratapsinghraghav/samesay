@@ -98,7 +98,8 @@ export default tseslint.config(
   },
   ...layerRules,
   {
-    files: ["*.js", "*.config.ts", "scripts/**/*.mjs"],
+    // index.ts here is Vercel's one-line entry point; it sits outside tsconfig (rootDir src).
+    files: ["*.js", "*.config.ts", "index.ts", "scripts/**/*.mjs"],
     ...tseslint.configs.disableTypeChecked,
   },
   {
