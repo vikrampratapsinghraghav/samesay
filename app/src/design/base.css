@@ -7,10 +7,17 @@
 }
 
 html {
+  /* 1rem = 17px, the body size; every text token is in rem (src/design/type-scale.ts). */
+  font-size: 17px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   background: var(--page);
+}
+
+/* iPhone: the root follows the system text size (Dynamic Type), so all rem text grows. */
+html.ios {
+  font: -apple-system-body;
 }
 
 body {

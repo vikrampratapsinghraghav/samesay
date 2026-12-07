@@ -54,14 +54,14 @@
      font-optical-sizing: auto gives small text the calmer "text" shapes and titles the expressive ones.
      Sizes scale with the phone's text-size setting (rem from a 17px root). */
   --font: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, Roboto, "Segoe UI", sans-serif;
-  --text-display: 700 30px/1.15 var(--font);  /* welcome title */
-  --text-title: 600 20px/1.25 var(--font);    /* screen title */
-  --text-name: 600 17px/1.3 var(--font);      /* names in lists and headers */
-  --text-message: 400 17px/1.45 var(--font);  /* messages, body */
-  --text-original: 400 15px/1.4 var(--font);  /* original line under a message */
-  --text-secondary: 400 15px/1.35 var(--font);/* previews, helper text */
-  --text-meta: 500 13px/1.3 var(--font);      /* times, language labels: the minimum */
-  --text-caption: 600 22px/1.3 var(--font);   /* live captions on calls */
+  --text-display: 700 calc(30rem / 17)/1.15 var(--font);  /* welcome title */
+  --text-title: 600 calc(20rem / 17)/1.25 var(--font);    /* screen title */
+  --text-name: 600 calc(17rem / 17)/1.3 var(--font);      /* names in lists and headers */
+  --text-message: 400 calc(17rem / 17)/1.45 var(--font);  /* messages, body */
+  --text-original: 400 calc(15rem / 17)/1.4 var(--font);  /* original line under a message */
+  --text-secondary: 400 calc(15rem / 17)/1.35 var(--font);/* previews, helper text */
+  --text-meta: 500 calc(13rem / 17)/1.3 var(--font);      /* times, language labels: the minimum */
+  --text-caption: 600 calc(22rem / 17)/1.3 var(--font);   /* live captions on calls */
 
   /* Shape */
   --radius-bubble: 18px;
@@ -133,29 +133,29 @@
    --------------------------------------------------------------------------- */
 :root {
   /* Type used by single components (sizes from components.css) */
-  --text-button: 600 17px/1 var(--font);      /* buttons */
-  --text-label: 600 15px/1.3 var(--font);     /* field labels */
-  --text-help: 400 14px/1.4 var(--font);      /* help under a field */
-  --text-small: 500 14px/1.35 var(--font);    /* field error message */
-  --text-chip: 600 14px/1.2 var(--font);      /* retry chip, call pill, tile labels, group titles */
-  --text-tab: 600 13px/1 var(--font);         /* tab labels, date chip, caption speaker */
-  --text-lang: 600 13px/1.2 var(--font);      /* language name above the original */
-  --text-count: 700 13px/1 var(--font);       /* unread badge */
-  --text-langs: 700 15px/1.3 var(--font);     /* language bar pair */
-  --text-banner: 500 15px/1.35 var(--font);   /* offline bar */
-  --text-toast: 600 15px/1.2 var(--font);
-  --text-alert: 400 15px/1.4 var(--font);
-  --text-code: 700 24px/1 var(--font);        /* code boxes */
-  --text-heading: 700 26px/1.2 var(--font);   /* form screen heading */
-  --text-call-name: 700 28px/1.2 var(--font);
-  --text-call-title: 600 20px/1.25 var(--font);
-  --text-hero: 500 17px/1.35 var(--font);     /* welcome demo bubbles */
-  --text-logo: 700 24px/1 var(--font);
-  --text-avatar-sm: 700 15px/1 var(--font);
-  --text-avatar: 700 19px/1 var(--font);
-  --text-avatar-lg: 700 22px/1 var(--font);
-  --text-avatar-xl: 700 44px/1 var(--font);
-  --text-avatar-hero: 700 16px/1 var(--font);
+  --text-button: 600 calc(17rem / 17)/1 var(--font);      /* buttons */
+  --text-label: 600 calc(15rem / 17)/1.3 var(--font);     /* field labels */
+  --text-help: 400 calc(14rem / 17)/1.4 var(--font);      /* help under a field */
+  --text-small: 500 calc(14rem / 17)/1.35 var(--font);    /* field error message */
+  --text-chip: 600 calc(14rem / 17)/1.2 var(--font);      /* retry chip, call pill, tile labels, group titles */
+  --text-tab: 600 calc(13rem / 17)/1 var(--font);         /* tab labels, date chip, caption speaker */
+  --text-lang: 600 calc(13rem / 17)/1.2 var(--font);      /* language name above the original */
+  --text-count: 700 calc(13rem / 17)/1 var(--font);       /* unread badge */
+  --text-langs: 700 calc(15rem / 17)/1.3 var(--font);     /* language bar pair */
+  --text-banner: 500 calc(15rem / 17)/1.35 var(--font);   /* offline bar */
+  --text-toast: 600 calc(15rem / 17)/1.2 var(--font);
+  --text-alert: 400 calc(15rem / 17)/1.4 var(--font);
+  --text-code: 700 calc(24rem / 17)/1 var(--font);        /* code boxes */
+  --text-heading: 700 calc(26rem / 17)/1.2 var(--font);   /* form screen heading */
+  --text-call-name: 700 calc(28rem / 17)/1.2 var(--font);
+  --text-call-title: 600 calc(20rem / 17)/1.25 var(--font);
+  --text-hero: 500 calc(17rem / 17)/1.35 var(--font);     /* welcome demo bubbles */
+  --text-logo: 700 calc(24rem / 17)/1 var(--font);
+  --text-avatar-sm: 700 calc(15rem / 17)/1 var(--font);
+  --text-avatar: 700 calc(19rem / 17)/1 var(--font);
+  --text-avatar-lg: 700 calc(22rem / 17)/1 var(--font);
+  --text-avatar-xl: 700 calc(44rem / 17)/1 var(--font);
+  --text-avatar-hero: 700 calc(16rem / 17)/1 var(--font);
 
   /* Avatar tints: picked from the name (SPEC 4.7) */
   --tint-1: #E9D8C8;

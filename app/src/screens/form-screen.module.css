@@ -1,6 +1,7 @@
 /* Shared layout for the sign-in, code and setup screens (form side padding --s5). */
 .screen {
-  min-height: 100dvh;
+  /* Above the on-screen keyboard (lib/keyboard.ts), so Send code / Continue stay visible. */
+  min-height: calc(100dvh - var(--keyboard-inset, 0px));
   display: flex;
   flex-direction: column;
   background: var(--page);
