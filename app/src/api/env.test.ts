@@ -14,4 +14,13 @@ describe("readApiEnv", () => {
   it("refuses live mode without a URL", () => {
     expect(() => readApiEnv({ VITE_API_MODE: "live" })).toThrow(/VITE_API_URL/);
   });
+
+  it("calls the backend same-origin in dev, through the Vite proxy (no CORS)", () => {
+    const env = readApiEnv({
+      VITE_API_URL: "https://samesay-backend.vercel.app",
+      VITE_API_MODE: "live",
+      DEV: true,
+    });
+    expect(env).toEqual({ baseUrl: "", mode: "live" });
+  });
 });

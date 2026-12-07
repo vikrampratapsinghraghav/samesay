@@ -27,7 +27,7 @@ export type Services = {
 export function createServices(env: Record<string, unknown> = import.meta.env): Services {
   const { baseUrl, mode } = readApiEnv(env);
   const mock = new MockBackend();
-  if (mode === "mock" || !baseUrl) {
+  if (mode === "mock" || baseUrl === undefined) {
     return {
       api: mock.api,
       auth: createMockAuth(),
