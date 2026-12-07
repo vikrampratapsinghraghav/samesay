@@ -21,7 +21,12 @@ import styles from "./setup-screen.module.css";
 export const SETUP_STATES = ["recording", "saved", "mic-denied"] as const;
 type SetupState = (typeof SETUP_STATES)[number];
 
-const SCRIPT = "“Good morning! I hope you slept well. Tell me about your day…”";
+/** Text to read aloud, in the language you speak, so the voice is recorded in it. */
+const SCRIPTS: Record<string, string> = {
+  en: "“Good morning! I hope you slept well. Tell me about your day…”",
+  uz: "“Xayrli tong! Yaxshi uxladingiz degan umiddaman. Kuningiz haqida aytib bering…”",
+  ru: "«Доброе утро! Надеюсь, вы хорошо выспались. Расскажите, как прошёл ваш день…»",
+};
 
 function VoiceStatus({ state }: { state: SetupState }) {
   if (state === "mic-denied") {
@@ -164,7 +169,7 @@ export function SetupScreen({ state }: { state?: SetupState }) {
             <p className={styles.text}>
               Read this out loud for 30 seconds. Your family will hear translations in your voice.
             </p>
-            <p className={styles.script}>{SCRIPT}</p>
+            <p className={styles.script}>{SCRIPTS[lang] ?? SCRIPTS.en}</p>
             {live ? <VoiceRecorder /> : <VoiceStatus state={shown} />}
           </section>
         )}

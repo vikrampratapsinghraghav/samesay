@@ -49,4 +49,9 @@ describe("Composer typing", () => {
     fireEvent.change(box, { target: { value: "Hi" } });
     expect(onTyping).toHaveBeenCalledOnce();
   });
+
+  it("has no Attach button when there's nothing to attach with", () => {
+    render(<Composer writerLanguage="English" onSend={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Attach" })).toBeNull();
+  });
 });

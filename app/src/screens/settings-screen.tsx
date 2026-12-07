@@ -66,7 +66,9 @@ export function SettingsScreen({ state }: { state?: SettingsState }) {
           language: languageName(me.data.lang),
           voice: VOICE_WORDS[voice.data?.status ?? "none"],
         }
-      : { name: "Vikram", handle: "+971 50 123 4567", language: "English", voice: "Recorded" };
+      : live
+        ? null // Couldn't load yours: show the error, never the sample profile.
+        : { name: "Vikram", handle: "+971 50 123 4567", language: "English", voice: "Recorded" };
   const [translate, setTranslate] = useState(true);
   const [captions, setCaptions] = useState(true);
   const [confirmSignOut, setConfirmSignOut] = useState(state === "sign-out");
@@ -87,20 +89,24 @@ export function SettingsScreen({ state }: { state?: SettingsState }) {
                   : "Couldn't save your settings. Check your connection and try again."}
               </Alert>
             )}
-            <ProfileCard name={profile.name} phone={profile.handle} />
-            <SettingsTiles>
-              <SettingsTile icon="translate" title="My language" value={profile.language} />
-              {(!live || voiceOn) && (
-                <SettingsTile
-                  icon="voice"
-                  title="My voice"
-                  value={profile.voice}
-                  onOpen={() => {
-                    go({ screen: "setup" });
-                  }}
-                />
-              )}
-            </SettingsTiles>
+            {profile && (
+              <>
+                <ProfileCard name={profile.name} phone={profile.handle} />
+                <SettingsTiles>
+                  <SettingsTile icon="translate" title="My language" value={profile.language} />
+                  {(!live || voiceOn) && (
+                    <SettingsTile
+                      icon="voice"
+                      title="My voice"
+                      value={profile.voice}
+                      onOpen={() => {
+                        go({ screen: "setup" });
+                      }}
+                    />
+                  )}
+                </SettingsTiles>
+              </>
+            )}
             <SettingsGroup label="Calls and app">
               <SettingsSwitchRow
                 icon="translate"

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "../api/errors.ts";
+import { ApiError, networkError } from "../api/errors.ts";
 import { mockServices, renderWithServices } from "../test/services.tsx";
 import { SettingsScreen } from "./settings-screen.tsx";
 
@@ -90,5 +90,14 @@ describe("SettingsScreen", () => {
     });
     renderWithServices(<SettingsScreen />, { services });
     expect(await screen.findByText("Being made…")).toBeDefined();
+  });
+
+  it("never shows the sample profile when yours can't be loaded", async () => {
+    const services = mockServices();
+    services.api.getMe = () => Promise.reject(networkError());
+    renderWithServices(<SettingsScreen />, { services });
+    expect(await screen.findByRole("alert", {}, { timeout: 5000 })).toBeDefined();
+    expect(screen.queryByText("Vikram")).toBeNull();
+    expect(screen.queryByText("+971 50 123 4567")).toBeNull();
   });
 });

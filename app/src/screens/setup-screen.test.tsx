@@ -1,4 +1,4 @@
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { renderWithServices } from "../test/services.tsx";
 import { SetupScreen } from "./setup-screen.tsx";
@@ -23,5 +23,14 @@ describe("SetupScreen", () => {
     renderWithServices(<SetupScreen state="mic-denied" />);
     expect(screen.getByRole("alert").textContent).toContain("microphone");
     expect(screen.getByRole("button", { name: "Skip, use a standard voice" })).toBeDefined();
+  });
+
+  it("gives the text to read aloud in the language you picked", async () => {
+    renderWithServices(<SetupScreen />, { route: { screen: "setup" } });
+    expect(await screen.findByText(/Good morning/)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "I speak" }));
+    fireEvent.click(screen.getByRole("button", { name: "Oʻzbekcha" }));
+    expect(await screen.findByText(/Xayrli tong/)).toBeDefined();
+    expect(screen.queryByText(/Good morning/)).toBeNull();
   });
 });

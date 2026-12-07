@@ -57,7 +57,7 @@ export function Composer({
 
   return (
     <div className={cx(styles.composer, className)}>
-      <IconButton icon="plus" label="Attach" onClick={onAttach} />
+      {onAttach && <IconButton icon="plus" label="Attach" onClick={onAttach} />}
       <textarea
         ref={box}
         className={styles.input}

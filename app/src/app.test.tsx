@@ -49,9 +49,8 @@ describe("App on mock data", () => {
     tap("Send");
     expect(await within(log).findByText("Qalaysiz?")).toBeDefined();
     expect(await within(log).findByText("Thank you!")).toBeDefined();
-    tap("Attach");
-    expect(screen.getByRole("dialog", { name: "Send" })).toBeDefined();
-    tap("Cancel");
+    // Photos and files can't be sent yet, so a real chat offers no Attach.
+    expect(screen.queryByRole("button", { name: "Attach" })).toBeNull();
     tap("Back");
     await heading("Chats");
   });

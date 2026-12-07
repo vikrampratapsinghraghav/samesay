@@ -129,4 +129,11 @@ describe("online now", () => {
     render(<App path="/screens/chats" services={services} />);
     expect(await screen.findByRole("button", { name: /Dad, online/ })).toBeDefined();
   });
+
+  it("doesn't offer Attach on real chats, which can't send photos yet", async () => {
+    render(<App path="/screens/chats" services={mockServices()} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Dad/ }));
+    await screen.findByRole("button", { name: "More options" });
+    expect(screen.queryByRole("button", { name: "Attach" })).toBeNull();
+  });
 });

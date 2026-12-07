@@ -25,7 +25,6 @@ import { clockTime, dayLabel, lastSeen } from "../lib/format-time.ts";
 import { languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";
 import { useOnline } from "../lib/online.ts";
-import { AttachSheet } from "./attach-sheet.tsx";
 import { ChatSafety } from "./safety-sheets.tsx";
 import { LoadingHistory } from "./chat-loading.tsx";
 import styles from "./chat-screen.module.css";
@@ -107,7 +106,6 @@ export function LiveChat({ conversationId }: { conversationId: string }) {
   const isOnline = chat !== undefined && onlinePeople.has(chat.other.id);
   const { typing, notifyTyping } = useTyping(conversationId);
   const [translate, setTranslate] = useState(true);
-  const [attaching, setAttaching] = useState(false);
   const [safety, setSafety] = useState(false);
   const [callError, setCallError] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -229,23 +227,14 @@ export function LiveChat({ conversationId }: { conversationId: string }) {
         translate={translate}
         onTranslateChange={setTranslate}
       />
+      {/* No Attach yet: the backend can't receive photos or files. */}
       <Composer
         writerLanguage={myLanguage}
         onSend={(text) => {
           resend(text, crypto.randomUUID());
         }}
         onTyping={notifyTyping}
-        onAttach={() => {
-          setAttaching(true);
-        }}
       />
-      {attaching && (
-        <AttachSheet
-          onClose={() => {
-            setAttaching(false);
-          }}
-        />
-      )}
       {safety && chat && (
         <ChatSafety
           person={chat.other}
