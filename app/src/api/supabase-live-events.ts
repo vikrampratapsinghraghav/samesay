@@ -15,14 +15,19 @@ export function createSupabaseLiveEvents(
   supabase: SupabaseClient,
   myId: () => string | null,
 ): LiveEvents {
+  // Supabase returns the existing channel for a repeated name, and adding a listener to an
+  // already-subscribed channel throws. Table watches are private to this client, so each
+  // one gets its own numbered name. (Broadcast and presence names stay shared on purpose.)
+  let watches = 0;
   const watch = (
     name: string,
     table: string,
     filter: string | undefined,
     onRow: (row: unknown) => void,
   ) => {
+    watches += 1;
     const channel = supabase
-      .channel(name)
+      .channel(`${name}#${String(watches)}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table, ...(filter ? { filter } : {}) },

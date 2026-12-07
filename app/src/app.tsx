@@ -4,6 +4,7 @@ import { usePushRegistration } from "./api/hooks/devices.ts";
 import { useStayOnline } from "./api/hooks/presence.ts";
 import { ServicesProvider } from "./api/provider.tsx";
 import { createServices, type Services } from "./api/services.ts";
+import { ScreenError } from "./components/screen-error.tsx";
 import { NavProvider, useNav, type Route } from "./lib/nav.tsx";
 import { ScreenGallery } from "./screens/gallery.tsx";
 import { SCREENS } from "./screens/registry.tsx";
@@ -62,7 +63,7 @@ function CurrentScreen() {
   const key = `${entry.name}/${route.state ?? ""}/${JSON.stringify(route.params ?? {})}`;
   return (
     <div key={key} style={{ display: "contents" }}>
-      {entry.render(route.state)}
+      <ScreenError>{entry.render(route.state)}</ScreenError>
     </div>
   );
 }

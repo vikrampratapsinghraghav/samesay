@@ -86,3 +86,18 @@ describe("presence", () => {
     expect(listener).toHaveBeenCalledWith(new Set());
   });
 });
+
+describe("table watches", () => {
+  // Supabase hands back the already-subscribed channel for a repeated name, and adding
+  // a listener to it throws ("cannot add postgres_changes callbacks ... after subscribe()").
+  it("gives every watch its own channel, so two screens can listen to calls at once", () => {
+    const { client, channels } = fakeSupabase();
+    const live = createSupabaseLiveEvents(client, () => "me-id");
+    live.onCalls(vi.fn());
+    live.onCalls(vi.fn());
+    live.onMessages("c1", vi.fn());
+    live.onMessages("c1", vi.fn());
+    const names = channels.map((c) => c.name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+});
