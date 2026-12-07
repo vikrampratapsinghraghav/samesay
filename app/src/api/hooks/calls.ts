@@ -1,6 +1,7 @@
 /** Calls: the Calls tab, one call kept current, and call actions. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { deviceId } from "../../lib/device-id.ts";
 import { useServices } from "../provider.tsx";
 import { keys } from "./keys.ts";
 
@@ -75,25 +76,4 @@ export function useIncomingCalls(onRing: (callId: string) => void) {
       }),
     [auth, live, onRing],
   );
-}
-
-let device: string | undefined;
-
-/** This install's id for answering calls (`[A-Za-z0-9._-]{1,64}`), so other phones stop ringing. */
-export function deviceId(): string {
-  if (device) return device;
-  try {
-    device = localStorage.getItem("samesay.device") ?? undefined;
-  } catch {
-    device = undefined;
-  }
-  if (!device) {
-    device = `web-${crypto.randomUUID()}`;
-    try {
-      localStorage.setItem("samesay.device", device);
-    } catch {
-      // Private mode: a new id per launch is fine.
-    }
-  }
-  return device;
 }

@@ -4,7 +4,7 @@ import type {
   PublicMessage,
   PublicPerson,
 } from "@samesay/contracts";
-import type { Api, Voice } from "./endpoints.ts";
+import type { Api, DeviceRegistration, Voice } from "./endpoints.ts";
 import { ApiError } from "./errors.ts";
 import { Hub, type LiveEvents, type MemberUpdate } from "./live-events.ts";
 import { ME, PEOPLE, STRANGERS, mockCall, mockMessage, translate } from "./mock-data.ts";
@@ -31,6 +31,7 @@ export class MockBackend {
   private voice: Voice = { status: "ready", createdAt: new Date().toISOString() };
   private features: Features = { calls: true, translation: true, voiceCloning: true };
   private blocked = new Map<string, PublicPerson>();
+  private readonly devices = new Map<string, DeviceRegistration>();
   private readonly conversations: MockConversation[] = seedConversations();
   private readonly calls = new Map<string, PublicCall>();
   private readonly hub = new Hub<Events>();
@@ -329,7 +330,20 @@ export class MockBackend {
       }),
     report: () => this.wait(() => crypto.randomUUID()),
     getFeatures: () => this.wait(() => this.features),
+    registerDevice: (device) =>
+      this.wait(() => {
+        this.devices.set(device.token, device);
+      }),
+    forgetDevice: (token) =>
+      this.wait(() => {
+        this.devices.delete(token);
+      }),
   };
+
+  /** The push tokens registered now (for tests). */
+  pushTokens(): string[] {
+    return [...this.devices.keys()];
+  }
 
   readonly events: LiveEvents = {
     onOnline: (listener) => {

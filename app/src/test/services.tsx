@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { createMockAuth } from "../api/auth.ts";
+import { createNoPush } from "../lib/push.ts";
 import { createFakeRecorder } from "../lib/recorder.ts";
 import { MockBackend } from "../api/mock-backend.ts";
 import { ServicesProvider } from "../api/provider.tsx";
@@ -16,6 +17,7 @@ export function mockServices(): Services {
     live: mock.events,
     mock,
     mode: "mock",
+    push: createNoPush(),
     recorder: createFakeRecorder(),
   };
 }

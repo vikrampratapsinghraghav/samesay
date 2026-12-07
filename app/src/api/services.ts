@@ -1,4 +1,5 @@
 import { createBrowserRecorder, createFakeRecorder, type Recorder } from "../lib/recorder.ts";
+import { createNoPush, type PushTokens } from "../lib/push.ts";
 import { createSupabaseClient } from "../lib/supabase.ts";
 import { createMockAuth, createSupabaseAuth, type Auth } from "./auth.ts";
 import { createLiveApi, type Api } from "./endpoints.ts";
@@ -18,6 +19,8 @@ export type Services = {
   mode: "mock" | "live";
   /** The microphone, for recording your voice. */
   recorder: Recorder;
+  /** This phone's push tokens (none on the web until the native app supplies them). */
+  push: PushTokens;
 };
 
 /** Mock mode needs no settings; live mode needs VITE_API_URL and the Supabase vars. */
@@ -31,6 +34,7 @@ export function createServices(env: Record<string, unknown> = import.meta.env): 
       live: mock.events,
       mock,
       mode: "mock",
+      push: createNoPush(),
       // Mock mode still records for real when the browser can, so the flow can be tried.
       recorder:
         typeof MediaRecorder === "undefined" ? createFakeRecorder() : createBrowserRecorder(),
@@ -46,6 +50,7 @@ export function createServices(env: Record<string, unknown> = import.meta.env): 
     live: createSupabaseLiveEvents(supabase, auth.userId),
     mock,
     mode,
+    push: createNoPush(),
     recorder: createBrowserRecorder(),
   };
 }

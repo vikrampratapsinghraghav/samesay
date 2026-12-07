@@ -20,4 +20,21 @@ describe("createLiveApi", () => {
     expect(calls[1]?.[2]).toMatchObject({ body: { text: "Hi", clientId: "k1" } });
     expect(calls[2]?.[2]).toMatchObject({ body: { device: "phone-1" } });
   });
+
+  it("registers and forgets a phone for push", async () => {
+    const http = vi.fn(() => Promise.resolve(undefined)) as unknown as Http;
+    const api = createLiveApi(http);
+    const phone = {
+      token: "voip-1",
+      deviceId: "ios-1",
+      platform: "ios",
+      environment: "sandbox",
+      purpose: "calls",
+    } as const;
+    await api.registerDevice(phone);
+    await api.forgetDevice("voip-1");
+    const calls = (http as unknown as ReturnType<typeof vi.fn>).mock.calls;
+    expect(calls[0]).toEqual(["POST", "/api/devices", { body: phone }]);
+    expect(calls[1]).toEqual(["DELETE", "/api/devices", { body: { token: "voip-1" } }]);
+  });
 });

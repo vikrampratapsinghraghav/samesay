@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback } from "react";
 import { useIncomingCalls } from "./api/hooks/calls.ts";
+import { usePushRegistration } from "./api/hooks/devices.ts";
 import { useStayOnline } from "./api/hooks/presence.ts";
 import { ServicesProvider } from "./api/provider.tsx";
 import { createServices, type Services } from "./api/services.ts";
@@ -46,6 +47,13 @@ function StayOnline() {
   return null;
 }
 
+/** Registers this phone for push once someone is signed in (checked again on each screen). */
+function PushRegistration() {
+  const { route } = useNav();
+  usePushRegistration(route.screen);
+  return null;
+}
+
 function CurrentScreen() {
   const { route } = useNav();
   const entry = SCREENS.find((s) => s.name === route.screen);
@@ -79,6 +87,7 @@ export function App({
       <NavProvider initial={routeFromPath(path)}>
         <IncomingCalls />
         <StayOnline />
+        <PushRegistration />
         <CurrentScreen />
       </NavProvider>
     </ServicesProvider>

@@ -22,6 +22,7 @@ import {
   type TimelineItem,
 } from "@samesay/contracts";
 import { z } from "zod";
+import type { PushToken } from "../lib/push.ts";
 import type { Http } from "./http.ts";
 
 /** One Calls-tab row from GET /api/calls. */
@@ -30,6 +31,9 @@ export type CallHistoryItem = z.infer<typeof callHistoryItemSchema>;
 
 /** Your cloned voice, or null for the standard voice. */
 export type Voice = MyVoice["voice"];
+
+/** A phone to send pushes to: one of its push tokens plus this install's id. */
+export type DeviceRegistration = PushToken & { deviceId: string };
 
 export type TimelinePage = { before?: string; after?: string; limit?: number };
 
@@ -76,6 +80,10 @@ export type Api = {
   }) => Promise<string>;
   // Features (✅)
   getFeatures: () => Promise<Features>;
+  // Devices (✅)
+  registerDevice: (device: DeviceRegistration) => Promise<void>;
+  /** On sign-out, so this phone stops getting pushes for the account. */
+  forgetDevice: (token: string) => Promise<void>;
 };
 
 const callResponse = z.object({ call: publicCallSchema });
@@ -183,5 +191,7 @@ export function createLiveApi(http: Http): Api {
     report: async (input) =>
       (await http("POST", "/api/reports", { body: input, schema: reportFiledSchema })).reportId,
     getFeatures: () => http("GET", "/api/features", { schema: featuresSchema }),
+    registerDevice: (device) => http("POST", "/api/devices", { body: device }),
+    forgetDevice: (token) => http("DELETE", "/api/devices", { body: { token } }),
   };
 }

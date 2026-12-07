@@ -16,6 +16,7 @@ import { TabBar } from "../components/ui/tab-bar.tsx";
 import { Toast } from "../components/ui/toast.tsx";
 import { useDeleteAccount, useFeatures, useMe } from "../api/hooks/me.ts";
 import { useVoice } from "../api/hooks/voice.ts";
+import { useSignOut } from "../api/hooks/devices.ts";
 import { useServices } from "../api/provider.tsx";
 import { languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";
@@ -47,7 +48,8 @@ const VOICE_WORDS = {
 /** Profile, language and voice tiles, call and app settings, Sign out (SPEC 4.15). */
 export function SettingsScreen({ state }: { state?: SettingsState }) {
   const { go } = useNav();
-  const { auth, mock, mode } = useServices();
+  const { mock, mode } = useServices();
+  const signOut = useSignOut();
   const me = useMe();
   const voiceOn = useFeatures().data?.voiceCloning !== false;
   const voice = useVoice();
@@ -181,8 +183,10 @@ export function SettingsScreen({ state }: { state?: SettingsState }) {
           <Button
             block
             onClick={() => {
-              void auth.signOut().finally(() => {
-                go({ screen: "welcome" });
+              signOut.mutate(undefined, {
+                onSettled: () => {
+                  go({ screen: "welcome" });
+                },
               });
             }}
           >
@@ -217,8 +221,10 @@ export function SettingsScreen({ state }: { state?: SettingsState }) {
             onClick={() => {
               deleteAccount.mutate(undefined, {
                 onSuccess: () => {
-                  void auth.signOut().finally(() => {
-                    go({ screen: "welcome" });
+                  signOut.mutate(undefined, {
+                    onSettled: () => {
+                      go({ screen: "welcome" });
+                    },
                   });
                 },
               });

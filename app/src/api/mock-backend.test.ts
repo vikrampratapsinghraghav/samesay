@@ -64,4 +64,17 @@ describe("MockBackend", () => {
     await backend.api.declineCall(call.id);
     await expect(backend.api.answerCall(call.id, "phone")).rejects.toMatchObject({ status: 410 });
   });
+
+  it("remembers registered phones until they are forgotten", async () => {
+    backend = new MockBackend({ latencyMs: 0 });
+    await backend.api.registerDevice({
+      token: "fcm-1",
+      deviceId: "android-1",
+      platform: "android",
+      environment: "production",
+    });
+    expect(backend.pushTokens()).toEqual(["fcm-1"]);
+    await backend.api.forgetDevice("fcm-1");
+    expect(backend.pushTokens()).toEqual([]);
+  });
 });
