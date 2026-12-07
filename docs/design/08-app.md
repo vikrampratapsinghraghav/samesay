@@ -56,7 +56,7 @@ The look is **Warm chat**: `docs/design/warm-chat/` (`SPEC.md` is the source of 
 
 ## Build order
 
-1. **Shell:** Vite + React + Capacitor with the same app id. Sign-in (phone and guest) on `samesay-dev`.
+1. **Shell:** Vite + React + Capacitor with the same app id. Sign-in by phone on `samesay-dev` (guest sign-in is off for now; Supabase anonymous sign-ins stay disabled).
 2. **Chats:** list, one chat, send and receive translated messages. Calls need someone to call.
 3. **Calls in the app:** call button, ringing screen, call screen with captions, call history. Works in the browser first.
 4. **iPhone native calls:** the Swift call layer: CallKit for the whole call, VoIP push, stop on answer.

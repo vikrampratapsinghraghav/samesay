@@ -13,6 +13,11 @@ describe("SignInScreen", () => {
     expect(screen.getByRole("button", { name: "Send code" })).toBeDefined();
   });
 
+  it("offers phone sign-in only, no guest option", () => {
+    renderWithServices(<SignInScreen />);
+    expect(screen.queryByRole("button", { name: /guest/i })).toBeNull();
+  });
+
   it("shows Sending… while the code goes out", () => {
     renderWithServices(<SignInScreen state="sending" />);
     expect(screen.getByRole("button", { name: "Sending…" })).toHaveProperty("disabled", true);

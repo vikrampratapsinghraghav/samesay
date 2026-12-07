@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ApiError } from "./errors.ts";
 import { ME } from "./mock-data.ts";
 
-/** Sign-in for the app (docs/api/API.md "Sign-in"): phone code or guest, through Supabase Auth. */
+/** Sign-in for the app (docs/api/API.md "Sign-in"): phone code, through Supabase Auth. */
 export type Auth = {
   /** The signed-in user's id, or null. */
   userId: () => string | null;
@@ -11,13 +11,12 @@ export type Auth = {
   refreshToken: () => Promise<string | null>;
   sendCode: (phone: string) => Promise<void>;
   verifyCode: (phone: string, code: string) => Promise<void>;
-  signInAsGuest: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 
 const authError = (message: string) => new ApiError({ status: 400, code: "AUTH", message });
 
-/** Supabase Auth: phone one-time code, or anonymous sign-in for guests. */
+/** Supabase Auth: phone one-time code. (Guest sign-in is off for now; the backend still supports it.) */
 export function createSupabaseAuth(supabase: SupabaseClient): Auth {
   let userId: string | null = null;
   void supabase.auth.getSession().then(({ data }) => {
@@ -40,9 +39,6 @@ export function createSupabaseAuth(supabase: SupabaseClient): Auth {
     verifyCode: async (phone, token) => {
       check((await supabase.auth.verifyOtp({ phone, token, type: "sms" })).error);
     },
-    signInAsGuest: async () => {
-      check((await supabase.auth.signInAnonymously()).error);
-    },
     signOut: async () => {
       check((await supabase.auth.signOut()).error);
     },
@@ -61,10 +57,6 @@ export function createMockAuth(): Auth {
       if (!/^\d{6}$/.test(code) || code === "000000") {
         return Promise.reject(authError("That code didn't work. Check the text and try again."));
       }
-      signedIn = true;
-      return Promise.resolve();
-    },
-    signInAsGuest: () => {
       signedIn = true;
       return Promise.resolve();
     },

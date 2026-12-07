@@ -21,7 +21,7 @@ export function BasicsSection() {
             Invite someone
           </Button>
           <Button block variant="quiet">
-            Continue as a guest
+            Not now
           </Button>
         </div>
       </div>

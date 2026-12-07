@@ -14,7 +14,6 @@ type SignInState = (typeof SIGN_IN_STATES)[number];
 
 const NUMBER = "50 123 4567";
 
-/** Phone number, Send code, or continue as a guest (SPEC 5). */
 const COUNTRY_CODE = "+971";
 const MIN_DIGITS = 7;
 
@@ -24,11 +23,12 @@ export function toE164(typed: string): string | null {
   return digits.length >= MIN_DIGITS ? `${COUNTRY_CODE}${digits}` : null;
 }
 
+/** Phone number and Send code (SPEC 5). Phone sign-in only: guest sign-in is off for now. */
 export function SignInScreen({ state }: { state?: SignInState }) {
   const { go, back } = useNav();
   const { auth } = useServices();
   const [phone, setPhone] = useState(state === "invalid" ? "50 12" : NUMBER);
-  const [busy, setBusy] = useState<"code" | "guest" | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>(
     state === "invalid" ? "That number looks too short. Check it and try again." : undefined,
   );
@@ -51,36 +51,19 @@ export function SignInScreen({ state }: { state?: SignInState }) {
     }
     setError(undefined);
     setFailure(null);
-    setBusy("code");
+    setBusy(true);
     auth.sendCode(e164).then(
       () => {
-        setBusy(null);
+        setBusy(false);
         go({ screen: "enter-code", params: { phone: e164 } });
       },
       (reason: unknown) => {
-        setBusy(null);
+        setBusy(false);
         setFailure(reason instanceof Error ? reason.message : "Couldn't send the code. Try again.");
       },
     );
   };
 
-  const asGuest = () => {
-    if (!live) {
-      go({ screen: "chats" });
-      return;
-    }
-    setBusy("guest");
-    auth.signInAsGuest().then(
-      () => {
-        setBusy(null);
-        go({ screen: "setup" });
-      },
-      (reason: unknown) => {
-        setBusy(null);
-        setFailure(reason instanceof Error ? reason.message : "Couldn't sign in. Try again.");
-      },
-    );
-  };
   return (
     <div className={styles.screen}>
       <Header start={<IconButton icon="back" label="Back" onClick={back} />} />
@@ -98,20 +81,8 @@ export function SignInScreen({ state }: { state?: SignInState }) {
         </Field>
         {failure && <Alert kind="error">{failure}</Alert>}
         <div className={styles.actions}>
-          <Button
-            block
-            loading={(state === "sending" || busy === "code") && "Sending…"}
-            onClick={sendCode}
-          >
+          <Button block loading={(state === "sending" || busy) && "Sending…"} onClick={sendCode}>
             Send code
-          </Button>
-          <Button
-            block
-            variant="quiet"
-            loading={busy === "guest" && "Signing in…"}
-            onClick={asGuest}
-          >
-            Continue as a guest
           </Button>
         </div>
       </main>
