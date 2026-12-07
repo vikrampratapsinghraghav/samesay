@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { mockServices, renderWithServices } from "../test/services.tsx";
 import { ChatScreen } from "./chat-screen.tsx";
 
 afterEach(cleanup);
@@ -76,5 +77,13 @@ describe("ChatScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "More options" }));
     expect(screen.getByRole("button", { name: "Block Mexriniso" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Report Mexriniso" })).toBeDefined();
+  });
+
+  it("never shows the sample chat on live data when no chat is open", () => {
+    const services = { ...mockServices(), mode: "live" as const };
+    renderWithServices(<ChatScreen />, { services, route: { screen: "chat" } });
+    expect(screen.queryByRole("heading", { name: "Mexriniso" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "No chat open" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Go to chats" })).toBeDefined();
   });
 });

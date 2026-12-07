@@ -5,6 +5,7 @@ import {
   type BubbleStatus,
   type VoiceNote,
 } from "../components/ui/bubble.tsx";
+import { Button } from "../components/ui/button.tsx";
 import { ChatHeader } from "../components/ui/chat-header.tsx";
 import { Composer } from "../components/ui/composer.tsx";
 import { DateChip } from "../components/ui/date-chip.tsx";
@@ -18,6 +19,7 @@ import { LOAD_FAILED } from "./chat-copy.ts";
 import { LiveChat } from "./live-chat.tsx";
 import { ChatSafety } from "./safety-sheets.tsx";
 import { PEOPLE } from "../api/mock-data.ts";
+import { useApiMode } from "../api/provider.tsx";
 import { useNav } from "../lib/nav.tsx";
 import styles from "./chat-screen.module.css";
 
@@ -259,13 +261,39 @@ function ChatView({ state = "default", attachOpen = false, permissionDenied }: C
   );
 }
 
+function NoChatOpen() {
+  const { go } = useNav();
+  return (
+    <main className={styles.screen}>
+      <EmptyState
+        icon="chat"
+        title="No chat open"
+        text="Pick someone from your chat list to see your messages."
+        action={
+          <Button
+            onClick={() => {
+              go({ screen: "chats" }, { replace: true });
+            }}
+          >
+            Go to chats
+          </Button>
+        }
+      />
+    </main>
+  );
+}
+
 /** Chat (SPEC 5): header, messages in both languages, language bar, composer. */
 export function ChatScreen(props: ChatScreenProps) {
   const conversationId = useNav().route.params?.conversationId;
   // Opened from the chat list: real data. From the gallery (a state): a fixed look.
-  if (conversationId && !props.state && !props.attachOpen) {
+  const live = useApiMode() === "live";
+  const plain = !props.state && !props.attachOpen;
+  if (conversationId && plain) {
     return <LiveChat conversationId={conversationId} />;
   }
+  // On real data the sample chat would pass for a real one, so point back to the list.
+  if (live && plain) return <NoChatOpen />;
   // A new state starts fresh (translate switch, sheet), even when the gallery reuses the screen.
   return <ChatView key={props.state ?? "default"} {...props} />;
 }

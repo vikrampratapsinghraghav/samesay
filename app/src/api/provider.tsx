@@ -41,3 +41,8 @@ export function useServices(): Services {
   if (!services) throw new Error("useServices needs a ServicesProvider above it");
   return services;
 }
+
+/** "live" or "mock"; screens rendered without services (gallery, tests) count as mock. */
+export function useApiMode(): Services["mode"] {
+  return useContext(ServicesContext)?.mode ?? "mock";
+}
