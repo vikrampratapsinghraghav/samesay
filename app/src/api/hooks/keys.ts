@@ -10,4 +10,5 @@ export const keys = {
   timeline: (id: string) => ["timeline", id] as const,
   ticks: (id: string) => ["ticks", id] as const,
   call: (id: string) => ["call", id] as const,
+  person: (username: string) => ["person", username] as const,
 };

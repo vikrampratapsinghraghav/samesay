@@ -28,6 +28,28 @@ app/
   android/       Capacitor Android project (native calls come in step 6)
 ```
 
+## Networking
+
+```
+Screen ──► hook (api/hooks/<area>.ts)      cache, loading, retry (TanStack Query)
+             │
+             ▼
+           Api (api/endpoints.ts)           one typed function per endpoint
+             │            ╲
+             ▼             ╲► MockBackend   same functions, for mock mode and tests
+           Http (api/http.ts)               the only fetch: token, refresh on 401,
+             │                              timeout, contract check, one ApiError
+             ▼
+           Backend
+
+Supabase Realtime ──► LiveEvents (api/live-events.ts) ──► hooks update the cache
+```
+
+- Screens only call hooks. They never use `fetch`, Supabase, or `api`/`live` from `useServices`.
+- Only `api/http.ts` calls `fetch`; only `api/` talks to Supabase.
+- Every shape comes from `@samesay/contracts`; every failure is one `ApiError` whose message is safe to show.
+- `src/network-rules.test.ts` fails if a screen breaks these rules.
+
 ## Design
 
 The look is **Warm chat**: `docs/design/warm-chat/` (`SPEC.md` is the source of truth). Colours, sizes, fonts and shadows live only in `app/src/design/tokens.css`; components and screens use `var(--token)`. A dev-only `/design` page shows every component in light and dark.

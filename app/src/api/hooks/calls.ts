@@ -51,6 +51,32 @@ export function useCallAction(callId: string) {
   });
 }
 
+/** Starts an audio or video call in a chat; the Calls tab refreshes. */
+export function useStartCall() {
+  const { api } = useServices();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ conversationId, type }: { conversationId: string; type: "audio" | "video" }) =>
+      api.startCall(conversationId, type),
+    onSuccess: (call) => {
+      client.setQueryData(keys.call(call.id), call);
+      void client.invalidateQueries({ queryKey: keys.calls });
+    },
+  });
+}
+
+/** Calls `onRing` with the call id whenever someone starts ringing you. */
+export function useIncomingCalls(onRing: (callId: string) => void) {
+  const { live, auth } = useServices();
+  useEffect(
+    () =>
+      live.onCalls((call) => {
+        if (call.state === "ringing" && call.calleeId === auth.userId()) onRing(call.id);
+      }),
+    [auth, live, onRing],
+  );
+}
+
 let device: string | undefined;
 
 /** This install's id for answering calls (`[A-Za-z0-9._-]{1,64}`), so other phones stop ringing. */

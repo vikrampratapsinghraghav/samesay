@@ -167,6 +167,31 @@ export function useTyping(conversationId: string) {
   return { typing, notifyTyping: () => channel.current?.send() };
 }
 
+const USERNAME = /^[a-z0-9_]{3,30}$/;
+
+/** Someone by exact username (there's no search API); only asks once the text is a valid username. */
+export function usePerson(username: string) {
+  const { api } = useServices();
+  return useQuery({
+    queryKey: keys.person(username),
+    queryFn: () => api.getPerson(username),
+    enabled: USERNAME.test(username),
+    retry: false,
+  });
+}
+
+/** Opens (or finds) your chat with someone and returns its id. */
+export function useOpenConversation() {
+  const { api } = useServices();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (username: string) => api.openConversation(username),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: keys.conversations });
+    },
+  });
+}
+
 /** Translates a saved message again after its translation failed (sender only). */
 export function useRetryTranslation(conversationId: string) {
   const { api } = useServices();

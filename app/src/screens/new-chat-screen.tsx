@@ -1,7 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { useConversations } from "../api/hooks/chats.ts";
-import { useServices } from "../api/provider.tsx";
+import { useConversations, useOpenConversation, usePerson } from "../api/hooks/chats.ts";
 import { Alert } from "../components/ui/alert.tsx";
 import { Avatar } from "../components/ui/avatar.tsx";
 import { Button } from "../components/ui/button.tsx";
@@ -59,21 +57,21 @@ type OnError = (message: string) => void;
 
 function ContactRow({ contact, onError }: { contact: Contact; onError?: OnError | undefined }) {
   const { go } = useNav();
-  const { api } = useServices();
+  const openConversation = useOpenConversation();
   const open = () => {
     const { username } = contact;
     if (!username) {
       go({ screen: "chat" }, { replace: true });
       return;
     }
-    api.openConversation(username).then(
-      ({ conversationId }) => {
+    openConversation.mutate(username, {
+      onSuccess: ({ conversationId }) => {
         go({ screen: "chat", params: { conversationId } }, { replace: true });
       },
-      (error: unknown) => {
-        onError?.(error instanceof Error ? error.message : "Couldn't open the chat. Try again.");
+      onError: (error) => {
+        onError?.(error.message || "Couldn't open the chat. Try again.");
       },
-    );
+    });
   };
   return (
     <li>
@@ -128,19 +126,10 @@ function Contacts({
 }
 
 /** New chat (SPEC 5): search, invite by link, and contacts on Samesay with the language they read. */
-const USERNAME = /^[a-z0-9_]{3,30}$/;
-
 /** People you chat with, plus whoever has exactly the username typed (there's no search API). */
 function LiveContacts({ query }: { query: string }) {
-  const { api } = useServices();
   const chats = useConversations();
-  const typed = query.trim().toLowerCase();
-  const lookup = useQuery({
-    queryKey: ["person", typed],
-    queryFn: () => api.getPerson(typed),
-    enabled: USERNAME.test(typed),
-    retry: false,
-  });
+  const lookup = usePerson(query.trim().toLowerCase());
   const [openError, setOpenError] = useState<string | null>(null);
   if (chats.isPending) return <SkeletonList rows={4} label="Loading contacts" />;
   if (chats.isError)

@@ -11,6 +11,7 @@ import {
 } from "../api/hooks/chats.ts";
 import { useFeatures, useMe } from "../api/hooks/me.ts";
 import { useOnlinePeople } from "../api/hooks/presence.ts";
+import { useStartCall } from "../api/hooks/calls.ts";
 import { useServices } from "../api/provider.tsx";
 import { Bubble, MessageList } from "../components/ui/bubble.tsx";
 import { ChatHeader } from "../components/ui/chat-header.tsx";
@@ -89,7 +90,8 @@ function Timeline({
 
 /** One chat with real data: history, live messages, ticks, typing, sending and calls. */
 export function LiveChat({ conversationId }: { conversationId: string }) {
-  const { api, auth } = useServices();
+  const { auth } = useServices();
+  const startCall = useStartCall();
   const { go, back } = useNav();
   const online = useOnline();
   const me = useMe();
@@ -123,12 +125,15 @@ export function LiveChat({ conversationId }: { conversationId: string }) {
 
   const call = (type: "audio" | "video") => {
     setCallError(null);
-    api.startCall(conversationId, type).then(
-      (started) => {
-        go({ screen: "call", params: { callId: started.id } });
-      },
-      (error: unknown) => {
-        setCallError(error instanceof Error ? error.message : "Couldn't start the call.");
+    startCall.mutate(
+      { conversationId, type },
+      {
+        onSuccess: (started) => {
+          go({ screen: "call", params: { callId: started.id } });
+        },
+        onError: (error) => {
+          setCallError(error.message || "Couldn't start the call.");
+        },
       },
     );
   };

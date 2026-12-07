@@ -9,3 +9,15 @@ export function useOnlinePeople(): ReadonlySet<string> {
   useEffect(() => live.onOnline(setOnline), [live]);
   return online;
 }
+
+/** Stays in the "online" presence channel while mounted, so others see the green dot. */
+export function useStayOnline() {
+  const { live } = useServices();
+  useEffect(
+    () =>
+      live.onOnline(() => {
+        // Joining is the point; screens read who is online with useOnlinePeople.
+      }),
+    [live],
+  );
+}

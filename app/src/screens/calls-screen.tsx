@@ -7,7 +7,7 @@ import { Header } from "../components/ui/header.tsx";
 import { IconButton } from "../components/ui/icon-button.tsx";
 import { SkeletonList } from "../components/ui/skeleton.tsx";
 import { TabBar } from "../components/ui/tab-bar.tsx";
-import { useCalls } from "../api/hooks/calls.ts";
+import { useCalls, useStartCall } from "../api/hooks/calls.ts";
 import { useServices } from "../api/provider.tsx";
 import { useNav } from "../lib/nav.tsx";
 import { callRowFrom } from "./view-models.ts";
@@ -36,16 +36,21 @@ const CALLS: MockCall[] = [
 
 function Calls({ calls }: { calls: MockCall[] }) {
   const { go } = useNav();
-  const { api } = useServices();
+  const startCall = useStartCall();
   const callBack = (call: MockCall) => {
     const type = call.media === "video" ? "video" : "audio";
     if (!call.id) {
       go({ screen: "call", state: call.media === "video" ? "video" : "voice" });
       return;
     }
-    void api.startCall(call.id, type).then((started) => {
-      go({ screen: "call", params: { callId: started.id } });
-    });
+    startCall.mutate(
+      { conversationId: call.id, type },
+      {
+        onSuccess: (started) => {
+          go({ screen: "call", params: { callId: started.id } });
+        },
+      },
+    );
   };
   return (
     <ChatList label="Recent calls">

@@ -1,5 +1,7 @@
-import { lazy, Suspense, useEffect } from "react";
-import { ServicesProvider, useServices } from "./api/provider.tsx";
+import { lazy, Suspense, useCallback } from "react";
+import { useIncomingCalls } from "./api/hooks/calls.ts";
+import { useStayOnline } from "./api/hooks/presence.ts";
+import { ServicesProvider } from "./api/provider.tsx";
 import { createServices, type Services } from "./api/services.ts";
 import { NavProvider, useNav, type Route } from "./lib/nav.tsx";
 import { ScreenGallery } from "./screens/gallery.tsx";
@@ -27,30 +29,20 @@ function defaultServices(): Services {
 
 /** Someone rings you: show the incoming-call screen, wherever you are. */
 function IncomingCalls() {
-  const { live, auth } = useServices();
   const { go } = useNav();
-  useEffect(
-    () =>
-      live.onCalls((call) => {
-        if (call.state === "ringing" && call.calleeId === auth.userId()) {
-          go({ screen: "incoming-call", params: { callId: call.id } });
-        }
-      }),
-    [auth, go, live],
+  const ring = useCallback(
+    (callId: string) => {
+      go({ screen: "incoming-call", params: { callId } });
+    },
+    [go],
   );
+  useIncomingCalls(ring);
   return null;
 }
 
 /** Stays in the "online" presence channel while the app is open, so others see the green dot. */
 function StayOnline() {
-  const { live } = useServices();
-  useEffect(
-    () =>
-      live.onOnline(() => {
-        // Joining is the point; screens read who is online themselves.
-      }),
-    [live],
-  );
+  useStayOnline();
   return null;
 }
 
