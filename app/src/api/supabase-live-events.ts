@@ -15,14 +15,18 @@ export function createSupabaseLiveEvents(
   supabase: SupabaseClient,
   myId: () => string | null,
 ): LiveEvents {
+  // supabase.channel(name) returns the already-subscribed channel when a name is reused, and adding
+  // a listener to it throws. Two screens can watch one table at once, so each watcher gets its own.
+  let watchers = 0;
   const watch = (
     name: string,
     table: string,
     filter: string | undefined,
     onRow: (row: unknown) => void,
   ) => {
+    watchers += 1;
     const channel = supabase
-      .channel(name)
+      .channel(`${name}:${String(watchers)}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table, ...(filter ? { filter } : {}) },

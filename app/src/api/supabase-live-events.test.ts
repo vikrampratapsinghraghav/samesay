@@ -86,3 +86,65 @@ describe("presence", () => {
     expect(listener).toHaveBeenCalledWith(new Set());
   });
 });
+
+/**
+ * Behaves like supabase-js: `channel(name)` hands back the existing channel for a name already in
+ * use, and adding a listener after `subscribe()` throws (the live Calls-screen crash).
+ */
+function strictSupabase() {
+  type Channel = { topic: string; subscribed: boolean; handlers: ((p: unknown) => void)[] };
+  const open = new Map<string, Channel>();
+  const client = {
+    channel: (name: string) => {
+      const topic = `realtime:${name}`;
+      const ch = open.get(topic) ?? { topic, subscribed: false, handlers: [] };
+      open.set(topic, ch);
+      const api = {
+        on: (_type: string, _filter: unknown, cb: (p: unknown) => void) => {
+          if (ch.subscribed) {
+            throw new Error(
+              `cannot add postgres_changes callbacks for ${topic} after subscribe().`,
+            );
+          }
+          ch.handlers.push(cb);
+          return api;
+        },
+        subscribe: () => {
+          ch.subscribed = true;
+          return api;
+        },
+        topic,
+      };
+      return api;
+    },
+    removeChannel: vi.fn((api: { topic: string }) => {
+      open.delete(api.topic);
+      return Promise.resolve("ok");
+    }),
+  };
+  const emit = (row: unknown) => {
+    for (const ch of open.values()) for (const h of ch.handlers) h({ new: row });
+  };
+  return { client: client as unknown as SupabaseClient, open, emit };
+}
+
+describe("table watchers", () => {
+  it("lets two screens watch calls at the same time", () => {
+    const { client, open } = strictSupabase();
+    const live = createSupabaseLiveEvents(client, () => "me-id");
+    const stopIncoming = live.onCalls(vi.fn());
+    expect(() => live.onCalls(vi.fn())).not.toThrow();
+    expect(open.size).toBe(2);
+    stopIncoming();
+    expect(open.size).toBe(1);
+  });
+
+  it("lets two listeners watch members and the same chat's messages", () => {
+    const { client } = strictSupabase();
+    const live = createSupabaseLiveEvents(client, () => "me-id");
+    live.onMembers(vi.fn());
+    expect(() => live.onMembers(vi.fn())).not.toThrow();
+    live.onMessages("c1", vi.fn());
+    expect(() => live.onMessages("c1", vi.fn())).not.toThrow();
+  });
+});
