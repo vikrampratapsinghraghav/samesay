@@ -1,5 +1,6 @@
 import { every } from "hono/combine";
 import { serve } from "@hono/node-server";
+import { waitUntil } from "@vercel/functions";
 import { createApp } from "./app.js";
 import { createSupabaseAdminStore } from "./data/admin-store.js";
 import type { StoredCall } from "./data/call-store.js";
@@ -61,6 +62,13 @@ function loadEnvOrExit(): Env {
 
 const env = loadEnvOrExit();
 const logger = createLogger({ level: env.LOG_LEVEL });
+
+/** Work that finishes after the reply. On Vercel the function would stop at the reply, so
+ * waitUntil keeps it alive; a long-running server just lets the promise run. */
+const background = (job: Promise<unknown>) => {
+  if (env.VERCEL) waitUntil(job);
+  else void job;
+};
 
 // Error tracking without a vendor: crashes outside a request are logged like request errors
 // (one `error` line), then the process exits so the host restarts it in a clean state.
@@ -196,7 +204,7 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
         });
       });
       // Not awaited: the push never rejects, and must not hold up the reply or the sweep.
-      void missedCallPush(call);
+      background(missedCallPush(call));
     },
   });
   const chats = createChats({
@@ -329,14 +337,23 @@ const app = createApp({
   ...(db && env.SUPABASE_URL ? apiOnSupabase(env.SUPABASE_URL, db, logger) : {}),
 });
 
-serve({ fetch: app.fetch, port: env.PORT }, (info) => {
-  logger.info("server started", {
-    port: info.port,
-    nodeEnv: env.NODE_ENV,
-    database: Boolean(db),
-    livekit: Boolean(livekit),
-    applePush: Boolean(apns),
-    androidPush: Boolean(fcm),
-    chatTranslation: Boolean(chatTranslator),
+const startup = {
+  nodeEnv: env.NODE_ENV,
+  database: Boolean(db),
+  livekit: Boolean(livekit),
+  applePush: Boolean(apns),
+  androidPush: Boolean(fcm),
+  chatTranslation: Boolean(chatTranslator),
+};
+
+// On Vercel the host calls the exported app; anywhere else (pnpm dev, a container) this
+// process listens itself.
+if (env.VERCEL) {
+  logger.info("server started", { host: "vercel", ...startup });
+} else {
+  serve({ fetch: app.fetch, port: env.PORT }, (info) => {
+    logger.info("server started", { port: info.port, ...startup });
   });
-});
+}
+
+export default app;

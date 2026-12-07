@@ -25,6 +25,7 @@
     "@hono/node-server": "2.1.11",
     "@samesay/contracts": "workspace:*",
     "@supabase/supabase-js": "2.119.2",
+    "@vercel/functions": "3.12.1",
     "hono": "4.13.22",
     "jose": "6.2.18",
     "livekit-server-sdk": "2.20.1",
