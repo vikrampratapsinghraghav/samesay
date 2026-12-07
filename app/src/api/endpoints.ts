@@ -78,11 +78,6 @@ export type Api = {
   getFeatures: () => Promise<Features>;
 };
 
-export type EndpointName = keyof Api;
-
-/** 🔜 endpoints: mocked until their status flips to ✅ in docs/api/API.md. None left. */
-export const PLANNED: ReadonlySet<EndpointName> = new Set<EndpointName>([]);
-
 const callResponse = z.object({ call: publicCallSchema });
 const meResponse = z.object({ me: meSchema });
 const enc = encodeURIComponent;
@@ -189,22 +184,4 @@ export function createLiveApi(http: Http): Api {
       (await http("POST", "/api/reports", { body: input, schema: reportFiledSchema })).reportId,
     getFeatures: () => http("GET", "/api/features", { schema: featuresSchema }),
   };
-}
-
-/** Picks, per endpoint, the live or the mock implementation. */
-export function chooseEndpoints(
-  live: Api | null,
-  mock: Api,
-  isLive: (name: EndpointName) => boolean,
-): Api {
-  const pick = <K extends EndpointName>(name: K): Api[K] =>
-    live && isLive(name) ? live[name] : mock[name];
-  return Object.fromEntries(
-    (Object.keys(mock) as EndpointName[]).map((name) => [name, pick(name)]),
-  ) as Api;
-}
-
-/** live mode: ✅ endpoints call the backend; 🔜 ones only when listed in VITE_API_LIVE. */
-export function liveSwitch(mode: "mock" | "live", overrides: ReadonlySet<string>) {
-  return (name: EndpointName) => mode === "live" && (!PLANNED.has(name) || overrides.has(name));
 }

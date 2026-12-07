@@ -3,17 +3,12 @@ import { readApiEnv } from "./env.ts";
 
 describe("readApiEnv", () => {
   it("defaults to mock mode with nothing set", () => {
-    expect(readApiEnv({})).toEqual({ baseUrl: undefined, mode: "mock", liveOverrides: new Set() });
+    expect(readApiEnv({})).toEqual({ baseUrl: undefined, mode: "mock" });
   });
 
-  it("reads live mode and planned endpoints to call for real", () => {
-    const env = readApiEnv({
-      VITE_API_URL: "http://localhost:3000",
-      VITE_API_MODE: "live",
-      VITE_API_LIVE: "getMe, updateMe",
-    });
-    expect(env.mode).toBe("live");
-    expect([...env.liveOverrides]).toEqual(["getMe", "updateMe"]);
+  it("reads live mode and the backend URL", () => {
+    const env = readApiEnv({ VITE_API_URL: "http://localhost:3000", VITE_API_MODE: "live" });
+    expect(env).toEqual({ baseUrl: "http://localhost:3000", mode: "live" });
   });
 
   it("refuses live mode without a URL", () => {

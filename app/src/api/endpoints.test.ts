@@ -1,29 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { chooseEndpoints, createLiveApi, liveSwitch } from "./endpoints.ts";
+import { createLiveApi } from "./endpoints.ts";
 import type { Http } from "./http.ts";
-import { MockBackend } from "./mock-backend.ts";
-
-describe("liveSwitch", () => {
-  it("calls every endpoint for real in live mode, none in mock mode", () => {
-    const live = liveSwitch("live", new Set());
-    const mock = liveSwitch("mock", new Set(["getVoice"]));
-    for (const name of [
-      "getMe",
-      "deleteAccount",
-      "listBlocks",
-      "report",
-      "retryMessage",
-      "getFeatures",
-      "getVoice",
-      "uploadVoice",
-      "deleteVoice",
-      "listConversations",
-    ] as const) {
-      expect(live(name), name).toBe(true);
-      expect(mock(name), name).toBe(false);
-    }
-  });
-});
 
 describe("createLiveApi", () => {
   it("builds the documented paths and bodies", async () => {
@@ -42,15 +19,5 @@ describe("createLiveApi", () => {
     expect(calls[1]?.slice(0, 2)).toEqual(["POST", "/api/conversations/c1/messages"]);
     expect(calls[1]?.[2]).toMatchObject({ body: { text: "Hi", clientId: "k1" } });
     expect(calls[2]?.[2]).toMatchObject({ body: { device: "phone-1" } });
-  });
-});
-
-describe("chooseEndpoints", () => {
-  it("takes each endpoint from live or mock", () => {
-    const mock = new MockBackend().api;
-    const live = { ...mock, listConversations: vi.fn(), getMe: vi.fn() };
-    const api = chooseEndpoints(live, mock, (name) => name === "listConversations");
-    expect(api.listConversations).toBe(live.listConversations);
-    expect(api.getMe).toBe(mock.getMe);
   });
 });

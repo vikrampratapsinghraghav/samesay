@@ -1,7 +1,7 @@
 import { createBrowserRecorder, createFakeRecorder, type Recorder } from "../lib/recorder.ts";
 import { createSupabaseClient } from "../lib/supabase.ts";
 import { createMockAuth, createSupabaseAuth, type Auth } from "./auth.ts";
-import { chooseEndpoints, createLiveApi, liveSwitch, type Api } from "./endpoints.ts";
+import { createLiveApi, type Api } from "./endpoints.ts";
 import { readApiEnv } from "./env.ts";
 import { createHttp } from "./http.ts";
 import type { LiveEvents } from "./live-events.ts";
@@ -13,7 +13,7 @@ export type Services = {
   api: Api;
   auth: Auth;
   live: LiveEvents;
-  /** The in-memory backend: present in mock mode (and for 🔜 endpoints in live mode). */
+  /** The in-memory backend; only used in mock mode (e.g. the "ring me" test call in Settings). */
   mock: MockBackend;
   mode: "mock" | "live";
   /** The microphone, for recording your voice. */
@@ -22,7 +22,7 @@ export type Services = {
 
 /** Mock mode needs no settings; live mode needs VITE_API_URL and the Supabase vars. */
 export function createServices(env: Record<string, unknown> = import.meta.env): Services {
-  const { baseUrl, mode, liveOverrides } = readApiEnv(env);
+  const { baseUrl, mode } = readApiEnv(env);
   const mock = new MockBackend();
   if (mode === "mock" || !baseUrl) {
     return {
@@ -39,7 +39,7 @@ export function createServices(env: Record<string, unknown> = import.meta.env): 
   const supabase = createSupabaseClient(env);
   const auth = createSupabaseAuth(supabase);
   const http = createHttp({ baseUrl, getToken: auth.getToken, refreshToken: auth.refreshToken });
-  const api = chooseEndpoints(createLiveApi(http), mock.api, liveSwitch(mode, liveOverrides));
+  const api = createLiveApi(http);
   return {
     api,
     auth,
