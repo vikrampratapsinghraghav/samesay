@@ -60,6 +60,14 @@ export const networkError = () =>
     message: "Can't reach Samesay. Check your internet connection and try again.",
   });
 
+/** No answer in time: the server is slow or the connection stalled. */
+export const timeoutError = () =>
+  new ApiError({
+    status: 0,
+    code: "TIMEOUT",
+    message: "Samesay is taking too long to answer. Try again in a moment.",
+  });
+
 /** The server answered with something that doesn't match the contract. */
 export const badResponseError = (path: string) =>
   new ApiError({

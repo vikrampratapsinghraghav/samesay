@@ -114,7 +114,9 @@ export function createLiveApi(http: Http): Api {
       const form = new FormData();
       form.append("audio", audio);
       form.append("consent", "true");
-      return (await http("POST", "/api/me/voice", { form, schema: myVoiceSchema })).voice;
+      // A recording can take a while to upload on a slow connection.
+      const options = { form, schema: myVoiceSchema, timeoutMs: 60_000 };
+      return (await http("POST", "/api/me/voice", options)).voice;
     },
     deleteVoice: () => http("DELETE", "/api/me/voice"),
     deleteAccount: () => http("DELETE", "/api/me", { body: { confirm: "DELETE" } }),

@@ -32,6 +32,7 @@ describe("createHttp", () => {
       method: "POST",
       headers: { authorization: "Bearer t1", "content-type": "application/json" },
       body: '{"a":1}',
+      signal: expect.any(AbortSignal) as AbortSignal,
     });
   });
 
@@ -105,4 +106,59 @@ describe("createHttp", () => {
     await http("GET", "/api/health", { auth: false, schema: okSchema });
     expect(fetch.mock.calls[0]?.[1]).toMatchObject({ headers: {} });
   });
+
+  it("gives up after the timeout with a TIMEOUT error", async () => {
+    const http = hangingHttp(20);
+    await expect(http("GET", "/api/slow")).rejects.toMatchObject({
+      status: 0,
+      code: "TIMEOUT",
+      message: "Samesay is taking too long to answer. Try again in a moment.",
+    });
+  });
+
+  it("lets one request wait longer than the default", async () => {
+    const answers = vi.fn<typeof globalThis.fetch>(
+      () =>
+        new Promise((resolve) =>
+          setTimeout(() => {
+            resolve(json(200, { ok: true }));
+          }, 40),
+        ),
+    );
+    const http = createHttp({
+      baseUrl: "http://api.test",
+      getToken: () => Promise.resolve("t1"),
+      refreshToken: () => Promise.resolve(null),
+      fetch: answers,
+      timeoutMs: 20,
+    });
+    await expect(http("GET", "/api/upload", { schema: okSchema, timeoutMs: 200 })).resolves.toEqual(
+      { ok: true },
+    );
+  });
+
+  it("stops when the caller cancels, without calling it a failure", async () => {
+    const http = hangingHttp(5_000);
+    const controller = new AbortController();
+    const request = http("GET", "/api/x", { signal: controller.signal });
+    controller.abort();
+    await expect(request).rejects.toMatchObject({ name: "AbortError" });
+    await expect(request).rejects.not.toBeInstanceOf(ApiError);
+  });
 });
+
+/** A server that never answers until the request is aborted. */
+function hangingHttp(timeoutMs: number) {
+  return createHttp({
+    baseUrl: "http://api.test",
+    getToken: () => Promise.resolve("t1"),
+    refreshToken: () => Promise.resolve(null),
+    timeoutMs,
+    fetch: (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("aborted", "AbortError"));
+        });
+      }),
+  });
+}
