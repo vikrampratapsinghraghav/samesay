@@ -87,12 +87,12 @@ Stores never write words for people. An outage or odd data is `ServiceUnavailabl
 - `requireQuota(store)`: needs a principal (401 otherwise). Used-up budget → 429; store error, timeout or ambiguous answer → 503.
 - `requireSecret(header, secret)`: server-to-server only (the scheduler). Compared in constant time; missing or wrong → 401; no secret configured → 503.
 - Defaults `denyAllVerifier` and `unavailableQuotaStore` deny everything until real ones are wired.
-- `/api/ready`: 200 only when at least one probe exists and every probe returns exactly `ok: true`. The database probe also requires RLS on every table. Probe errors are reported as `error`/`timeout`, never with their message.
+- `/api/ready`: 200 only when at least one probe exists and every probe returns exactly `ok: true`. The database probe also requires RLS on every table and `schema_version()` at least `REQUIRED_SCHEMA_VERSION` (`data/database.ts`); a migration the code depends on bumps both. Probe errors are reported as `error`/`timeout`, never with their message.
 
 ## Endpoints
 
 - `GET /api/health`: liveness, always `{ "status": "ok" }`.
-- `GET /api/ready`: readiness report; 200 only when Supabase answers and every table has RLS on (503 without Supabase settings).
+- `GET /api/ready`: readiness report; 200 only when Supabase answers, every table has RLS on and the schema is current (503 without Supabase settings).
 - `/api/calls` (sign-in required): start, `GET /:id`, `/:id/answer`, `/:id/decline`, `/:id/cancel`, `/:id/end`, `/:id/join` (LiveKit token: 10 min, identity = user id so a second device replaces the first, microphone and camera only, no data). Not in the call → 404; changed meanwhile → 409 `CONFLICT`; finished → 410 `GONE`. See `docs/design/02-call-api.md`.
 - `POST /api/calls/sweep`: scheduler only (`x-sweep-secret`): rang-out and never-joined calls become missed, calls past 4 hours are ended, and messages stuck `pending` for over 5 minutes become `failed` (`fail_stale_translations()`), and queued provider voice deletes are retried. Each part runs even if another fails. Returns `{ expired, failed, staleTranslations, voiceDeletions }`.
 - `POST /api/livekit/webhook`: LiveKit Cloud only (signed with the API secret). `room_finished` ends a call still marked as going. A call reaching a final state closes its LiveKit room.

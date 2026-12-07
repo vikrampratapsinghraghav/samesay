@@ -41,4 +41,16 @@ describe("Supabase database health", () => {
   it("the security check fails when the database errors", async () => {
     await expect(health(500, { message: "boom" }).health.rlsEnabledOnAllTables()).rejects.toThrow();
   });
+
+  it("reads the schema version as a whole number", async () => {
+    const { health: h, calls } = health(200, 3);
+    await expect(h.schemaVersion()).resolves.toBe(3);
+    expect(calls).toEqual(["/rest/v1/rpc/schema_version"]);
+  });
+
+  it("treats a missing or odd schema version as an outage", async () => {
+    await expect(health(200, "3").health.schemaVersion()).rejects.toThrow();
+    await expect(health(200, 1.5).health.schemaVersion()).rejects.toThrow();
+    await expect(health(404, { message: "no function" }).health.schemaVersion()).rejects.toThrow();
+  });
 });
