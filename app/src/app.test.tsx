@@ -18,6 +18,7 @@ describe("App on mock data", () => {
     render(<App path="/" services={mockServices()} />);
     tap("Get started");
     await heading("Your phone number");
+    fireEvent.change(screen.getByLabelText("Phone number"), { target: { value: "90 123 45 67" } });
     tap("Send code");
     await heading("Enter the code");
     fireEvent.paste(screen.getByRole("textbox", { name: "Digit 1 of 6" }), {

@@ -7,6 +7,7 @@ import { IconButton } from "../components/ui/icon-button.tsx";
 import styles from "./form-screen.module.css";
 import { useServices } from "../api/provider.tsx";
 import { useNav } from "../lib/nav.tsx";
+import { isApiError } from "../api/errors.ts";
 
 export const ENTER_CODE_STATES = ["default", "wrong", "expired", "sending"] as const;
 type EnterCodeState = (typeof ENTER_CODE_STATES)[number];
@@ -64,9 +65,7 @@ export function EnterCodeScreen({ state }: { state?: EnterCodeState }) {
       },
       (reason: unknown) => {
         setChecking(false);
-        setLiveError(
-          reason instanceof Error ? reason.message : "That code didn't work. Try again.",
-        );
+        setLiveError(isApiError(reason) ? reason.message : "That code didn't work. Try again.");
       },
     );
   };
@@ -78,7 +77,7 @@ export function EnterCodeScreen({ state }: { state?: EnterCodeState }) {
     }
     setLeft(RESEND_AFTER_S);
     auth.sendCode(phone).catch((reason: unknown) => {
-      setLiveError(reason instanceof Error ? reason.message : "Couldn't send a new code.");
+      setLiveError(isApiError(reason) ? reason.message : "Couldn't send a new code. Try again.");
     });
   };
   const canResend = live ? left <= 0 : state === "expired";

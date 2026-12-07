@@ -1,47 +1,60 @@
 import { useId } from "react";
 import { Icon } from "../../design/icon.tsx";
+import { COUNTRIES, type Country } from "../../lib/phone.ts";
 import type { FieldControlProps } from "./field.tsx";
 import styles from "./phone-input.module.css";
 
 type PhoneInputProps = Partial<FieldControlProps> & {
-  /** Country shown on the button, e.g. "AE +971". */
-  country: string;
+  country: Country;
+  onCountryChange: (code: string) => void;
   value: string;
   onChange: (value: string) => void;
-  onPickCountry?: () => void;
-  placeholder?: string;
 };
 
-/** Country button, divider and number inside one box (SPEC 4.4). */
+/**
+ * Country picker, divider and number inside one box (SPEC 4.4). The picker is the phone's
+ * own list (a native select under the visible "AE +971"), so screen readers know it.
+ */
 export function PhoneInput({
   country,
+  onCountryChange,
   value,
   onChange,
-  onPickCountry,
-  placeholder = "50 123 4567",
   id,
   ...aria
 }: PhoneInputProps) {
   const fallbackId = useId();
   return (
     <div className={styles.box} data-invalid={aria["aria-invalid"] === true}>
-      <button
-        type="button"
-        className={styles.country}
-        aria-label={`Country code ${country}. Change`}
-        onClick={onPickCountry}
-      >
-        {country}
+      <span className={styles.country}>
+        <span aria-hidden="true">
+          {country.code} {country.dial}
+        </span>
         <Icon name="down" size={16} />
-      </button>
+        <select
+          className={styles.picker}
+          aria-label="Country code"
+          value={country.code}
+          onChange={(event) => {
+            onCountryChange(event.target.value);
+          }}
+        >
+          {COUNTRIES.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.name} {c.dial}
+            </option>
+          ))}
+        </select>
+      </span>
       <input
         {...aria}
         id={id ?? fallbackId}
         className={styles.number}
         type="tel"
         inputMode="tel"
-        autoComplete="tel-national"
-        placeholder={placeholder}
+        autoComplete="tel"
+        enterKeyHint="send"
+        placeholder={country.example}
         value={value}
         onChange={(event) => {
           onChange(event.target.value);

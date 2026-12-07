@@ -1,6 +1,6 @@
-import { cleanup, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import { renderWithServices } from "../test/services.tsx";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { mockServices, renderWithServices } from "../test/services.tsx";
 import { EnterCodeScreen } from "./enter-code-screen.tsx";
 
 afterEach(cleanup);
@@ -30,5 +30,21 @@ describe("EnterCodeScreen", () => {
   it("shows Checking… while it checks", () => {
     renderWithServices(<EnterCodeScreen state="sending" />);
     expect(screen.getByRole("button", { name: "Checking…" })).toBeDefined();
+  });
+
+  it("never shows raw error text when checking fails", async () => {
+    const services = mockServices();
+    vi.spyOn(services.auth, "verifyCode").mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    renderWithServices(<EnterCodeScreen />, {
+      services,
+      route: { screen: "enter-code", params: { phone: "+998901234567" } },
+    });
+    fireEvent.paste(screen.getByRole("textbox", { name: "Digit 1 of 6" }), {
+      clipboardData: { getData: () => "123456" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).not.toContain("Failed to fetch");
+    expect(alert.textContent).toContain("didn't work");
   });
 });

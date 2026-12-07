@@ -4,12 +4,17 @@ import { Field } from "../../components/ui/field.tsx";
 import { Input } from "../../components/ui/input.tsx";
 import { PhoneInput } from "../../components/ui/phone-input.tsx";
 import { Switch } from "../../components/ui/switch.tsx";
+import { countryByCode } from "../../lib/phone.ts";
 import styles from "./section.module.css";
 
 /** Inputs, code boxes, switches. */
 export function FormsSection() {
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("50 123 4567");
+  const [phone, setPhone] = useState("");
+  const [country, setCountry] = useState(countryByCode("UZ"));
+  const pickCountry = (code: string) => {
+    setCountry(countryByCode(code));
+  };
   const [code, setCode] = useState("481");
   const [on, setOn] = useState(true);
   return (
@@ -29,12 +34,24 @@ export function FormsSection() {
       </Field>
       <Field label="Phone number" hint="Only you and the people you talk to can read your chats.">
         {(control) => (
-          <PhoneInput {...control} country="AE +971" value={phone} onChange={setPhone} />
+          <PhoneInput
+            {...control}
+            country={country}
+            onCountryChange={pickCountry}
+            value={phone}
+            onChange={setPhone}
+          />
         )}
       </Field>
       <Field label="Phone number" error="That number looks too short. Check it and try again.">
         {(control) => (
-          <PhoneInput {...control} country="AE +971" value="50 12" onChange={setPhone} />
+          <PhoneInput
+            {...control}
+            country={country}
+            onCountryChange={pickCountry}
+            value="90 1"
+            onChange={setPhone}
+          />
         )}
       </Field>
       <div className={styles.item}>
