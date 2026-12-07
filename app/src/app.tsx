@@ -5,6 +5,7 @@ import { useStayOnline } from "./api/hooks/presence.ts";
 import { ServicesProvider } from "./api/provider.tsx";
 import { createServices, type Services } from "./api/services.ts";
 import { NavProvider, useNav, type Route } from "./lib/nav.tsx";
+import { ScreenErrorBoundary } from "./components/ui/screen-error-boundary.tsx";
 import { ScreenGallery } from "./screens/gallery.tsx";
 import { SCREENS } from "./screens/registry.tsx";
 
@@ -55,14 +56,18 @@ function PushRegistration() {
 }
 
 function CurrentScreen() {
-  const { route } = useNav();
+  const { route, go } = useNav();
+  const toChats = useCallback(() => {
+    go({ screen: "chats" }, { replace: true });
+  }, [go]);
   const entry = SCREENS.find((s) => s.name === route.screen);
   if (!entry) return <ScreenGallery />;
-  // A new key per screen, state and ids so local UI (switches, sheets) starts fresh.
+  // A new key per screen, state and ids so local UI (switches, sheets) starts fresh. The boundary
+  // sits inside the keyed div, so moving to another screen also clears an earlier failure.
   const key = `${entry.name}/${route.state ?? ""}/${JSON.stringify(route.params ?? {})}`;
   return (
     <div key={key} style={{ display: "contents" }}>
-      {entry.render(route.state)}
+      <ScreenErrorBoundary onRecover={toChats}>{entry.render(route.state)}</ScreenErrorBoundary>
     </div>
   );
 }

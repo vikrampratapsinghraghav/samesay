@@ -71,6 +71,24 @@ describe("App on mock data", () => {
   });
 });
 
+describe("App when a screen breaks", () => {
+  it("shows a way out instead of a blank page, and the other screens still work", async () => {
+    const services = mockServices();
+    const realOnCalls = services.live.onCalls.bind(services.live);
+    let watchers = 0;
+    // The always-on incoming-call watcher works; the Calls screen's own watcher throws.
+    services.live.onCalls = (listener) => {
+      watchers += 1;
+      if (watchers > 1) throw new Error("realtime broke");
+      return realOnCalls(listener);
+    };
+    render(<App path="/screens/calls" services={services} />);
+    expect(await screen.findByRole("heading", { name: "Something went wrong" })).toBeDefined();
+    tap("Go to chats");
+    await heading("Chats");
+  });
+});
+
 describe("routeFromPath", () => {
   it("reads the gallery paths and sends everything else to Welcome", () => {
     expect(routeFromPath("/")).toEqual({ screen: "welcome" });
