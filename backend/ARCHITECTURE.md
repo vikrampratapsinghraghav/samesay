@@ -1,6 +1,6 @@
 # Backend architecture
 
-Hono + TypeScript API for Samesay. `src/app.ts` composes the app from injected dependencies (no side effects); `src/index.ts` is the only place that reads the environment, builds real dependencies and starts the server (or, on Vercel, exports the app for the host to call; the one-line root `index.ts` points Vercel at it). See `docs/design/15-deploy.md`.
+Hono + TypeScript API for Samesay. `src/app.ts` composes the app from injected dependencies (no side effects); `src/index.ts` is the only place that reads the environment, builds real dependencies and starts the server (or, on Vercel, exports the app for the host to call; the small root `index.ts` points Vercel at it, since Vercel only takes an entry that imports `hono`). See `docs/design/15-deploy.md`.
 
 ## Layers
 
