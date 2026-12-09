@@ -7,11 +7,13 @@ import { OfflineBar } from "../components/ui/offline-bar.tsx";
 import { Icon } from "../design/icon.tsx";
 import { cx } from "../lib/cx.ts";
 import type { PublicCall } from "@samesay/contracts";
+import { useCallRoom, type CallRoomView } from "../api/hooks/call-room.ts";
 import { useCall, useCallAction } from "../api/hooks/calls.ts";
 import { useConversations } from "../api/hooks/chats.ts";
 import { useServices } from "../api/provider.tsx";
 import { duration } from "../lib/format-time.ts";
 import { useNav } from "../lib/nav.tsx";
+import { RoomVideo } from "../calls/room-video.tsx";
 import styles from "./call-screen.module.css";
 
 export const CALL_STATES = [
@@ -44,7 +46,18 @@ function Reconnecting() {
   return <OfflineBar message="Reconnecting…" />;
 }
 
-function Pip({ cameraOff }: { cameraOff: boolean }) {
+function Pip({ cameraOff, live }: { cameraOff: boolean; live?: CallRoomView | undefined }) {
+  if (!cameraOff && live) {
+    return (
+      <RoomVideo
+        room={live.room}
+        who="local"
+        on
+        className={cx(styles.pip, styles.pipVideo, live.facing === "user" && styles.mirror)}
+        label="Your video"
+      />
+    );
+  }
   if (!cameraOff) return <div className={styles.pip} role="img" aria-label="Your video" />;
   return (
     <div className={cx(styles.pip, styles.pipOff)} role="img" aria-label="Your camera is off">
@@ -60,32 +73,95 @@ function Pip({ cameraOff }: { cameraOff: boolean }) {
 type CallView = {
   name: string;
   status: string;
-  /** Captions need the LiveKit connection; real calls don't have it yet. */
+  /** Captions need the translator; real calls don't have it yet. */
   captions: boolean;
   /** Without it, End goes back (gallery). */
   onEnd?: () => void;
+  /** A real call's room: real mic, camera and their video. Without it, the gallery's stand-ins. */
+  live?: CallRoomView;
 };
+
+/** Their video full screen, or their avatar while their camera is off. */
+function Remote({ view }: { view: CallView }) {
+  const { live } = view;
+  if (!live)
+    return <div className={styles.remote} role="img" aria-label={`${view.name}'s video`} />;
+  return (
+    <div className={cx(styles.remote, styles.remoteLive)}>
+      {live.remoteVideo ? (
+        <RoomVideo
+          room={live.room}
+          who="remote"
+          on
+          className={styles.fill}
+          label={`${view.name}'s video`}
+        />
+      ) : (
+        <Avatar name={view.name} size="xl" />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Why the call can't connect or dropped (with Try again), a problem it carries on through,
+ * or a tap to let the browser play sound.
+ */
+function LiveNotice({ live }: { live: CallRoomView | undefined }) {
+  const failure = live?.error ?? (live?.state === "ended" ? "The call dropped." : null);
+  if (live && failure) {
+    return (
+      <div className={styles.notice} role="alert">
+        <p className={styles.noticeText}>{failure}</p>
+        <Button variant="secondary" onClick={live.retry}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+  if (live?.notice) {
+    return (
+      <p className={styles.info} role="status">
+        <Icon name="info" size={20} />
+        {live.notice}
+      </p>
+    );
+  }
+  if (live?.audioBlocked) {
+    return (
+      <Button variant="secondary" icon="volume" onClick={live.startAudio}>
+        Turn on sound
+      </Button>
+    );
+  }
+  return null;
+}
 
 const MOCK_VIDEO: CallView = { name: THEM, status: VIDEO_TIMER, captions: true };
 const MOCK_VOICE: CallView = { name: THEM, status: VOICE_TIMER, captions: true };
 
 function VideoCall({ state, view = MOCK_VIDEO }: { state: CallState; view?: CallView }) {
   const { back } = useNav();
-  const [muted, setMuted] = useState(false);
-  const [cameraOff, setCameraOff] = useState(state === "video-camera-off");
+  const { live } = view;
+  const [mutedHere, setMuted] = useState(false);
+  const [cameraOffHere, setCameraOff] = useState(state === "video-camera-off");
   const [captions, setCaptions] = useState(true);
+  const muted = live ? !live.mic : mutedHere;
+  const cameraOff = live ? !live.camera : cameraOffHere;
   const translationOff = state === "video-translation-off";
+  const reconnecting = live ? live.state === "reconnecting" : state === "video-reconnecting";
   return (
     <main className={cx(styles.screen, styles.video)}>
-      <div className={styles.remote} role="img" aria-label={`${view.name}'s video`} />
-      {state === "video-reconnecting" && <Reconnecting />}
+      <Remote view={view} />
+      {reconnecting && <Reconnecting />}
       <div className={styles.body}>
         <div className={styles.videoTop}>
           <h1 className={styles.videoName}>{view.name}</h1>
           <p className={styles.timer}>{view.status}</p>
         </div>
-        <Pip cameraOff={cameraOff} />
+        <Pip cameraOff={cameraOff} live={live} />
         <div className={styles.bottom}>
+          <LiveNotice live={live} />
           {translationOff ? (
             <p className={styles.info} role="status">
               <Icon name="info" size={20} />
@@ -100,7 +176,8 @@ function VideoCall({ state, view = MOCK_VIDEO }: { state: CallState; view?: Call
               label="Mute"
               active={muted}
               onClick={() => {
-                setMuted((on) => !on);
+                if (live) live.toggleMic();
+                else setMuted((on) => !on);
               }}
             />
             <CallButton
@@ -108,18 +185,21 @@ function VideoCall({ state, view = MOCK_VIDEO }: { state: CallState; view?: Call
               label="Camera off"
               active={cameraOff}
               onClick={() => {
-                setCameraOff((on) => !on);
+                if (live) live.toggleCamera();
+                else setCameraOff((on) => !on);
               }}
             />
-            <CallButton
-              icon="captions"
-              label="Captions"
-              active={captions}
-              onClick={() => {
-                setCaptions((on) => !on);
-              }}
-            />
-            <CallButton icon="flip" label="Flip camera" />
+            {!live && (
+              <CallButton
+                icon="captions"
+                label="Captions"
+                active={captions}
+                onClick={() => {
+                  setCaptions((on) => !on);
+                }}
+              />
+            )}
+            <CallButton icon="flip" label="Flip camera" onClick={live?.flip} />
             <CallButton icon="end" label="End call" tone="end" onClick={view.onEnd ?? back} />
           </CallControls>
         </div>
@@ -130,22 +210,27 @@ function VideoCall({ state, view = MOCK_VIDEO }: { state: CallState; view?: Call
 
 function VoiceCall({ state, view = MOCK_VOICE }: { state: CallState; view?: CallView }) {
   const { go } = useNav();
-  const [muted, setMuted] = useState(false);
+  const { live } = view;
+  const [mutedHere, setMuted] = useState(false);
   const [speaker, setSpeaker] = useState(true);
   const [translation, setTranslation] = useState(true);
-  const reconnecting = state === "voice-reconnecting";
+  const muted = live ? !live.mic : mutedHere;
+  const reconnecting = live ? live.state === "reconnecting" : state === "voice-reconnecting";
   return (
     <main className={styles.screen}>
       {reconnecting && <Reconnecting />}
       <div className={styles.body}>
         <div className={styles.callTop}>
-          <Avatar name={view.name} size="xl" speaking={!reconnecting} />
+          <Avatar name={view.name} size="xl" speaking={!live && !reconnecting} />
           <h1 className={styles.callName}>{view.name}</h1>
           <p className={styles.sub}>
-            {view.status} · {translation ? "translating" : "original voice"}
+            {live
+              ? view.status
+              : `${view.status} · ${translation ? "translating" : "original voice"}`}
           </p>
         </div>
         <div className={styles.bottom}>
+          <LiveNotice live={live} />
           {view.captions && <Caption {...VOICE_CAPTION} originalLang="uz" tone="light" />}
           <CallControls>
             <CallButton
@@ -153,25 +238,30 @@ function VoiceCall({ state, view = MOCK_VOICE }: { state: CallState; view?: Call
               label="Mute"
               active={muted}
               onClick={() => {
-                setMuted((on) => !on);
+                if (live) live.toggleMic();
+                else setMuted((on) => !on);
               }}
             />
-            <CallButton
-              icon="volume"
-              label="Speaker"
-              active={speaker}
-              onClick={() => {
-                setSpeaker((on) => !on);
-              }}
-            />
-            <CallButton
-              icon="translate"
-              label="Translation"
-              active={translation}
-              onClick={() => {
-                setTranslation((on) => !on);
-              }}
-            />
+            {!live && (
+              <CallButton
+                icon="volume"
+                label="Speaker"
+                active={speaker}
+                onClick={() => {
+                  setSpeaker((on) => !on);
+                }}
+              />
+            )}
+            {!live && (
+              <CallButton
+                icon="translate"
+                label="Translation"
+                active={translation}
+                onClick={() => {
+                  setTranslation((on) => !on);
+                }}
+              />
+            )}
             <CallButton
               icon="end"
               label="End call"
@@ -230,10 +320,11 @@ const FINAL_WORDS: Partial<Record<PublicCall["state"], string>> = {
   cancelled: "Cancelled",
 };
 
-/** A real call: its state from the API and Realtime. Audio and video come with LiveKit. */
+/** A real call: its state from the API and Realtime, audio and video from its room. */
 function LiveCall({ callId }: { callId: string }) {
   const { auth } = useServices();
   const call = useCall(callId);
+  const room = useCallRoom(call.data);
   const action = useCallAction(callId);
   const chats = useConversations();
   const elapsed = useElapsed(call.data?.answeredAt ?? null);
@@ -260,8 +351,14 @@ function LiveCall({ callId }: { callId: string }) {
   const iCalled = c.callerId === auth.userId();
   const view: CallView = {
     name,
-    status: elapsed === null ? "Ringing…" : duration(elapsed),
+    status:
+      elapsed === null
+        ? "Ringing…"
+        : room.state === "connecting"
+          ? "Connecting…"
+          : duration(elapsed),
     captions: false,
+    live: room,
     onEnd: () => {
       action.mutate(c.state === "ringing" && iCalled ? "cancel" : "end");
     },

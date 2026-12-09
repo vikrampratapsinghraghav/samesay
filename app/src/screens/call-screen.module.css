@@ -22,6 +22,20 @@
   background: var(--video-shade), var(--video-mock);
 }
 
+/* A real call: their camera, or their avatar on the plain call colour. */
+.remoteLive {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--call-bg);
+}
+
+.fill {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .body {
   position: relative;
   flex: 1;
@@ -84,6 +98,15 @@
   background: var(--pip-mock);
 }
 
+.pipVideo {
+  object-fit: cover;
+}
+
+/* Your front camera mirrored, as every call app shows it; the back camera isn't. */
+.mirror {
+  transform: scaleX(-1);
+}
+
 .pipOff {
   display: flex;
   flex-direction: column;
@@ -123,4 +146,18 @@
 
 .ended .callTop {
   margin-top: 0;
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+  text-align: center;
+}
+
+.noticeText {
+  margin: 0;
+  font: var(--text-secondary);
+  color: var(--on-call);
 }

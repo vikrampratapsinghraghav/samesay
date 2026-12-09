@@ -1,3 +1,5 @@
+import type { CallMedia } from "../calls/call-media.ts";
+import { createFakeMedia } from "../calls/fake-media.ts";
 import { createBrowserRecorder, createFakeRecorder, type Recorder } from "../lib/recorder.ts";
 import { createNoPush, type PushTokens } from "../lib/push.ts";
 import { createSupabaseClient } from "../lib/supabase.ts";
@@ -19,6 +21,8 @@ export type Services = {
   mode: "mock" | "live";
   /** The microphone, for recording your voice. */
   recorder: Recorder;
+  /** Call rooms: real audio and video in live mode. */
+  media: CallMedia;
   /** This phone's push tokens (none on the web until the native app supplies them). */
   push: PushTokens;
 };
@@ -32,6 +36,7 @@ export function createServices(env: Record<string, unknown> = import.meta.env): 
       api: mock.api,
       auth: createMockAuth(),
       live: mock.events,
+      media: createFakeMedia(),
       mock,
       mode: "mock",
       push: createNoPush(),
@@ -48,6 +53,11 @@ export function createServices(env: Record<string, unknown> = import.meta.env): 
     api,
     auth,
     live: createSupabaseLiveEvents(supabase, auth.userId),
+    // LiveKit is large: load it when the first call starts, not with the app.
+    media: {
+      join: async (options) =>
+        (await import("../calls/livekit-media.ts")).createLiveKitMedia().join(options),
+    },
     mock,
     mode,
     push: createNoPush(),
