@@ -52,4 +52,41 @@ describe("Claude chat translator", () => {
       claude(message([{ type: "text", text: " " }])).translator.translate(INPUT),
     ).rejects.toThrow(/empty/);
   });
+
+  it("a key pasted with a line break fails safely, without sending or quoting it", async () => {
+    let sent = false;
+    const translator = createClaudeChatTranslator({
+      apiKey: "sk-ant-api03-abcdefghijklmnop\nOTHER_KEY=sk_zyxwvutsrqponmlk",
+      fetch: () => {
+        sent = true;
+        return Promise.reject(new Error("unreachable"));
+      },
+    });
+    const error: Error = await translator
+      .translate({ text: "Hi", from: "en", to: "uz", history: [] })
+      .then(
+        () => new Error("expected a failure"),
+        (e: unknown) => e as Error,
+      );
+    expect(error.message).toContain("spaces or line breaks");
+    expect(error.message).not.toContain("abcdefghijklmnop");
+    expect(sent).toBe(false);
+  });
+
+  it("network errors never carry the key", async () => {
+    const apiKey = "sk-ant-api03-secretsecretsecret";
+    const translator = createClaudeChatTranslator({
+      apiKey,
+      fetch: () =>
+        Promise.reject(new Error(`bad header "Bearer ${apiKey}" and sk_another_key_123456`)),
+    });
+    const error: Error = await translator
+      .translate({ text: "Hi", from: "en", to: "uz", history: [] })
+      .then(
+        () => new Error("expected a failure"),
+        (e: unknown) => e as Error,
+      );
+    expect(error.message).not.toContain("secretsecret");
+    expect(error.message).not.toContain("another_key");
+  });
 });
