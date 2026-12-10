@@ -3,6 +3,9 @@ name: TestFlight
 # Actions tab. Signing is cloud-managed through the App Store Connect API key (Admin role).
 on:
   workflow_dispatch:
+  # Manual runs need the workflow on main; a testflight-* tag runs it from any branch.
+  push:
+    tags: ["testflight-*"]
 
 permissions:
   contents: read
