@@ -33,13 +33,15 @@ export function createClaudeChatTranslator({
   /** Replaces the network in tests. */
   fetch?: (url: string | URL | Request, init?: RequestInit) => Promise<Response>;
 }): ChatTranslator {
-  // A key pasted with spaces or a second line breaks every request, and the HTTP error would quote it.
-  if (/\s/.test(apiKey)) {
-    const broken = new Error("ANTHROPIC_API_KEY has spaces or line breaks: paste only the key");
+  // A key is one word. Pasting it with the next .env line is an easy slip: use the first word
+  // (the key itself) rather than sending the rest, which the HTTP error would then quote.
+  const key = apiKey.trim().split(/\s+/)[0] ?? "";
+  if (!key.startsWith("sk-ant-")) {
+    const broken = new Error("ANTHROPIC_API_KEY doesn't look like a Claude key (sk-ant-...)");
     return { translate: () => Promise.reject(broken) };
   }
   const client = new Anthropic({
-    apiKey,
+    apiKey: key,
     timeout: TIMEOUT_MS,
     maxRetries: 1,
     ...(fetch ? { fetch } : {}),
@@ -62,7 +64,7 @@ export function createClaudeChatTranslator({
           messages: [{ role: "user", content: `${context}Translate this message:\n${text}` }],
         })
         .catch((err: unknown) => {
-          throw redacted(err, apiKey);
+          throw redacted(err, key);
         });
       if (response.stop_reason === "refusal")
         throw new Error("The translator declined this message");

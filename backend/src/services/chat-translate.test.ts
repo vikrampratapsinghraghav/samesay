@@ -4,7 +4,7 @@ import { createClaudeChatTranslator } from "./chat-translate.js";
 function claude(reply: unknown) {
   const sent: Record<string, unknown>[] = [];
   const translator = createClaudeChatTranslator({
-    apiKey: "your-api-key",
+    apiKey: "sk-ant-your-api-key",
     fetch: (_url, init) => {
       sent.push(
         JSON.parse(typeof init?.body === "string" ? init.body : "{}") as Record<string, unknown>,
@@ -53,10 +53,32 @@ describe("Claude chat translator", () => {
     ).rejects.toThrow(/empty/);
   });
 
-  it("a key pasted with a line break fails safely, without sending or quoting it", async () => {
-    let sent = false;
+  it("a key pasted with the next .env line uses just the key, and never sends the rest", async () => {
+    const headers: string[] = [];
     const translator = createClaudeChatTranslator({
       apiKey: "sk-ant-api03-abcdefghijklmnop\nOTHER_KEY=sk_zyxwvutsrqponmlk",
+      fetch: (url, init) => {
+        const sentHeaders = new Headers(url instanceof Request ? url.headers : init?.headers);
+        headers.push(sentHeaders.get("x-api-key") ?? sentHeaders.get("authorization") ?? "");
+        return Promise.resolve(
+          new Response(JSON.stringify(message([{ type: "text", text: "Salom" }])), {
+            headers: { "content-type": "application/json" },
+          }),
+        );
+      },
+    });
+    await expect(
+      translator.translate({ text: "Hi", from: "en", to: "uz", history: [] }),
+    ).resolves.toBe("Salom");
+    expect(headers).toHaveLength(1);
+    expect(headers[0]).toContain("sk-ant-api03-abcdefghijklmnop");
+    expect(headers[0]).not.toContain("OTHER_KEY");
+  });
+
+  it("something that isn't a Claude key fails safely, without sending or quoting it", async () => {
+    let sent = false;
+    const translator = createClaudeChatTranslator({
+      apiKey: "ELEVENLABS_API_KEY=sk_zyxwvutsrqponmlk",
       fetch: () => {
         sent = true;
         return Promise.reject(new Error("unreachable"));
@@ -68,8 +90,8 @@ describe("Claude chat translator", () => {
         () => new Error("expected a failure"),
         (e: unknown) => e as Error,
       );
-    expect(error.message).toContain("spaces or line breaks");
-    expect(error.message).not.toContain("abcdefghijklmnop");
+    expect(error.message).toContain("doesn't look like a Claude key");
+    expect(error.message).not.toContain("zyxwvu");
     expect(sent).toBe(false);
   });
 
