@@ -39,6 +39,9 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The apps import @samesay/contracts from its built dist/ (git-ignored).
+      - name: Build the shared contracts
+        run: pnpm --filter @samesay/contracts build
 
       # Each run gets a new build number (2000 + run number) so App Store Connect accepts it.
       - name: Set the build number

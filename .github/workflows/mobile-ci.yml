@@ -46,6 +46,9 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The apps import @samesay/contracts from its built dist/ (git-ignored).
+      - name: Build the shared contracts
+        run: pnpm --filter @samesay/contracts build
 
       - name: Check the app (architecture, lint, format, types, tests)
         run: pnpm --filter @samesay/mobile verify
