@@ -19,7 +19,7 @@ export function SetupScreen({ mode = "onboarding" }: { mode?: "onboarding" | "ed
   const [picked, setPicked] = useState<AppLanguage | null>(null);
   const [picking, setPicking] = useState(false);
   const lang = picked ?? appLanguageSchema.catch("en").parse(me.data?.lang);
-  const showVoice = me.data?.isGuest !== true && features.data?.voiceCloning !== false;
+  const showVoice = me.data?.isGuest !== true && features.data?.voiceCloning === true;
   const done = useFinish(mode, lang, save.mutate);
 
   return (

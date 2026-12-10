@@ -7,6 +7,8 @@ const single = (name) => path.dirname(require.resolve(`${name}/package.json`));
 /** @type {import('jest').Config} */
 module.exports = {
   preset: "jest-expo/ios",
+  // Screen tests render the whole app; CI runners are several times slower than a laptop.
+  testTimeout: 20_000,
   setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
   testMatch: ["<rootDir>/src/**/*.test.{ts,tsx}", "<rootDir>/app/**/*.test.{ts,tsx}"],
   moduleNameMapper: {

@@ -48,6 +48,14 @@ describe("SetupScreen", () => {
     expect(screen.queryByText("Your voice")).toBeNull();
   });
 
+  it("waits for the switches before offering the voice", async () => {
+    const services = createTestServices({ newAccount: true });
+    jest.spyOn(services.api, "getFeatures").mockReturnValue(new Promise(() => undefined));
+    await renderApp(<SetupScreen />, { services });
+    await screen.findByRole("button", { name: "I speak: English" });
+    expect(screen.queryByText("Your voice")).toBeNull();
+  });
+
   it("edits from Settings: saves and goes back", async () => {
     const { services } = await renderApp(<SetupScreen mode="edit" />);
     const update = jest.spyOn(services.api, "updateMe");
