@@ -180,6 +180,7 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       rls_on_all_tables: { Args: Record<PropertyKey, never>; Returns: boolean };
+      schema_version: { Args: Record<PropertyKey, never>; Returns: number };
       translated_seconds_today: { Args: { p_user: string }; Returns: number };
       find_profile_by_phone: { Args: { p_phone: string }; Returns: string | null };
       register_device: {
