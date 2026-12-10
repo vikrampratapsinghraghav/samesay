@@ -493,6 +493,7 @@ describe("people and chats (/api/people, /api/conversations)", () => {
     username: "anna",
     lang: "uz",
     lastSeenAt: null,
+    phone: "+998901234567",
   };
   const EVE = {
     id: "eeeeeeee-0000-4000-8000-000000000005",
@@ -530,7 +531,13 @@ describe("people and chats (/api/people, /api/conversations)", () => {
     const limit = requireQuota(allowAll, { cost: 1, timeoutMs: 100 });
     const { app } = setup({
       bodyLimitBytes: 64 * 1024,
-      people: { findPerson: chats.findPerson, auth, limit },
+      people: {
+        findPerson: chats.findPerson,
+        findPersonByPhone: chats.findPersonByPhone,
+        auth,
+        limit,
+        lookupLimit: limit,
+      },
       conversations: {
         ...chats,
         auth,
@@ -581,6 +588,29 @@ describe("people and chats (/api/people, /api/conversations)", () => {
     expect(await res.json()).toEqual({ person: publicPersonSchema.parse(ANNA) });
     expect((await api(VIKRAM.id, "GET", "/api/people/nobody")).status).toBe(404);
     expect((await api(VIKRAM.id, "GET", "/api/people/no%20pe")).status).toBe(404);
+  });
+
+  it("finds a person by full phone number, never sending the number back", async () => {
+    const api = chatApi();
+    const res = await api(VIKRAM.id, "POST", "/api/people/lookup", { phone: "+998901234567" });
+    const json = (await res.json()) as { person: Record<string, unknown> };
+    expect(json.person).toEqual(publicPersonSchema.parse(ANNA));
+    expect(JSON.stringify(json)).not.toContain("998901234567");
+    const nobody = await api(VIKRAM.id, "POST", "/api/people/lookup", { phone: "+998900000000" });
+    expect(nobody.status).toBe(404);
+    expect(
+      (await api(VIKRAM.id, "POST", "/api/people/lookup", { phone: "901234567" })).status,
+    ).toBe(400);
+    expect((await api(null, "POST", "/api/people/lookup", { phone: "+998901234567" })).status).toBe(
+      401,
+    );
+  });
+
+  it("someone who blocked you can't be found by phone either", async () => {
+    const api = chatApi();
+    expect((await api(ANNA.id, "POST", "/api/blocks", { userId: VIKRAM.id })).status).toBe(204);
+    const res = await api(VIKRAM.id, "POST", "/api/people/lookup", { phone: "+998901234567" });
+    expect(res.status).toBe(404);
   });
 
   it("send, list and read: the reader sees the translation and the unread count", async () => {

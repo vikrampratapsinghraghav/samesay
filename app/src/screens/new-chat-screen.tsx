@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { useConversations, useOpenConversation, usePerson } from "../api/hooks/chats.ts";
+import {
+  useConversations,
+  useOpenConversation,
+  usePerson,
+  usePersonByPhone,
+} from "../api/hooks/chats.ts";
+import { useMe } from "../api/hooks/me.ts";
 import { Alert } from "../components/ui/alert.tsx";
 import { Avatar } from "../components/ui/avatar.tsx";
 import { Button } from "../components/ui/button.tsx";
@@ -11,6 +17,9 @@ import { SkeletonList } from "../components/ui/skeleton.tsx";
 import { Toast } from "../components/ui/toast.tsx";
 import { Icon } from "../design/icon.tsx";
 import { languageName } from "../lib/languages.ts";
+import { phoneSearch } from "../lib/phone.ts";
+import { useSettled } from "../lib/use-settled.ts";
+import { isApiError } from "../api/errors.ts";
 import { useNav } from "../lib/nav.tsx";
 import styles from "./new-chat-screen.module.css";
 
@@ -125,12 +134,64 @@ function Contacts({
   );
 }
 
-/** New chat (SPEC 5): search, invite by link, and contacts on Samesay with the language they read. */
-/** People you chat with, plus whoever has exactly the username typed (there's no search API). */
+/** Whoever has the phone number typed in the search box, or a way to invite them. */
+function PhoneResult({ e164, onError }: { e164: string; onError: OnError }) {
+  const found = usePersonByPhone(e164);
+  if (found.isPending) return <SkeletonList rows={1} label="Looking up the number" />;
+  const person = found.data;
+  // Only a 404 means "not on Samesay"; offline, busy or rate-limited says so instead.
+  if (found.isError && !(isApiError(found.error) && found.error.status === 404)) {
+    return (
+      <Alert kind="error" className={styles.alert}>
+        {isApiError(found.error) && found.error.status === 429
+          ? "Too many number searches. Try again in a while."
+          : "Couldn't look up that number. Check your connection and try again."}
+      </Alert>
+    );
+  }
+  if (!person) {
+    return (
+      <EmptyState
+        icon="search"
+        title="No one with that number on Samesay yet"
+        text="Invite them, and they'll read your messages in their language."
+        action={<Button icon="person-plus">Invite them</Button>}
+      />
+    );
+  }
+  const contact = {
+    name: person.name,
+    username: person.username,
+    reads: languageName(person.lang),
+  };
+  return <Contacts query="" contacts={[contact]} onError={onError} />;
+}
+
+/** People you chat with, plus whoever has exactly the username or phone number typed. */
 function LiveContacts({ query }: { query: string }) {
   const chats = useConversations();
-  const lookup = usePerson(query.trim().toLowerCase());
+  const me = useMe();
+  const typedPhone = phoneSearch(query, me.data?.phone ?? null);
+  // Look a number up once typing pauses, not for every digit on the way.
+  const phone = useSettled(typedPhone, 400);
+  const lookup = usePerson(typedPhone ? "" : query.trim().toLowerCase());
   const [openError, setOpenError] = useState<string | null>(null);
+  if (typedPhone) {
+    return (
+      <>
+        {openError && (
+          <Alert kind="error" className={styles.alert}>
+            {openError}
+          </Alert>
+        )}
+        {phone === typedPhone ? (
+          <PhoneResult e164={phone} onError={setOpenError} />
+        ) : (
+          <SkeletonList rows={1} label="Looking up the number" />
+        )}
+      </>
+    );
+  }
   if (chats.isPending) return <SkeletonList rows={4} label="Loading contacts" />;
   if (chats.isError)
     return (
@@ -163,6 +224,7 @@ function LiveContacts({ query }: { query: string }) {
   );
 }
 
+/** New chat (SPEC 5): search, invite by link, and contacts on Samesay with the language they read. */
 export function NewChatScreen({ state }: { state?: NewChatState }) {
   const { back } = useNav();
   const [query, setQuery] = useState(state === "no-results" ? NO_RESULTS_QUERY : "");
@@ -175,7 +237,7 @@ export function NewChatScreen({ state }: { state?: NewChatState }) {
         <Input
           variant="search"
           aria-label="Search contacts"
-          placeholder={state ? "Name or phone number" : "Name or username"}
+          placeholder="Name, username or phone number"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);

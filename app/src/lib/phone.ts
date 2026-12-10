@@ -29,6 +29,19 @@ const MAX_DIGITS = 15;
  * "+998901234567" from what was typed. A number typed with its own "+code" keeps it;
  * otherwise the chosen country's code goes in front, without the habitual leading 0.
  */
+/**
+ * A search box entry as a phone number, or null when it isn't one (a name or username).
+ * Without a "+code" the searcher's own country code goes in front, like in their phone book.
+ */
+export function phoneSearch(typed: string, myPhone: string | null): string | null {
+  const text = typed.trim().replace(/^00/, "+");
+  if (!/^\+?[\d\s\-().]{7,}$/.test(text)) return null;
+  const mine = myPhone ? COUNTRIES.find((c) => myPhone.startsWith(c.dial)) : undefined;
+  if (!text.startsWith("+") && !mine) return null;
+  const parsed = parsePhone(text, mine ?? countryByCode("UZ"));
+  return parsed.ok ? parsed.e164 : null;
+}
+
 export function parsePhone(typed: string, country: Country): ParsedPhone {
   const text = typed.trim();
   if (text === "") return { ok: false, reason: "empty" };

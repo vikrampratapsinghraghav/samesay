@@ -20,3 +20,26 @@ export function createRateLimit({ store }: { store: Pick<RateLimitStore, "take">
     },
   };
 }
+
+/**
+ * Finding people by phone number, per person per hour: enough to add family, too few to walk a
+ * number range and learn who is on Samesay. Its own count, apart from the API limit above.
+ */
+export const PHONE_LOOKUP_LIMITS = {
+  user: { max: 30, windowSeconds: 3600 },
+  guest: { max: 5, windowSeconds: 3600 },
+} as const;
+
+export function createPhoneLookupLimit({
+  store,
+}: {
+  store: Pick<RateLimitStore, "take">;
+}): QuotaStore {
+  return {
+    async consume(principal) {
+      const { max, windowSeconds } = PHONE_LOOKUP_LIMITS[principal.kind];
+      const left = await store.take(`phone-lookup:${principal.userId}`, max, windowSeconds);
+      return left >= 0 ? { allowed: true, remaining: left } : { allowed: false };
+    },
+  };
+}

@@ -50,6 +50,8 @@ export type Api = {
   deleteAccount: () => Promise<void>;
   // People (✅)
   getPerson: (username: string) => Promise<PublicPerson>;
+  /** Someone by full phone number (E.164); the number goes in the body, never the URL. */
+  findPersonByPhone: (e164: string) => Promise<PublicPerson>;
   // Chats (✅)
   openConversation: (username: string) => Promise<{ conversationId: string; other: PublicPerson }>;
   listConversations: () => Promise<PublicConversation[]>;
@@ -126,6 +128,13 @@ export function createLiveApi(http: Http): Api {
     getPerson: async (username) =>
       (
         await http("GET", `/api/people/${enc(username)}`, {
+          schema: z.object({ person: publicPersonSchema }),
+        })
+      ).person,
+    findPersonByPhone: async (e164) =>
+      (
+        await http("POST", "/api/people/lookup", {
+          body: { phone: e164 },
           schema: z.object({ person: publicPersonSchema }),
         })
       ).person,

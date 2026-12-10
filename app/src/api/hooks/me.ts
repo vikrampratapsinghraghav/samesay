@@ -20,6 +20,18 @@ export function useUpdateMe() {
   });
 }
 
+/** Picks your username (PUT /api/me/username); a taken one fails with 409. */
+export function useSetUsername() {
+  const { api } = useServices();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (username: string) => api.setUsername(username),
+    onSuccess: (me) => {
+      client.setQueryData(keys.me, me);
+    },
+  });
+}
+
 export function useFeatures() {
   const { api } = useServices();
   return useQuery({ queryKey: keys.features, queryFn: api.getFeatures });

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { RateLimitStore } from "../../data/rate-limit-store.js";
-import { API_LIMITS, createRateLimit } from "./rate-limit.js";
+import {
+  API_LIMITS,
+  PHONE_LOOKUP_LIMITS,
+  createPhoneLookupLimit,
+  createRateLimit,
+} from "./rate-limit.js";
 
 function setup(left: number) {
   const taken: [string, number, number][] = [];
@@ -35,5 +40,27 @@ describe("API rate limit", () => {
     await expect(limit.consume({ userId: "u1", kind: "user" }, 1)).resolves.toEqual({
       allowed: false,
     });
+  });
+});
+
+describe("phone lookup limit", () => {
+  it("is its own hourly count: 30 for people, 5 for guests", async () => {
+    expect(PHONE_LOOKUP_LIMITS).toEqual({
+      user: { max: 30, windowSeconds: 3600 },
+      guest: { max: 5, windowSeconds: 3600 },
+    });
+    const taken: [string, number, number][] = [];
+    const limit = createPhoneLookupLimit({
+      store: {
+        take: (key, max, windowSeconds) => {
+          taken.push([key, max, windowSeconds]);
+          return Promise.resolve(-1);
+        },
+      },
+    });
+    await expect(limit.consume({ userId: "u1", kind: "user" }, 1)).resolves.toEqual({
+      allowed: false,
+    });
+    expect(taken).toEqual([["phone-lookup:u1", 30, 3600]]);
   });
 });

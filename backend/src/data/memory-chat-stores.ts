@@ -6,6 +6,8 @@ import { StoreRefusal } from "./store-refusal.js";
 
 export interface MemoryPerson extends Omit<Person, "lastSeenAt"> {
   isGuest?: boolean;
+  /** E.164, for finding by phone. */
+  phone?: string;
   lastSeenAt?: Date | null;
 }
 
@@ -68,6 +70,10 @@ export function createMemoryChatStores({
       ),
     findByUsername: (username) => {
       const p = people.find((x) => x.username === username.toLowerCase());
+      return Promise.resolve(p ? toPerson(p) : null);
+    },
+    findByPhone: (e164) => {
+      const p = people.find((x) => x.phone === e164);
       return Promise.resolve(p ? toPerson(p) : null);
     },
   };

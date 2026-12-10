@@ -8,7 +8,11 @@ import type { Logger } from "../../lib/logger.js";
 import type { ChatTranslator } from "../../services/chat-translate.js";
 import { createListMessages } from "./list-messages.js";
 import { createMarkSeen } from "./mark-seen.js";
-import { createFindPerson, createOpenConversation } from "./open-conversation.js";
+import {
+  createFindPerson,
+  createFindPersonByPhone,
+  createOpenConversation,
+} from "./open-conversation.js";
 import { createRetryTranslation, createSendMessage, createSweepPending } from "./send-message.js";
 
 /** Every chat use case, wired to its stores and the translator. */
@@ -41,6 +45,7 @@ export function createChats({
 }) {
   return {
     findPerson: createFindPerson({ profiles, blocks }),
+    findPersonByPhone: createFindPersonByPhone({ profiles, blocks }),
     open: createOpenConversation({ profiles, conversations, blocks }),
     list: (userId: string): Promise<ConversationSummary[]> => conversations.list(userId),
     messages: createListMessages({ conversations, messages, calls }),

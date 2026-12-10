@@ -180,6 +180,17 @@ export function usePerson(username: string) {
   });
 }
 
+/** Someone by full phone number; only asks once the search box holds a whole number. */
+export function usePersonByPhone(e164: string | null) {
+  const { api } = useServices();
+  return useQuery({
+    queryKey: keys.personByPhone(e164 ?? ""),
+    queryFn: () => api.findPersonByPhone(e164 ?? ""),
+    enabled: e164 !== null,
+    retry: false,
+  });
+}
+
 /** Opens (or finds) your chat with someone and returns its id. */
 export function useOpenConversation() {
   const { api } = useServices();

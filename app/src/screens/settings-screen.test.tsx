@@ -37,7 +37,7 @@ describe("SettingsScreen", () => {
 
   it("shows your profile from the API", async () => {
     renderWithServices(<SettingsScreen />);
-    expect(await screen.findByText("+971501234567")).toBeDefined();
+    expect(await screen.findByText("@vikram · +971501234567")).toBeDefined();
   });
 
   it("asks before deleting the account, then deletes it and signs out", async () => {
@@ -76,7 +76,7 @@ describe("SettingsScreen", () => {
       voiceCloning: false,
     });
     renderWithServices(<SettingsScreen />, { services });
-    await screen.findByText("+971501234567");
+    await screen.findByText("@vikram · +971501234567");
     await waitFor(() => {
       expect(screen.queryByRole("button", { name: /My voice/ })).toBeNull();
     });

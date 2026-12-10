@@ -53,7 +53,7 @@ export function EnterCodeScreen({ state }: { state?: EnterCodeState }) {
 
   const verify = () => {
     if (!live) {
-      go({ screen: "setup" });
+      go({ screen: "profile" });
       return;
     }
     setChecking(true);
@@ -61,7 +61,7 @@ export function EnterCodeScreen({ state }: { state?: EnterCodeState }) {
     auth.verifyCode(phone, code).then(
       () => {
         setChecking(false);
-        go({ screen: "setup" }, { replace: true });
+        go({ screen: "profile" }, { replace: true });
       },
       (reason: unknown) => {
         setChecking(false);

@@ -181,6 +181,7 @@ export type Database = {
     Functions: {
       rls_on_all_tables: { Args: Record<PropertyKey, never>; Returns: boolean };
       translated_seconds_today: { Args: { p_user: string }; Returns: number };
+      find_profile_by_phone: { Args: { p_phone: string }; Returns: string | null };
       register_device: {
         Args: {
           p_user: string;

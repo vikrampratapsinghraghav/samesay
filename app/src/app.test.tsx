@@ -14,7 +14,7 @@ const tapLink = (name: string) => {
 const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
 
 describe("App on mock data", () => {
-  it("goes from Welcome through sign-in and setup to the chat list", async () => {
+  it("goes from Welcome through sign-in, name and setup to the chat list", async () => {
     render(<App path="/" services={mockServices()} />);
     tap("Get started");
     await heading("Your phone number");
@@ -25,7 +25,11 @@ describe("App on mock data", () => {
       clipboardData: { getData: () => "481920" },
     });
     tap("Continue");
-    await heading("Set up");
+    // Step 1 of 2: name and username (the mock account already has both).
+    await screen.findByText("1 of 2");
+    await screen.findByDisplayValue("vikram");
+    tap("Continue");
+    await screen.findByText("2 of 2");
     // The voice is optional: Continue without recording.
     tap("Continue");
     await heading("Chats");

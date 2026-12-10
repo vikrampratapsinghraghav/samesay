@@ -11,4 +11,5 @@ export const keys = {
   ticks: (id: string) => ["ticks", id] as const,
   call: (id: string) => ["call", id] as const,
   person: (username: string) => ["person", username] as const,
+  personByPhone: (e164: string) => ["person-by-phone", e164] as const,
 };

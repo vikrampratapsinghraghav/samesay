@@ -9,6 +9,7 @@ import { NEW_CHAT_STATES, NewChatScreen } from "./new-chat-screen.tsx";
 import { ENTER_CODE_STATES, EnterCodeScreen } from "./enter-code-screen.tsx";
 import { INCOMING_CALL_STATES, IncomingCallScreen } from "./incoming-call-screen.tsx";
 import { SETTINGS_STATES, SettingsScreen } from "./settings-screen.tsx";
+import { PROFILE_STATES, ProfileScreen } from "./profile-screen.tsx";
 import { SETUP_STATES, SetupScreen } from "./setup-screen.tsx";
 import { SIGN_IN_STATES, SignInScreen } from "./sign-in-screen.tsx";
 import { WELCOME_STATES, WelcomeScreen } from "./welcome-screen.tsx";
@@ -41,6 +42,12 @@ export const SCREENS: ScreenEntry[] = [
     title: "Enter code",
     states: ENTER_CODE_STATES,
     render: (s) => <EnterCodeScreen {...pick(ENTER_CODE_STATES, s)} />,
+  },
+  {
+    name: "profile",
+    title: "Your name",
+    states: PROFILE_STATES,
+    render: (s) => <ProfileScreen {...pick(PROFILE_STATES, s)} />,
   },
   {
     name: "setup",

@@ -81,4 +81,39 @@ describe("Supabase profile store", () => {
     await expect(store(200, null).touchLastSeen("a")).resolves.toBeUndefined();
     await expect(store(500, { message: "down" }).touchLastSeen("a")).rejects.toThrow();
   });
+
+  it("finds someone by phone: id from the lookup function, then their public profile", async () => {
+    const id = "9b2c1f4e-0000-4000-8000-0000000000b1";
+    const row = { id, display_name: "Anna", username: "anna", lang: "uz", last_seen_at: null };
+    const calls: string[] = [];
+    const db = createSupabaseAdmin({
+      url: "https://example.supabase.co",
+      secretKey: "your-secret-key",
+      fetch: (input, init) => {
+        const url =
+          typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        calls.push(`${url} ${typeof init?.body === "string" ? init.body : ""}`);
+        const json = url.includes("/rpc/") ? id : [row];
+        return Promise.resolve(
+          new Response(JSON.stringify(json), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
+      },
+    });
+    await expect(createSupabaseProfileStore(db).findByPhone("+998901234567")).resolves.toEqual({
+      id,
+      name: "Anna",
+      username: "anna",
+      lang: "uz",
+      lastSeenAt: null,
+    });
+    expect(calls[0]).toContain("find_profile_by_phone");
+    expect(calls[0]).toContain('"p_phone":"998901234567"');
+  });
+
+  it("is null when no account has that phone", async () => {
+    await expect(store(200, null).findByPhone("+998900000000")).resolves.toBeNull();
+  });
 });

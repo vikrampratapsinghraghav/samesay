@@ -61,14 +61,19 @@ export function SettingsScreen({ state }: { state?: SettingsState }) {
     live && me.data
       ? {
           name: me.data.name,
-          // Guests have no phone number: show the username instead.
-          handle: me.data.phone ?? `@${me.data.username}`,
+          // The username is how family finds you; guests have no phone number.
+          handle: [`@${me.data.username}`, me.data.phone].filter(Boolean).join(" · "),
           language: languageName(me.data.lang),
           voice: VOICE_WORDS[voice.data?.status ?? "none"],
         }
       : live
         ? null // Couldn't load yours: show the error, never the sample profile.
-        : { name: "Vikram", handle: "+971 50 123 4567", language: "English", voice: "Recorded" };
+        : {
+            name: "Vikram",
+            handle: "@vikram · +971 50 123 4567",
+            language: "English",
+            voice: "Recorded",
+          };
   const [translate, setTranslate] = useState(true);
   const [captions, setCaptions] = useState(true);
   const [confirmSignOut, setConfirmSignOut] = useState(state === "sign-out");
@@ -91,7 +96,13 @@ export function SettingsScreen({ state }: { state?: SettingsState }) {
             )}
             {profile && (
               <>
-                <ProfileCard name={profile.name} phone={profile.handle} />
+                <ProfileCard
+                  name={profile.name}
+                  phone={profile.handle}
+                  onOpen={() => {
+                    go({ screen: "profile", params: { from: "settings" } });
+                  }}
+                />
                 <SettingsTiles>
                   <SettingsTile icon="translate" title="My language" value={profile.language} />
                   {(!live || voiceOn) && (

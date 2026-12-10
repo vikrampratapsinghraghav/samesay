@@ -73,4 +73,38 @@ describe("NewChatScreen", () => {
     renderWithServices(<NewChatScreen state="error" />);
     expect(screen.getByRole("alert").textContent).toContain("Couldn't load your contacts");
   });
+
+  it("finds someone you have no chat with by their full phone number", async () => {
+    renderWithServices(<NewChatScreen />, { route: { screen: "new-chat" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search contacts" }), {
+      target: { value: "+998 90 111 22 33" },
+    });
+    expect(await screen.findByText("Zarina")).toBeDefined();
+  });
+
+  it("finds a local number using your own country code (you are on +971)", async () => {
+    const services = mockServices();
+    const lookup = vi.spyOn(services.api, "findPersonByPhone");
+    renderWithServices(<NewChatScreen />, { route: { screen: "new-chat" }, services });
+    // Wait for your own number to load, then type a UAE number without +971.
+    await screen.findByText("Dad");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search contacts" }), {
+      target: { value: "050 000 0002" },
+    });
+    await screen.findByRole("heading", { name: "No one with that number on Samesay yet" });
+    expect(lookup).toHaveBeenCalledWith("+971500000002");
+  });
+
+  it("says a lookup failed instead of claiming no one has the number", async () => {
+    const services = mockServices();
+    vi.spyOn(services.api, "findPersonByPhone").mockRejectedValue(
+      new ApiError({ status: 429, code: "RATE_LIMITED", message: "Too many requests" }),
+    );
+    renderWithServices(<NewChatScreen />, { route: { screen: "new-chat" }, services });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search contacts" }), {
+      target: { value: "+998 90 111 22 33" },
+    });
+    expect((await screen.findByRole("alert")).textContent).toContain("Too many number searches");
+    expect(screen.queryByText("No one with that number on Samesay yet")).toBeNull();
+  });
 });

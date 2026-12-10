@@ -11,6 +11,9 @@ import { ME, PEOPLE, STRANGERS, mockCall, mockMessage, translate } from "./mock-
 import { seedConversations, type MockConversation } from "./mock-seed.ts";
 import type { Features, Me } from "@samesay/contracts";
 
+/** Mock numbers for finding people by phone: Zarina (no chat yet) and Dad. */
+const MOCK_PHONES: Record<string, string> = { "+998901112233": "zarina", "+998905556677": "dad" };
+
 type Events = {
   message: PublicMessage;
   member: MemberUpdate;
@@ -190,6 +193,12 @@ export class MockBackend {
       }),
     deleteAccount: () => this.wait(() => undefined),
     getPerson: (username) => this.wait(() => this.findPerson(username)),
+    findPersonByPhone: (e164) =>
+      this.wait(() => {
+        const username = MOCK_PHONES[e164];
+        if (!username) throw notFound("Person");
+        return this.findPerson(username);
+      }),
     openConversation: (username) =>
       this.wait(() => {
         const other = this.findPerson(username);
