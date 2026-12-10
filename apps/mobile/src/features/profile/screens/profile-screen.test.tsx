@@ -57,6 +57,9 @@ describe("ProfileScreen", () => {
     await waitFor(() => {
       expect(mockBack).toHaveBeenCalled();
     });
+    mockBack.mockClear();
+    await userEvent.press(screen.getByRole("button", { name: "Close" }));
+    expect(mockBack).toHaveBeenCalled();
   });
 
   it("shows other failures in a banner", async () => {

@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { useOnboarding } from "../../../app-shell/index.ts";
-import { Banner, Button, Screen, Text, TextField } from "../../../ui/index.ts";
+import { Banner, Button, Screen, Text, TextField, TopBar } from "../../../ui/index.ts";
 import { useProfileForm } from "../hooks/use-profile-form.ts";
 
 const TAKEN = "That username is taken. Try another.";
@@ -41,7 +41,15 @@ export function ProfileScreen({ mode = "onboarding" }: { mode?: "onboarding" | "
             Who are you?
           </Text>
         </>
-      ) : null}
+      ) : (
+        <TopBar
+          title="Edit profile"
+          close
+          onBack={() => {
+            router.back();
+          }}
+        />
+      )}
       <ProfileFields form={form} />
       {form.problem ? <Banner kind="error" message={form.problem} /> : null}
     </Screen>

@@ -1,8 +1,11 @@
-import { screen, userEvent } from "@testing-library/react-native";
+import { screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Text } from "react-native";
 import { useOnboarding } from "../../../app-shell/index.ts";
 import { createTestServices, renderApp } from "../../../app-shell/testing.tsx";
 import { SetupScreen } from "./setup-screen.tsx";
+
+const mockBack = jest.fn();
+jest.mock("expo-router", () => ({ useRouter: () => ({ back: mockBack }) }));
 
 function WithFlag() {
   const onboarding = useOnboarding();
@@ -43,5 +46,18 @@ describe("SetupScreen", () => {
     await screen.findByRole("button", { name: "I speak: English" });
     expect(await screen.findByRole("button", { name: "Continue" })).toBeOnTheScreen();
     expect(screen.queryByText("Your voice")).toBeNull();
+  });
+
+  it("edits from Settings: saves and goes back", async () => {
+    const { services } = await renderApp(<SetupScreen mode="edit" />);
+    const update = jest.spyOn(services.api, "updateMe");
+    expect(await screen.findByRole("header", { name: "Language and voice" })).toBeOnTheScreen();
+    await userEvent.press(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    });
+    expect(update).toHaveBeenCalled();
+    await userEvent.press(screen.getByRole("button", { name: "Back" }));
+    expect(mockBack).toHaveBeenCalledTimes(2);
   });
 });
