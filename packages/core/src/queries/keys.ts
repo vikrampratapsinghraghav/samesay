@@ -12,4 +12,5 @@ export const keys = {
   call: (id: string) => ["call", id] as const,
   person: (username: string) => ["person", username] as const,
   personByPhone: (e164: string) => ["person-by-phone", e164] as const,
+  peopleSearch: (query: string) => ["people-search", query] as const,
 };

@@ -21,5 +21,23 @@ describe("ThreadHeader", () => {
     await userEvent.press(screen.getByRole("button", { name: "Translate messages" }));
     expect(onBack).toHaveBeenCalled();
     expect(onToggleTranslate).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+  });
+
+  it("offers More when given", async () => {
+    const onMore = jest.fn();
+    await renderApp(
+      <ThreadHeader
+        name="Dad"
+        status="online"
+        online
+        translate={false}
+        onBack={jest.fn()}
+        onToggleTranslate={jest.fn()}
+        onMore={onMore}
+      />,
+    );
+    await userEvent.press(screen.getByRole("button", { name: "More" }));
+    expect(onMore).toHaveBeenCalled();
   });
 });

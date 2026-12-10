@@ -191,6 +191,25 @@ export function usePersonByPhone(e164: string | null) {
   });
 }
 
+/** At least 3 characters and a letter: what the server will search (never a phone number). */
+export const isSearchable = (query: string): boolean => {
+  const q = query.trim();
+  return q.length >= 3 && q.length <= 40 && /\p{L}/u.test(q);
+};
+
+/** People by name or username; only asks once the text is searchable. Debounce before calling. */
+export function usePeopleSearch(query: string) {
+  const { api } = useServices();
+  const q = query.trim();
+  return useQuery({
+    queryKey: keys.peopleSearch(q.toLowerCase()),
+    queryFn: () => api.searchPeople(q),
+    enabled: isSearchable(q),
+    retry: false,
+    staleTime: 60_000,
+  });
+}
+
 /** Opens (or finds) your chat with someone and returns its id. */
 export function useOpenConversation() {
   const { api } = useServices();

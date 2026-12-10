@@ -22,6 +22,11 @@ export interface ProfileStore {
   findByUsername(username: string): Promise<Person | null>;
   /** Someone by full phone number (E.164), or null. The phone itself is never returned. */
   findByPhone(e164: string): Promise<Person | null>;
+  /**
+   * People whose name or username starts with `query` (`search_people()`): never the viewer,
+   * blocked either way, deleted, guest or placeholder accounts, and never matched by phone.
+   */
+  search(viewerId: string, query: string, limit: number): Promise<Person[]>;
   /** Records that someone was just seen (`touch_last_seen()`: writes at most once a minute). */
   touchLastSeen(userId: string): Promise<void>;
 }
@@ -128,6 +133,13 @@ export function createSupabaseProfileStore(db: SupabaseAdmin): ProfileStore {
         await db.from("profiles").select(PERSON_COLUMNS).eq("id", id).limit(1),
       );
       return rows[0] ?? null;
+    },
+
+    async search(viewerId, query, limit) {
+      return parseRows(
+        personRow,
+        await db.rpc("search_people", { p_viewer: viewerId, p_query: query, p_limit: limit }),
+      );
     },
 
     async touchLastSeen(userId) {

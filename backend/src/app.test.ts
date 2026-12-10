@@ -26,6 +26,7 @@ import { createCalls } from "./features/calls/create-calls.js";
 import { createMemoryCallStore } from "./data/memory-call-store.js";
 import { createMemoryChatStores } from "./data/memory-chat-stores.js";
 import { realtimeOnlyRinger } from "./domain/ringer.js";
+import { createPeopleSearch } from "./features/people-search/people-search.js";
 import { createChats } from "./features/conversations/create-chats.js";
 import { createDevices } from "./features/devices/devices.js";
 import { createBlocks } from "./features/blocks/blocks.js";
@@ -504,7 +505,7 @@ describe("people and chats (/api/people, /api/conversations)", () => {
   };
   const CLIENT = "cccccccc-0000-4000-8000-000000000003";
 
-  function chatApi() {
+  function chatApi({ searchAllowed = true }: { searchAllowed?: boolean } = {}) {
     // For the test only: the bearer token is the user id.
     const verifier: AuthVerifier = {
       verify: (token) =>
@@ -534,9 +535,16 @@ describe("people and chats (/api/people, /api/conversations)", () => {
       people: {
         findPerson: chats.findPerson,
         findPersonByPhone: chats.findPersonByPhone,
+        searchPeople: createPeopleSearch({ profiles: stores.profiles }),
         auth,
         limit,
         lookupLimit: limit,
+        searchLimit: searchAllowed
+          ? limit
+          : requireQuota(
+              { consume: () => Promise.resolve({ allowed: false }) },
+              { cost: 1, timeoutMs: 100 },
+            ),
       },
       conversations: {
         ...chats,
@@ -604,6 +612,45 @@ describe("people and chats (/api/people, /api/conversations)", () => {
     expect((await api(null, "POST", "/api/people/lookup", { phone: "+998901234567" })).status).toBe(
       401,
     );
+  });
+
+  it("searches people by name or username, never by phone", async () => {
+    const api = chatApi();
+    const res = await api(VIKRAM.id, "GET", "/api/people/search?q=ann");
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as { people: unknown[] };
+    expect(json.people).toEqual([publicPersonSchema.parse(ANNA)]);
+    expect(JSON.stringify(json)).not.toContain("998901234567");
+    expect((await api(VIKRAM.id, "GET", "/api/people/search?q=an")).status).toBe(400);
+    expect((await api(VIKRAM.id, "GET", "/api/people/search?q=%2B998901")).status).toBe(400);
+    expect((await api(VIKRAM.id, "GET", "/api/people/search?q=vik")).status).toBe(200);
+    const self = (await (await api(VIKRAM.id, "GET", "/api/people/search?q=vik")).json()) as {
+      people: unknown[];
+    };
+    expect(self.people).toEqual([]);
+    expect((await api(null, "GET", "/api/people/search?q=ann")).status).toBe(401);
+  });
+
+  it("search hides people blocked either way", async () => {
+    const api = chatApi();
+    expect((await api(ANNA.id, "POST", "/api/blocks", { userId: VIKRAM.id })).status).toBe(204);
+    expect((await api(VIKRAM.id, "POST", "/api/blocks", { userId: EVE.id })).status).toBe(204);
+    for (const q of ["ann", "eve"]) {
+      const res = await api(VIKRAM.id, "GET", `/api/people/search?q=${q}`);
+      expect(await res.json()).toEqual({ people: [] });
+    }
+  });
+
+  it("search is rate limited", async () => {
+    const api = chatApi({ searchAllowed: false });
+    const res = await api(VIKRAM.id, "GET", "/api/people/search?q=ann");
+    expect(res.status).toBe(429);
+    expect(await res.json()).toMatchObject({ error: { code: "RATE_LIMITED" } });
+  });
+
+  it("without ?q= the search path is the person whose username is search", async () => {
+    const api = chatApi();
+    expect((await api(VIKRAM.id, "GET", "/api/people/search")).status).toBe(404);
   });
 
   it("someone who blocked you can't be found by phone either", async () => {

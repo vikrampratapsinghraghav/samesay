@@ -1,5 +1,6 @@
 import { useFeatures } from "@samesay/core";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useOnline } from "../../../platform/index.ts";
 import {
@@ -11,6 +12,7 @@ import {
   ScreenError,
   SPACE,
 } from "../../../ui/index.ts";
+import { ChatSafety } from "../components/chat-safety.tsx";
 import { ThreadHeader } from "../components/thread-header.tsx";
 import { TimelineList } from "../components/timeline-list.tsx";
 import { useChatHeader } from "../hooks/use-chat-header.ts";
@@ -26,6 +28,9 @@ export function ThreadScreen() {
   const router = useRouter();
   const thread = useThread(id);
   const header = useChatHeader(id, thread.chat);
+  const safety = useSafety(thread.chat?.other, () => {
+    router.back();
+  });
   return (
     <Screen padded={false}>
       <ThreadHeader
@@ -39,6 +44,7 @@ export function ThreadScreen() {
         onToggleTranslate={() => {
           thread.setTranslate(!thread.translate);
         }}
+        onMore={safety.open}
       />
       <Notices retryError={thread.retryError} />
       <View style={styles.body}>
@@ -49,8 +55,33 @@ export function ThreadScreen() {
         onSend={thread.send}
         onTyping={header.notifyTyping}
       />
+      {safety.sheet}
     </Screen>
   );
+}
+
+/** The block and report sheet for the other person, once the chat has loaded. */
+function useSafety(other: { id: string; name: string } | undefined, onBlocked: () => void) {
+  const [visible, setVisible] = useState(false);
+  if (!other) return { open: undefined, sheet: null };
+  return {
+    open: () => {
+      setVisible(true);
+    },
+    sheet: (
+      <ChatSafety
+        person={{ id: other.id, name: other.name }}
+        visible={visible}
+        onBlocked={() => {
+          setVisible(false);
+          onBlocked();
+        }}
+        onClose={() => {
+          setVisible(false);
+        }}
+      />
+    ),
+  };
 }
 
 const helloHint = (h: { myLanguage: string; name: string; theirLanguage: string }) =>

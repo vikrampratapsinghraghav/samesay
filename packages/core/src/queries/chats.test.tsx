@@ -7,6 +7,8 @@ import {
   upsertItem,
   useConversations,
   useOpenConversation,
+  isSearchable,
+  usePeopleSearch,
   usePerson,
   usePersonByPhone,
   useRetryTranslation,
@@ -187,5 +189,25 @@ describe("chat hooks", () => {
       expect(result.current.data?.translationStatus).toBe("done");
     });
     services.mock.dispose();
+  });
+});
+
+describe("people search", () => {
+  it("asks only once the text is searchable, and finds by name or username", async () => {
+    const services = mockServices();
+    const wrapper = wrapperFor(services);
+    const found = renderHook(() => usePeopleSearch(" zar "), { wrapper });
+    const short = renderHook(() => usePeopleSearch("za"), { wrapper });
+    await waitFor(() => {
+      expect(found.result.current.data?.map((p) => p.username)).toEqual(["zarina"]);
+    });
+    expect(short.result.current.fetchStatus).toBe("idle");
+  });
+
+  it("knows what the server will search", () => {
+    expect(isSearchable("zar")).toBe(true);
+    expect(isSearchable("  za ")).toBe(false);
+    expect(isSearchable("+998901")).toBe(false);
+    expect(isSearchable("a".repeat(41))).toBe(false);
   });
 });

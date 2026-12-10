@@ -37,4 +37,11 @@ describe("createLiveApi", () => {
     expect(calls[0]).toEqual(["POST", "/api/devices", { body: phone }]);
     expect(calls[1]).toEqual(["DELETE", "/api/devices", { body: { token: "voip-1" } }]);
   });
+
+  it("searches people with the text in the query string", async () => {
+    const http = vi.fn(() => Promise.resolve({ people: [] })) as unknown as Http;
+    await expect(createLiveApi(http).searchPeople("Zar ina")).resolves.toEqual([]);
+    const calls = (http as unknown as ReturnType<typeof vi.fn>).mock.calls;
+    expect(calls[0]?.slice(0, 2)).toEqual(["GET", "/api/people/search?q=Zar%20ina"]);
+  });
 });

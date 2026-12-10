@@ -9,6 +9,7 @@ export function ThreadHeader({
   translate,
   onBack,
   onToggleTranslate,
+  onMore,
 }: {
   name: string;
   status: string;
@@ -16,6 +17,7 @@ export function ThreadHeader({
   translate: boolean;
   onBack: () => void;
   onToggleTranslate: () => void;
+  onMore?: (() => void) | undefined;
 }) {
   const { colors } = useTheme();
   return (
@@ -38,6 +40,9 @@ export function ThreadHeader({
         fill="none"
         onPress={onToggleTranslate}
       />
+      {onMore ? (
+        <IconButton icon="ellipsis-horizontal" label="More" fill="none" onPress={onMore} />
+      ) : null}
     </View>
   );
 }

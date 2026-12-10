@@ -34,6 +34,7 @@ export function createFakePorts(overrides: Partial<Ports> = {}): Ports {
       ids += 1;
       return `00000000-0000-4000-8000-${String(ids).padStart(12, "0")}`;
     },
+    share: { share: () => Promise.resolve() },
     useVoiceRecorder: () => fakeRecorder,
     ...overrides,
   };

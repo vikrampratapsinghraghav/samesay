@@ -24,6 +24,19 @@ describe("ThreadScreen", () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
+  it("blocks from the More sheet and leaves the chat", async () => {
+    mockBack.mockClear();
+    const { services } = await openChat("Mexriniso");
+    const block = jest.spyOn(services.api, "block");
+    await userEvent.press(await screen.findByRole("button", { name: "More" }));
+    await userEvent.press(screen.getByRole("button", { name: "Block Mexriniso" }));
+    await userEvent.press(screen.getByRole("button", { name: "Block" }));
+    await waitFor(() => {
+      expect(mockBack).toHaveBeenCalled();
+    });
+    expect(block).toHaveBeenCalledTimes(1);
+  });
+
   it("sends a message and sees the reply", async () => {
     await openChat("Dad");
     await screen.findByText("How are you?");

@@ -4,6 +4,7 @@ import { useOnline } from "../../../platform/index.ts";
 import {
   Banner,
   EmptyState,
+  IconButton,
   Loading,
   Screen,
   ScreenError,
@@ -20,12 +21,22 @@ const LOAD_FAILED = "Couldn't load your chats. Check your connection and try aga
 /** Chats: everyone you talk to, newest first, live. Pull down to refresh. */
 export function ChatsScreen() {
   const online = useOnline();
+  const router = useRouter();
   return (
     <Screen padded={false} edges={["top", "left", "right"]}>
       <View style={styles.head}>
-        <Text variant="display" accessibilityRole="header">
-          Chats
-        </Text>
+        <View style={styles.title}>
+          <Text variant="display" accessibilityRole="header">
+            Chats
+          </Text>
+          <IconButton
+            icon="create-outline"
+            label="New chat"
+            onPress={() => {
+              router.push("/new-chat");
+            }}
+          />
+        </View>
         {online ? null : <Banner message={OFFLINE} />}
       </View>
       <ChatsBody />
@@ -47,6 +58,12 @@ function ChatsBody() {
         icon="chatbubbles-outline"
         title="No chats yet"
         body="Invite someone in your family. They'll read your messages in their language."
+        action={{
+          label: "Find or invite someone",
+          onPress: () => {
+            router.push("/new-chat");
+          },
+        }}
       />
     );
   }
@@ -74,6 +91,7 @@ function ChatsBody() {
 }
 
 const styles = StyleSheet.create({
+  title: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   head: {
     paddingHorizontal: SPACE.s5,
     paddingTop: SPACE.s4,

@@ -22,6 +22,12 @@ describe("ChatsScreen", () => {
     });
   });
 
+  it("starts a new chat", async () => {
+    await renderApp(<ChatsScreen />);
+    await userEvent.press(screen.getByRole("button", { name: "New chat" }));
+    expect(mockPush).toHaveBeenCalledWith("/new-chat");
+  });
+
   it("says when you're offline", async () => {
     const ports = createFakePorts({
       network: {
@@ -51,5 +57,7 @@ describe("ChatsScreen", () => {
     };
     await renderApp(<ChatsScreen />, { services });
     expect(await screen.findByText("No chats yet")).toBeOnTheScreen();
+    await userEvent.press(screen.getByRole("button", { name: "Find or invite someone" }));
+    expect(mockPush).toHaveBeenCalledWith("/new-chat");
   });
 });

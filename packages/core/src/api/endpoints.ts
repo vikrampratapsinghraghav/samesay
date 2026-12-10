@@ -58,6 +58,8 @@ export type Api = {
   getPerson: (username: string) => Promise<PublicPerson>;
   /** Someone by full phone number (E.164); the number goes in the body, never the URL. */
   findPersonByPhone: (e164: string) => Promise<PublicPerson>;
+  /** Up to 10 people by name or username prefix; 3+ characters with a letter (never a phone). */
+  searchPeople: (query: string) => Promise<PublicPerson[]>;
   // Chats (✅)
   openConversation: (username: string) => Promise<{ conversationId: string; other: PublicPerson }>;
   listConversations: () => Promise<PublicConversation[]>;
@@ -145,6 +147,12 @@ export function createLiveApi(http: Http): Api {
           schema: z.object({ person: publicPersonSchema }),
         })
       ).person,
+    searchPeople: async (query) =>
+      (
+        await http("GET", `/api/people/search?q=${enc(query)}`, {
+          schema: z.object({ people: z.array(publicPersonSchema).max(10) }),
+        })
+      ).people,
     openConversation: (username) =>
       http("POST", "/api/conversations", {
         body: { username },

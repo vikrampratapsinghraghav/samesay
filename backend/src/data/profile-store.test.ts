@@ -77,6 +77,21 @@ describe("Supabase profile store", () => {
     await expect(store(200, []).people([])).resolves.toEqual([]);
   });
 
+  it("searches people through search_people(), refusing an odd answer", async () => {
+    const row = {
+      id: "9b2c1f4e-0000-4000-8000-0000000000b1",
+      display_name: "Zarina",
+      username: "zarina",
+      lang: "uz",
+      last_seen_at: null,
+    };
+    await expect(store(200, [row]).search("me", "zar", 10)).resolves.toEqual([
+      { id: row.id, name: "Zarina", username: "zarina", lang: "uz", lastSeenAt: null },
+    ]);
+    await expect(store(200, [{ id: "not-a-uuid" }]).search("me", "zar", 10)).rejects.toThrow();
+    await expect(store(500, { message: "down" }).search("me", "zar", 10)).rejects.toThrow();
+  });
+
   it("records that someone was seen through touch_last_seen()", async () => {
     await expect(store(200, null).touchLastSeen("a")).resolves.toBeUndefined();
     await expect(store(500, { message: "down" }).touchLastSeen("a")).rejects.toThrow();

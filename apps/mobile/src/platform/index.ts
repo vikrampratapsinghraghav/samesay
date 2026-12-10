@@ -7,4 +7,5 @@ export type { NetworkPort } from "./network/network.ts";
 export type { NotificationsPort, PushTarget } from "./notifications/message-push.ts";
 export { pushTokensFrom } from "./notifications/push-tokens.ts";
 export { useOnline } from "./network/use-online.ts";
+export type { SharePort } from "./share/share.ts";
 export { isMicDenied, type RecordedAudio, type VoiceRecorder } from "./recorder/voice-recorder.ts";

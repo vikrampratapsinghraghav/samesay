@@ -211,6 +211,19 @@ export class MockBackend {
         if (!username) throw notFound("Person");
         return this.findPerson(username);
       }),
+    searchPeople: (query) =>
+      this.wait(() => {
+        const q = query.trim().toLowerCase();
+        const starts = (p: PublicPerson) =>
+          p.username.startsWith(q) ||
+          p.name
+            .toLowerCase()
+            .split(/\s+/)
+            .some((word) => word.startsWith(q));
+        return [...PEOPLE, ...STRANGERS]
+          .filter((p) => !this.blocked.has(p.id) && starts(p))
+          .slice(0, 10);
+      }),
     openConversation: (username) =>
       this.wait(() => {
         const other = this.findPerson(username);

@@ -7,8 +7,8 @@ import { NotFoundError, ValidationError } from "../../errors/app-error.js";
 const NOBODY = "Nobody has that username";
 
 /**
- * Finds someone by exact username. There's no search or listing, so users can't be harvested.
- * Someone who blocked you looks exactly like nobody.
+ * Finds someone by exact username. Search (features/people-search) is capped and rate-limited,
+ * and there's no listing, so users can't be harvested. Someone who blocked you looks like nobody.
  */
 /**
  * Finds someone by their full phone number, with the same rule: blocked looks like nobody.

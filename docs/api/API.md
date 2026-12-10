@@ -74,7 +74,8 @@ A guest who signs in with a phone number keeps the same user id (Supabase `linkI
 
 | | Endpoint | Returns |
 |---|---|---|
-| ✅ | `GET /api/people/:username` | `{ person: PublicPerson }`; 404 unknown. There's no search or listing |
+| ✅ | `GET /api/people/search?q=` | `{ people: PublicPerson[] }`: at most 10 people whose name (any word) or username starts with `q`. 3–40 characters with at least one letter, else 400 (never a phone number). Leaves out you, blocked people (either way), deleted, guest and placeholder accounts. 120 searches an hour (429); guests can't search. Without `q` it is `GET /api/people/search`, the person named "search" |
+| ✅ | `GET /api/people/:username` | `{ person: PublicPerson }`; 404 unknown |
 
 `PublicPerson = { id, name, username, lang, lastSeenAt }` (`publicPersonSchema`). ✅ `lastSeenAt` (iso or null) moves forward on any signed-in request, at most once a minute.
 

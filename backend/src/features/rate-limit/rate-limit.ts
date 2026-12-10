@@ -36,11 +36,39 @@ export function createPhoneLookupLimit({
 }: {
   store: Pick<RateLimitStore, "take">;
 }): QuotaStore {
+  return createKeyedLimit("phone-lookup", PHONE_LOOKUP_LIMITS, store);
+}
+
+/**
+ * Searching people by name, per person per hour. The app waits for a pause in typing, so a
+ * real search costs a few; this stops anyone paging through everyone. Guests get none.
+ */
+export const PEOPLE_SEARCH_LIMITS = {
+  user: { max: 120, windowSeconds: 3600 },
+  guest: { max: 0, windowSeconds: 3600 },
+} as const;
+
+export function createPeopleSearchLimit({
+  store,
+}: {
+  store: Pick<RateLimitStore, "take">;
+}): QuotaStore {
+  return createKeyedLimit("people-search", PEOPLE_SEARCH_LIMITS, store);
+}
+
+type Limits = Record<"user" | "guest", { max: number; windowSeconds: number }>;
+
+/** A count of its own (`<prefix>:<user>`), apart from the API limit; a max of 0 always refuses. */
+function createKeyedLimit(
+  prefix: string,
+  limits: Limits,
+  store: Pick<RateLimitStore, "take">,
+): QuotaStore {
   return {
     async consume(principal) {
-      const { max, windowSeconds } = PHONE_LOOKUP_LIMITS[principal.kind];
+      const { max, windowSeconds } = limits[principal.kind];
       if (max === 0) return { allowed: false };
-      const left = await store.take(`phone-lookup:${principal.userId}`, max, windowSeconds);
+      const left = await store.take(`${prefix}:${principal.userId}`, max, windowSeconds);
       return left >= 0 ? { allowed: true, remaining: left } : { allowed: false };
     },
   };

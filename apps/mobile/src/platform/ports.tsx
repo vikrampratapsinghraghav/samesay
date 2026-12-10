@@ -3,6 +3,7 @@ import type { HapticsPort } from "./haptics/haptics.ts";
 import type { NetworkPort } from "./network/network.ts";
 import type { NotificationsPort } from "./notifications/message-push.ts";
 import type { VoiceRecorder } from "./recorder/voice-recorder.ts";
+import type { SharePort } from "./share/share.ts";
 
 /**
  * Every native capability features may use, behind an interface. The app shell builds the real
@@ -14,6 +15,7 @@ export type Ports = {
   notifications: NotificationsPort;
   /** A new random UUID, e.g. a message's clientId so a resend never doubles it. */
   newId: () => string;
+  share: SharePort;
   /** A hook: expo-audio ties the recorder to the component using it. Same function for the app's life. */
   useVoiceRecorder: () => VoiceRecorder;
 };

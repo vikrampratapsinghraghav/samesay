@@ -58,6 +58,15 @@ describe("MockBackend", () => {
     expect(ticks).toHaveBeenCalledOnce();
   });
 
+  it("searches people by name or username, leaving out blocked people", async () => {
+    backend = new MockBackend({ latencyMs: 0 });
+    expect((await backend.api.searchPeople("oyd")).map((p) => p.name)).toEqual(["Oydin opa"]);
+    expect((await backend.api.searchPeople("opa")).map((p) => p.username)).toEqual(["oydin"]);
+    const [oydin] = await backend.api.searchPeople("oydin");
+    await backend.api.block(oydin?.id ?? "");
+    expect(await backend.api.searchPeople("oydin")).toEqual([]);
+  });
+
   it("answers unknown people with 404", async () => {
     backend = new MockBackend({ latencyMs: 0 });
     await expect(backend.api.getPerson("nobody")).rejects.toMatchObject({
