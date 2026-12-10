@@ -1,0 +1,13 @@
+# Send a message to Dad (Uzbek) and see it translated.
+appId: com.vikrampratap.voicebridge
+---
+- launchApp:
+    clearState: true
+- tapOn: "Dad"
+- tapOn: "Message"
+- inputText: "How are you?"
+- tapOn: "Send"
+- assertVisible: "How are you?"
+- extendedWaitUntil:
+    visible: "Qalaysiz?"
+    timeout: 15000

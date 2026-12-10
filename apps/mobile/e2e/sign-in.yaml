@@ -1,0 +1,17 @@
+# Sign out, then sign in with the Uzbek test number and the test code.
+appId: com.vikrampratap.voicebridge
+---
+- launchApp:
+    clearState: true
+- tapOn: "Settings"
+- tapOn: "Sign out"
+- tapOn: "I have an account"
+- tapOn: "Phone number"
+- inputText: "900000001"
+- tapOn: "Send code"
+- tapOn: "6-digit code"
+- inputText: "123456"
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Chats"
+    timeout: 15000

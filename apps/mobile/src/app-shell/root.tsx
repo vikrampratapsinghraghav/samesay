@@ -10,7 +10,7 @@ import { useGate } from "./session.tsx";
 
 /** Services and native ports, built once for the life of the app. */
 export function AppRoot({ children }: { children: ReactNode }) {
-  const [ports] = useState(createNativePorts);
+  const [ports] = useState(() => createNativePorts({ mock: env.mode === "mock" }));
   const [services] = useState(() =>
     createAppServices(env, {
       push: pushTokensFrom([ports.notifications.token, ports.calls.callKit.voipToken]),

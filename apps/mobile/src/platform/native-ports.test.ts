@@ -23,3 +23,19 @@ describe("createNativePorts notifications", () => {
     expect(typeof ports.calls.media.join).toBe("function");
   });
 });
+
+describe("createNativePorts in mock mode", () => {
+  it("joins calls with in-memory media instead of LiveKit", async () => {
+    const ports = createNativePorts({ mock: true });
+    const room = await ports.calls.media.join({
+      url: "wss://mock.livekit.invalid",
+      token: "mock-livekit-token",
+      me: "me",
+      video: false,
+      translate: true,
+      onEvent: () => undefined,
+    });
+    await room.setMic(false);
+    expect(room.video("local")).toBeNull();
+  });
+});

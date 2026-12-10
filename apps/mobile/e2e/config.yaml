@@ -1,0 +1,4 @@
+# Maestro runs every flow in this folder against a simulator build made with
+# EXPO_PUBLIC_API_MODE=mock (docs/adr/0008-e2e-against-the-mock-backend.md).
+flows:
+  - "*.yaml"

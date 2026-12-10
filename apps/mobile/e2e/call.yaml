@@ -1,0 +1,17 @@
+# Start a voice call to Dad; the mock backend answers it, then hang up.
+appId: com.vikrampratap.voicebridge
+---
+- launchApp:
+    clearState: true
+- tapOn: "Dad"
+- tapOn: "Voice call"
+- extendedWaitUntil:
+    visible: "End"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "0:0[0-9]"
+    timeout: 20000
+- tapOn: "End"
+- extendedWaitUntil:
+    visible: "Back to chat"
+    timeout: 15000

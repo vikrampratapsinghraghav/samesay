@@ -1,0 +1,93 @@
+name: Mobile CI
+# Checks the React Native app (apps/mobile), then builds it for the iOS simulator against the
+# in-memory mock backend and runs the Maestro flows in apps/mobile/e2e (sign-in, chat with
+# translation, search, call start). No secrets: the mock build talks to no server.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      [
+        "apps/mobile/**",
+        "packages/**",
+        ".github/workflows/mobile-ci.yml",
+        "pnpm-lock.yaml",
+      ]
+  push:
+    branches: [feat/mobile-rn]
+    paths:
+      [
+        "apps/mobile/**",
+        "packages/**",
+        ".github/workflows/mobile-ci.yml",
+        "pnpm-lock.yaml",
+      ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: macos-15
+    timeout-minutes: 75
+    env:
+      EXPO_PUBLIC_API_MODE: mock
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: "26"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check the app (architecture, lint, format, types, tests)
+        run: pnpm --filter @samesay/mobile verify
+
+      - name: Generate the iOS project
+        working-directory: apps/mobile
+        env:
+          CI: "1"
+        run: npx expo prebuild --platform ios --clean
+
+      # Release bundles the JavaScript into the app, so no Metro server is needed.
+      - name: Build for the simulator
+        working-directory: apps/mobile/ios
+        run: |
+          set -o pipefail
+          xcodebuild -workspace Samesay.xcworkspace -scheme Samesay -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO build -quiet
+
+      - name: Start a simulator and install the app
+        run: |
+          UDID=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices[] | .[] | select(.name | startswith("iPhone"))][0].udid')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/Samesay.app"
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run the Maestro flows
+        run: maestro --device "$UDID" test apps/mobile/e2e --format junit --output "$RUNNER_TEMP/maestro.xml"
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-results
+          path: |
+            ${{ runner.temp }}/maestro.xml
+            ~/.maestro/tests
+          if-no-files-found: ignore

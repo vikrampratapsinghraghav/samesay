@@ -1,0 +1,11 @@
+# Find someone you haven't chatted with by the start of their name.
+appId: com.vikrampratap.voicebridge
+---
+- launchApp:
+    clearState: true
+- tapOn: "New chat"
+- tapOn: "Name, username or phone"
+- inputText: "zar"
+- extendedWaitUntil:
+    visible: "Zarina"
+    timeout: 15000
