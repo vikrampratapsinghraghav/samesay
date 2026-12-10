@@ -1,7 +1,7 @@
 import { useMe } from "@samesay/core";
-import { screen } from "@testing-library/react-native";
+import { screen, waitFor } from "@testing-library/react-native";
 import { Text } from "react-native";
-import { createTestServices, renderApp } from "./testing.tsx";
+import { createTestServices, renderApp, renderAppHook } from "./testing.tsx";
 
 function Name() {
   const me = useMe();
@@ -19,5 +19,14 @@ describe("renderApp", () => {
       services: createTestServices({ newAccount: true }),
     });
     expect(await screen.findByText("Guest")).toBeOnTheScreen();
+  });
+});
+
+describe("renderAppHook", () => {
+  it("runs a hook with the app's services", async () => {
+    const { result } = await renderAppHook(() => useMe());
+    await waitFor(() => {
+      expect(result.current.data?.username).toBe("vikram");
+    });
   });
 });

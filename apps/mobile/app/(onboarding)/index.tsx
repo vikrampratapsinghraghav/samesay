@@ -1,3 +1,5 @@
-import { AuthScreen } from "../../src/features/auth/index.ts";
+import { ProfileScreen } from "../../src/features/profile/index.ts";
 
-export default AuthScreen;
+export default function Profile() {
+  return <ProfileScreen mode="onboarding" />;
+}

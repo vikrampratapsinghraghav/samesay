@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type { HapticsPort } from "./haptics/haptics.ts";
 import type { NetworkPort } from "./network/network.ts";
+import type { VoiceRecorder } from "./recorder/voice-recorder.ts";
 
 /**
  * Every native capability features may use, behind an interface. The app shell builds the real
@@ -9,6 +10,8 @@ import type { NetworkPort } from "./network/network.ts";
 export type Ports = {
   haptics: HapticsPort;
   network: NetworkPort;
+  /** A hook: expo-audio ties the recorder to the component using it. Same function for the app's life. */
+  useVoiceRecorder: () => VoiceRecorder;
 };
 
 const PortsContext = createContext<Ports | null>(null);

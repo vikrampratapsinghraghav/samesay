@@ -3,3 +3,11 @@
 import mockSafeAreaContext from "react-native-safe-area-context/jest/mock";
 
 jest.mock("react-native-safe-area-context", () => mockSafeAreaContext);
+
+// expo-audio needs its native module at import; tests use the fake recorder port instead.
+jest.mock("expo-audio", () => ({
+  RecordingPresets: { HIGH_QUALITY: {} },
+  requestRecordingPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true })),
+  setAudioModeAsync: jest.fn(() => Promise.resolve()),
+  useAudioRecorder: jest.fn(),
+}));

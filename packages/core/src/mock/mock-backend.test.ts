@@ -13,6 +13,7 @@ describe("MockBackend", () => {
     const me = await backend.api.getMe();
     expect(me.name).toBe("Guest");
     expect(me.username).toMatch(/^u[0-9a-f]{12,}$/);
+    expect(await backend.api.getVoice()).toBeNull();
   });
 
   it("lists the seeded chats, newest first, with unread counts", async () => {

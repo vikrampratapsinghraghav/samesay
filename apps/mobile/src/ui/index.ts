@@ -9,6 +9,7 @@ export { Icon, type IconName } from "./primitives/icon.tsx";
 export { IconButton } from "./primitives/icon-button.tsx";
 export { ListRow } from "./primitives/list-row.tsx";
 export { Screen } from "./primitives/screen.tsx";
+export { SelectField } from "./primitives/select-field.tsx";
 export { Sheet } from "./primitives/sheet.tsx";
 export { EmptyState, Loading, ScreenError } from "./primitives/states.tsx";
 export { SwitchRow } from "./primitives/switch-row.tsx";

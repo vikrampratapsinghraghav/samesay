@@ -31,7 +31,7 @@ const notFound = (what: string) =>
  */
 export class MockBackend {
   private me: Me;
-  private voice: Voice = { status: "ready", createdAt: new Date().toISOString() };
+  private voice: Voice;
   private features: Features = { calls: true, translation: true, voiceCloning: true };
   private blocked = new Map<string, PublicPerson>();
   private readonly devices = new Map<string, DeviceRegistration>();
@@ -51,6 +51,9 @@ export class MockBackend {
     this.me = options.newAccount
       ? { ...ME, name: "Guest", username: "u0a1b2c3d4e5f6", hasVoice: false }
       : { ...ME };
+    this.voice = options.newAccount
+      ? null
+      : { status: "ready", createdAt: new Date().toISOString() };
   }
 
   private wait<T>(value: () => T): Promise<T> {

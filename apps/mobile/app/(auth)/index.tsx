@@ -1,3 +1,3 @@
-import { AuthScreen } from "../../src/features/auth/index.ts";
+import { WelcomeScreen } from "../../src/features/auth/index.ts";
 
-export default AuthScreen;
+export default WelcomeScreen;
