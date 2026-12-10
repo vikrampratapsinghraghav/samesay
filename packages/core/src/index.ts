@@ -13,6 +13,7 @@ export * from "./api/supabase-live-events.ts";
 export * from "./lib/format-time.ts";
 export * from "./lib/languages.ts";
 export * from "./lib/phone.ts";
+export * from "./lib/profile.ts";
 export * from "./lib/push.ts";
 export * from "./queries/calls.ts";
 export * from "./queries/chats.ts";

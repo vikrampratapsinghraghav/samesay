@@ -4,6 +4,8 @@ English ⇄ Uzbek chat and calls, each person heard in their own language and vo
 
 ## Layout
 - pnpm workspace. `backend/`: Hono + TypeScript API on Node 24. `translator/`: LiveKit agent that interprets each call (speech to text → Claude → voice), dispatched by the backend when a call is answered. `packages/contracts/`: what backend, translator and apps agree on (agent name, dispatch metadata, LiveKit identity, data topics); change it there, never copy it.
+- `apps/mobile/`: the native iPhone app (React Native + Expo SDK 58, version 2.0.0, same app id). Rules: `apps/mobile/CLAUDE.md`, `ARCHITECTURE.md`, `DESIGN.md`; decisions in `docs/adr/`.
+- `packages/core/`: what the apps share and is not UI: API client, sign-in, live events, TanStack Query hooks, helpers, mock backend. No React Native or DOM imports.
 - `app/`: the Samesay app (React + Vite + TypeScript, wrapped for iPhone and Android with Capacitor 8; app id `com.vikrampratap.voicebridge`). Design: `docs/design/08-app.md`; folders `src/screens`, `src/calls`, `src/api`, `src/lib`; env vars documented in `app/.env.example`.
 - Read `backend/ARCHITECTURE.md` before any backend change: layers, features, shared code, naming, enforcement, pipeline, error contract, fail-closed rules.
 - Structure rules live in `backend/architecture.js` (single source of truth); ESLint and `check:architecture` read it.
@@ -13,6 +15,7 @@ English ⇄ Uzbek chat and calls, each person heard in their own language and vo
 ## Commands
 - `pnpm --filter @samesay/backend dev`: run locally
 - `pnpm --filter @samesay/translator dev`: run the translator against LiveKit Cloud (needs `translator/.env`)
+- `pnpm --filter @samesay/mobile verify` / `new:feature <name>` / `prebuild`: the native app (see `apps/mobile/CLAUDE.md`)
 - `pnpm --filter @samesay/app dev`: run the app in a browser (needs `app/.env.local`)
 - `pnpm --filter @samesay/app cap:sync`: build the app and copy it into the iOS and Android projects
 - `pnpm --filter @samesay/app exec cap open ios` / `cap open android`: open the native project in Xcode / Android Studio

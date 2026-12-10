@@ -8,6 +8,13 @@ afterEach(() => {
 });
 
 describe("MockBackend", () => {
+  it("can start as a brand-new account that still needs a name and username", async () => {
+    backend = new MockBackend({ latencyMs: 0, newAccount: true });
+    const me = await backend.api.getMe();
+    expect(me.name).toBe("Guest");
+    expect(me.username).toMatch(/^u[0-9a-f]{12,}$/);
+  });
+
   it("lists the seeded chats, newest first, with unread counts", async () => {
     backend = new MockBackend({ latencyMs: 0 });
     const chats = await backend.api.listConversations();

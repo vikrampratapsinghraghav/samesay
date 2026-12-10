@@ -30,7 +30,7 @@ const notFound = (what: string) =>
  * Shapes follow docs/api/API.md; the other person answers, types and picks up calls by itself.
  */
 export class MockBackend {
-  private me: Me = { ...ME };
+  private me: Me;
   private voice: Voice = { status: "ready", createdAt: new Date().toISOString() };
   private features: Features = { calls: true, translation: true, voiceCloning: true };
   private blocked = new Map<string, PublicPerson>();
@@ -41,8 +41,17 @@ export class MockBackend {
   private online: ReadonlySet<string> = new Set();
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
-  /** latencyMs: how long each answer takes; replyMs: how long until the other person writes back. */
-  constructor(private readonly options: { latencyMs?: number; replyMs?: number } = {}) {}
+  /**
+   * latencyMs: how long each answer takes; replyMs: how long until the other person writes back;
+   * newAccount: start as someone who just signed in (placeholder name and username).
+   */
+  constructor(
+    private readonly options: { latencyMs?: number; replyMs?: number; newAccount?: boolean } = {},
+  ) {
+    this.me = options.newAccount
+      ? { ...ME, name: "Guest", username: "u0a1b2c3d4e5f6", hasVoice: false }
+      : { ...ME };
+  }
 
   private wait<T>(value: () => T): Promise<T> {
     return new Promise((resolve, reject) => {
