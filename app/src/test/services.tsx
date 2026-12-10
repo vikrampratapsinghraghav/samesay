@@ -1,10 +1,9 @@
+import { createNoPush } from "@samesay/core";
+import { MockBackend, createMockAuth } from "@samesay/core/mock";
 import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { createMockAuth } from "../api/auth.ts";
 import { createFakeMedia } from "../calls/fake-media.ts";
-import { createNoPush } from "../lib/push.ts";
 import { createFakeRecorder } from "../lib/recorder.ts";
-import { MockBackend } from "../api/mock-backend.ts";
 import { ServicesProvider } from "../api/provider.tsx";
 import type { Services } from "../api/services.ts";
 import { NavProvider, type Route } from "../lib/nav.tsx";
@@ -14,6 +13,7 @@ export function mockServices(): Services {
   const mock = new MockBackend({ latencyMs: 0, replyMs: 50 });
   return {
     api: mock.api,
+    deviceId: () => "test-device",
     auth: createMockAuth(),
     live: mock.events,
     media: createFakeMedia(),

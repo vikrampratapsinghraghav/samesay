@@ -1,6 +1,6 @@
+import { useBlockToggle, useReport } from "@samesay/core";
 import type { PublicPerson } from "@samesay/contracts";
 import { useId, useState } from "react";
-import { useBlockToggle, useReport } from "../api/hooks/safety.ts";
 import type { ReportReason } from "@samesay/contracts";
 import { Alert } from "../components/ui/alert.tsx";
 import { Button } from "../components/ui/button.tsx";

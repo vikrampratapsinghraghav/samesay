@@ -1,3 +1,11 @@
+import {
+  languageName,
+  useDeleteAccount,
+  useFeatures,
+  useMe,
+  useSignOut,
+  useVoice,
+} from "@samesay/core";
 import { useState } from "react";
 import { Alert } from "../components/ui/alert.tsx";
 import { Button } from "../components/ui/button.tsx";
@@ -14,11 +22,7 @@ import { Sheet } from "../components/ui/sheet.tsx";
 import { SkeletonBar } from "../components/ui/skeleton.tsx";
 import { TabBar } from "../components/ui/tab-bar.tsx";
 import { Toast } from "../components/ui/toast.tsx";
-import { useDeleteAccount, useFeatures, useMe } from "../api/hooks/me.ts";
-import { useVoice } from "../api/hooks/voice.ts";
-import { useSignOut } from "../api/hooks/devices.ts";
 import { useServices } from "../api/provider.tsx";
-import { languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";
 import styles from "./settings-screen.module.css";
 

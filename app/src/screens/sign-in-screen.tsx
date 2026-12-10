@@ -1,3 +1,4 @@
+import { COUNTRIES, type ParsedPhone, countryByCode, isApiError, parsePhone } from "@samesay/core";
 import { useState, type SyntheticEvent } from "react";
 import { Alert } from "../components/ui/alert.tsx";
 import { Button } from "../components/ui/button.tsx";
@@ -6,10 +7,8 @@ import { Header } from "../components/ui/header.tsx";
 import { IconButton } from "../components/ui/icon-button.tsx";
 import { PhoneInput } from "../components/ui/phone-input.tsx";
 import styles from "./form-screen.module.css";
-import { isApiError } from "../api/errors.ts";
 import { useServices } from "../api/provider.tsx";
 import { useNav } from "../lib/nav.tsx";
-import { COUNTRIES, countryByCode, parsePhone, type ParsedPhone } from "../lib/phone.ts";
 
 export const SIGN_IN_STATES = ["default", "sending", "invalid", "offline"] as const;
 type SignInState = (typeof SIGN_IN_STATES)[number];

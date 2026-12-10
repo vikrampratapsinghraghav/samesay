@@ -1,3 +1,4 @@
+import { PEOPLE } from "@samesay/core/mock";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
   Bubble,
@@ -18,7 +19,6 @@ import { LoadingHistory } from "./chat-loading.tsx";
 import { LOAD_FAILED } from "./chat-copy.ts";
 import { LiveChat } from "./live-chat.tsx";
 import { ChatSafety } from "./safety-sheets.tsx";
-import { PEOPLE } from "../api/mock-data.ts";
 import { useApiMode } from "../api/provider.tsx";
 import { useNav } from "../lib/nav.tsx";
 import styles from "./chat-screen.module.css";

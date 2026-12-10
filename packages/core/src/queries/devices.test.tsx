@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { mockServices, renderWithServices } from "../../test/services.tsx";
-import type { PushToken } from "../../lib/push.ts";
+import { mockServices, renderWithServices } from "../test/render.tsx";
+import type { PushToken } from "../lib/push.ts";
 import { usePushRegistration, useSignOut } from "./devices.ts";
 
 const VOIP: PushToken = {

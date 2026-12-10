@@ -1,8 +1,8 @@
 /** The call room: real audio and video while you're in a call (docs/design/16-call-media.md). */
+import { isApiError } from "@samesay/core";
 import type { PublicCall } from "@samesay/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { mediaProblem, type CallRoom, type RoomState } from "../../calls/call-media.ts";
-import { isApiError } from "../errors.ts";
 import { useServices } from "../provider.tsx";
 
 export type CallRoomView = {

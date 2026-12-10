@@ -35,6 +35,12 @@ export type Voice = MyVoice["voice"];
 /** A phone to send pushes to: one of its push tokens plus this install's id. */
 export type DeviceRegistration = PushToken & { deviceId: string };
 
+/**
+ * A voice recording to upload: a Blob on the web, or a file on the phone (React Native's
+ * FormData takes `{ uri, name, type }` for files).
+ */
+export type VoiceUpload = Blob | { uri: string; name: string; type: string };
+
 export type TimelinePage = { before?: string; after?: string; limit?: number };
 
 /** Every endpoint in docs/api/API.md. Live and mock implementations both satisfy this. */
@@ -45,7 +51,7 @@ export type Api = {
   checkUsername: (username: string) => Promise<boolean>;
   setUsername: (username: string) => Promise<Me>;
   getVoice: () => Promise<Voice>;
-  uploadVoice: (audio: Blob) => Promise<Voice>;
+  uploadVoice: (audio: VoiceUpload) => Promise<Voice>;
   deleteVoice: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   // People (✅)
@@ -117,7 +123,8 @@ export function createLiveApi(http: Http): Api {
     getVoice: async () => (await http("GET", "/api/me/voice", { schema: myVoiceSchema })).voice,
     uploadVoice: async (audio) => {
       const form = new FormData();
-      form.append("audio", audio);
+      // React Native's FormData sends a `{ uri, name, type }` file; the DOM types only know Blob.
+      form.append("audio", audio as Blob);
       form.append("consent", "true");
       // A recording can take a while to upload on a slow connection.
       const options = { form, schema: myVoiceSchema, timeoutMs: 60_000 };

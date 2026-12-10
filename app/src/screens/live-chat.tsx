@@ -1,17 +1,22 @@
-import type { TimelineItem } from "@samesay/contracts";
-import type { LocalMessage } from "../api/hooks/chats.ts";
-import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import {
+  type LocalMessage,
+  clockTime,
+  dayLabel,
+  languageName,
+  lastSeen,
   useConversations,
+  useFeatures,
+  useMe,
+  useOnlinePeople,
   useRetryTranslation,
   useSendMessage,
+  useStartCall,
   useTicks,
   useTimeline,
   useTyping,
-} from "../api/hooks/chats.ts";
-import { useFeatures, useMe } from "../api/hooks/me.ts";
-import { useOnlinePeople } from "../api/hooks/presence.ts";
-import { useStartCall } from "../api/hooks/calls.ts";
+} from "@samesay/core";
+import type { TimelineItem } from "@samesay/contracts";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { useServices } from "../api/provider.tsx";
 import { Bubble, MessageList } from "../components/ui/bubble.tsx";
 import { ChatHeader } from "../components/ui/chat-header.tsx";
@@ -21,8 +26,6 @@ import { EmptyState } from "../components/ui/empty-state.tsx";
 import { LanguageBar } from "../components/ui/language-bar.tsx";
 import { OfflineBar } from "../components/ui/offline-bar.tsx";
 import { Alert } from "../components/ui/alert.tsx";
-import { clockTime, dayLabel, lastSeen } from "../lib/format-time.ts";
-import { languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";
 import { useOnline } from "../lib/online.ts";
 import { ChatSafety } from "./safety-sheets.tsx";

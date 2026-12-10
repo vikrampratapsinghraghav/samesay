@@ -1,10 +1,10 @@
+import { countryByCode } from "@samesay/core";
 import { useState } from "react";
 import { CodeInput } from "../../components/ui/code-input.tsx";
 import { Field } from "../../components/ui/field.tsx";
 import { Input } from "../../components/ui/input.tsx";
 import { PhoneInput } from "../../components/ui/phone-input.tsx";
 import { Switch } from "../../components/ui/switch.tsx";
-import { countryByCode } from "../../lib/phone.ts";
 import styles from "./section.module.css";
 
 /** Inputs, code boxes, switches. */

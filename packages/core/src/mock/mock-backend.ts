@@ -4,9 +4,9 @@ import type {
   PublicMessage,
   PublicPerson,
 } from "@samesay/contracts";
-import type { Api, DeviceRegistration, Voice } from "./endpoints.ts";
-import { ApiError } from "./errors.ts";
-import { Hub, type LiveEvents, type MemberUpdate } from "./live-events.ts";
+import type { Api, DeviceRegistration, Voice } from "../api/endpoints.ts";
+import { ApiError } from "../api/errors.ts";
+import { Hub, type LiveEvents, type MemberUpdate } from "../api/live-events.ts";
 import { ME, PEOPLE, STRANGERS, mockCall, mockMessage, translate } from "./mock-data.ts";
 import { seedConversations, type MockConversation } from "./mock-seed.ts";
 import type { Features, Me } from "@samesay/contracts";

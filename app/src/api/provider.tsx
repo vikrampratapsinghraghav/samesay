@@ -1,26 +1,10 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createContext, useContext, useState, type ReactNode } from "react";
-import { isApiError } from "./errors.ts";
+import { CoreServicesProvider } from "@samesay/core";
+import { createContext, useContext, type ReactNode } from "react";
 import type { Services } from "./services.ts";
 
 const ServicesContext = createContext<Services | null>(null);
 
-/** Retry network blips, never a 4xx (the answer won't change). */
-function shouldRetry(failures: number, error: unknown): boolean {
-  if (isApiError(error) && error.status >= 400 && error.status < 500) return false;
-  return failures < 2;
-}
-
-export function makeQueryClient() {
-  return new QueryClient({
-    defaultOptions: {
-      queries: { retry: shouldRetry, staleTime: 10_000 },
-      mutations: { retry: false },
-    },
-  });
-}
-
-/** Gives screens the API, auth and live updates, plus a query cache. */
+/** Gives screens the API, auth and live updates (through @samesay/core), plus a query cache. */
 export function ServicesProvider({
   services,
   children,
@@ -28,14 +12,14 @@ export function ServicesProvider({
   services: Services;
   children: ReactNode;
 }) {
-  const [queryClient] = useState(makeQueryClient);
   return (
     <ServicesContext value={services}>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      <CoreServicesProvider services={services}>{children}</CoreServicesProvider>
     </ServicesContext>
   );
 }
 
+/** The app's services: core's plus the web-only ones (recorder, call media, mock backend). */
 export function useServices(): Services {
   const services = useContext(ServicesContext);
   if (!services) throw new Error("useServices needs a ServicesProvider above it");

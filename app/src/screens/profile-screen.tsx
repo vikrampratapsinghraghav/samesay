@@ -1,3 +1,4 @@
+import { isApiError, useMe, useSetUsername, useUpdateMe } from "@samesay/core";
 import { useState, type SyntheticEvent } from "react";
 import type { Me } from "@samesay/contracts";
 import { Alert } from "../components/ui/alert.tsx";
@@ -6,8 +7,6 @@ import { Field } from "../components/ui/field.tsx";
 import { Header } from "../components/ui/header.tsx";
 import { IconButton } from "../components/ui/icon-button.tsx";
 import { Input } from "../components/ui/input.tsx";
-import { isApiError } from "../api/errors.ts";
-import { useMe, useSetUsername, useUpdateMe } from "../api/hooks/me.ts";
 import { useNav } from "../lib/nav.tsx";
 import form from "./form-screen.module.css";
 

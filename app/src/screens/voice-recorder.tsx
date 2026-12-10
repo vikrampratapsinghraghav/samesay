@@ -1,10 +1,9 @@
+import { duration, useVoice, useVoiceChange } from "@samesay/core";
 import { useEffect, useRef, useState } from "react";
-import { useVoice, useVoiceChange } from "../api/hooks/voice.ts";
 import { useServices } from "../api/provider.tsx";
 import { Alert } from "../components/ui/alert.tsx";
 import { Button } from "../components/ui/button.tsx";
 import { Icon } from "../design/icon.tsx";
-import { duration } from "../lib/format-time.ts";
 import { isMicDenied, type RecordingSession } from "../lib/recorder.ts";
 import styles from "./setup-screen.module.css";
 

@@ -1,3 +1,4 @@
+import { isApiError } from "@samesay/core";
 import { useEffect, useState } from "react";
 import { Alert } from "../components/ui/alert.tsx";
 import { Button } from "../components/ui/button.tsx";
@@ -7,7 +8,6 @@ import { IconButton } from "../components/ui/icon-button.tsx";
 import styles from "./form-screen.module.css";
 import { useServices } from "../api/provider.tsx";
 import { useNav } from "../lib/nav.tsx";
-import { isApiError } from "../api/errors.ts";
 
 export const ENTER_CODE_STATES = ["default", "wrong", "expired", "sending"] as const;
 type EnterCodeState = (typeof ENTER_CODE_STATES)[number];

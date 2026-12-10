@@ -1,8 +1,7 @@
 /** Push: register this phone after sign-in, forget it on sign-out. */
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { deviceId } from "../../lib/device-id.ts";
-import { useServices } from "../provider.tsx";
+import { useServices } from "./provider.tsx";
 
 /**
  * Registers this phone's push tokens once per signed-in account. `signInMark` is anything that
@@ -10,7 +9,7 @@ import { useServices } from "../provider.tsx";
  * Never fails loudly: without push the app still works while it's open.
  */
 export function usePushRegistration(signInMark?: unknown) {
-  const { api, auth, push } = useServices();
+  const { api, auth, push, deviceId } = useServices();
   const doneFor = useRef<string | null>(null);
   useEffect(() => {
     const userId = auth.userId();
@@ -25,7 +24,7 @@ export function usePushRegistration(signInMark?: unknown) {
         // Try again next launch.
         doneFor.current = null;
       });
-  }, [api, auth, push, signInMark]);
+  }, [api, auth, push, deviceId, signInMark]);
 }
 
 /** Forgets this phone's push tokens (best effort), then signs out. */

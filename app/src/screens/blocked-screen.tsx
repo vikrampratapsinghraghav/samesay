@@ -1,6 +1,6 @@
+import { useBlockToggle, useBlocks } from "@samesay/core";
+import { PEOPLE } from "@samesay/core/mock";
 import type { PublicPerson } from "@samesay/contracts";
-import { useBlocks, useBlockToggle } from "../api/hooks/safety.ts";
-import { PEOPLE } from "../api/mock-data.ts";
 import { Alert } from "../components/ui/alert.tsx";
 import { Avatar } from "../components/ui/avatar.tsx";
 import { Button } from "../components/ui/button.tsx";

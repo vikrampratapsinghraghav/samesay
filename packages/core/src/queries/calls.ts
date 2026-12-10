@@ -1,8 +1,7 @@
 /** Calls: the Calls tab, one call kept current, and call actions. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { deviceId } from "../../lib/device-id.ts";
-import { useServices } from "../provider.tsx";
+import { useServices } from "./provider.tsx";
 import { keys } from "./keys.ts";
 
 /** The Calls tab: recent calls across every chat, refreshed when a call changes. */
@@ -36,7 +35,7 @@ export function useCall(callId: string) {
 
 /** Runs a call action (answer, decline, end…) and stores the call it returns. */
 export function useCallAction(callId: string) {
-  const { api } = useServices();
+  const { api, deviceId } = useServices();
   const client = useQueryClient();
   return useMutation({
     mutationFn: (action: "answer" | "decline" | "cancel" | "end") => {

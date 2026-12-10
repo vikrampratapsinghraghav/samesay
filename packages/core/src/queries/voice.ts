@@ -1,6 +1,7 @@
 /** Your cloned voice. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServices } from "../provider.tsx";
+import type { VoiceUpload } from "../api/endpoints.ts";
+import { useServices } from "./provider.tsx";
 import { keys } from "./keys.ts";
 
 /** Your cloned voice (null = standard voice); checks again every 10 s while it's being made. */
@@ -22,7 +23,7 @@ export function useVoiceChange() {
     void client.invalidateQueries({ queryKey: keys.me });
   };
   const upload = useMutation({
-    mutationFn: (audio: Blob) => api.uploadVoice(audio),
+    mutationFn: (audio: VoiceUpload) => api.uploadVoice(audio),
     onSuccess: (voice) => {
       client.setQueryData(keys.voice, voice);
       refresh();

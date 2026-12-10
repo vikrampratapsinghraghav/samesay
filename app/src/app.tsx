@@ -1,7 +1,5 @@
+import { useIncomingCalls, usePushRegistration, useStayOnline } from "@samesay/core";
 import { lazy, Suspense, useCallback, useEffect } from "react";
-import { useIncomingCalls } from "./api/hooks/calls.ts";
-import { usePushRegistration } from "./api/hooks/devices.ts";
-import { useStayOnline } from "./api/hooks/presence.ts";
 import { ServicesProvider, useServices } from "./api/provider.tsx";
 import { createServices, type Services } from "./api/services.ts";
 import { ScreenError } from "./components/screen-error.tsx";

@@ -1,3 +1,4 @@
+import { useConversations, useOnlinePeople } from "@samesay/core";
 import { Alert } from "../components/ui/alert.tsx";
 import { Button } from "../components/ui/button.tsx";
 import { ChatList, ChatRow, type LastMessage } from "../components/ui/chat-row.tsx";
@@ -7,8 +8,6 @@ import { IconButton } from "../components/ui/icon-button.tsx";
 import { OfflineBar } from "../components/ui/offline-bar.tsx";
 import { SkeletonList } from "../components/ui/skeleton.tsx";
 import { TabBar } from "../components/ui/tab-bar.tsx";
-import { useConversations } from "../api/hooks/chats.ts";
-import { useOnlinePeople } from "../api/hooks/presence.ts";
 import { useServices } from "../api/provider.tsx";
 import { useNav } from "../lib/nav.tsx";
 import { useOnline } from "../lib/online.ts";

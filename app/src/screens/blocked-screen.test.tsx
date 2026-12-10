@@ -1,8 +1,8 @@
+import { ApiError } from "@samesay/core";
+import { PEOPLE } from "@samesay/core/mock";
 import type { PublicPerson } from "@samesay/contracts";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "../api/errors.ts";
-import { PEOPLE } from "../api/mock-data.ts";
 import { mockServices, renderWithServices } from "../test/services.tsx";
 import { BlockedScreen } from "./blocked-screen.tsx";
 

@@ -2,8 +2,8 @@
 import type { PublicMessage, TimelineItem } from "@samesay/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import type { MemberUpdate } from "../live-events.ts";
-import { useServices } from "../provider.tsx";
+import type { MemberUpdate } from "../api/live-events.ts";
+import { useServices } from "./provider.tsx";
 import { keys } from "./keys.ts";
 
 /** A message the app is still sending, or failed to send (kept with its clientId to resend). */

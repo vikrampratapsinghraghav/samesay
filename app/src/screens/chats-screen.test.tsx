@@ -1,6 +1,6 @@
+import { networkError } from "@samesay/core";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { networkError } from "../api/errors.ts";
 import { mockServices, renderWithServices } from "../test/services.tsx";
 import { ChatsScreen } from "./chats-screen.tsx";
 

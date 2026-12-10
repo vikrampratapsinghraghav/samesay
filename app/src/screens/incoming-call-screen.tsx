@@ -1,12 +1,9 @@
+import { languageName, useCall, useCallAction, useConversations, useMe } from "@samesay/core";
 import { AnswerButtons } from "../components/ui/call-controls.tsx";
 import { Avatar } from "../components/ui/avatar.tsx";
 import { Button } from "../components/ui/button.tsx";
 import { Icon } from "../design/icon.tsx";
 import { useEffect } from "react";
-import { useCall, useCallAction } from "../api/hooks/calls.ts";
-import { useConversations } from "../api/hooks/chats.ts";
-import { useMe } from "../api/hooks/me.ts";
-import { languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";
 import { Alert } from "../components/ui/alert.tsx";
 import styles from "./incoming-call-screen.module.css";

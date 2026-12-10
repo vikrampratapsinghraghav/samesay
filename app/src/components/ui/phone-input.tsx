@@ -1,6 +1,6 @@
+import { COUNTRIES, type Country } from "@samesay/core";
 import { useId } from "react";
 import { Icon } from "../../design/icon.tsx";
-import { COUNTRIES, type Country } from "../../lib/phone.ts";
 import type { FieldControlProps } from "./field.tsx";
 import styles from "./phone-input.module.css";
 

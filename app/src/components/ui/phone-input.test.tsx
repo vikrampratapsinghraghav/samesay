@@ -1,6 +1,6 @@
+import { countryByCode } from "@samesay/core";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { countryByCode } from "../../lib/phone.ts";
 import { Field } from "./field.tsx";
 import { PhoneInput } from "./phone-input.tsx";
 

@@ -1,11 +1,14 @@
-import { useState } from "react";
 import {
+  isApiError,
+  languageName,
+  phoneSearch,
   useConversations,
+  useMe,
   useOpenConversation,
   usePerson,
   usePersonByPhone,
-} from "../api/hooks/chats.ts";
-import { useMe } from "../api/hooks/me.ts";
+} from "@samesay/core";
+import { useState } from "react";
 import { Alert } from "../components/ui/alert.tsx";
 import { Avatar } from "../components/ui/avatar.tsx";
 import { Button } from "../components/ui/button.tsx";
@@ -16,10 +19,7 @@ import { Input } from "../components/ui/input.tsx";
 import { SkeletonList } from "../components/ui/skeleton.tsx";
 import { Toast } from "../components/ui/toast.tsx";
 import { Icon } from "../design/icon.tsx";
-import { languageName } from "../lib/languages.ts";
-import { phoneSearch } from "../lib/phone.ts";
 import { useSettled } from "../lib/use-settled.ts";
-import { isApiError } from "../api/errors.ts";
 import { useNav } from "../lib/nav.tsx";
 import styles from "./new-chat-screen.module.css";
 

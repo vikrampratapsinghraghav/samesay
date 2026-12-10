@@ -1,12 +1,12 @@
+import { ApiError } from "@samesay/core";
+import { mockCall } from "@samesay/core/mock";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { PublicCall } from "@samesay/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFakeMedia } from "../../calls/fake-media.ts";
 import { mockServices, renderWithServices } from "../../test/services.tsx";
-import { ApiError } from "../errors.ts";
 import { ServicesProvider } from "../provider.tsx";
 import { NavProvider } from "../../lib/nav.tsx";
-import { mockCall } from "../mock-data.ts";
 import { useCallRoom } from "./call-room.ts";
 
 afterEach(cleanup);

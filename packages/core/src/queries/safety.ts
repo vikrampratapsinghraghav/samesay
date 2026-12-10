@@ -1,6 +1,6 @@
 /** Safety: blocking and reporting. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServices } from "../provider.tsx";
+import { useServices } from "./provider.tsx";
 import { keys } from "./keys.ts";
 
 /** People you blocked (Settings → Blocked people). */

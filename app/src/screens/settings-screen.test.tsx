@@ -1,6 +1,6 @@
+import { ApiError, networkError } from "@samesay/core";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, networkError } from "../api/errors.ts";
 import { mockServices, renderWithServices } from "../test/services.tsx";
 import { SettingsScreen } from "./settings-screen.tsx";
 

@@ -1,3 +1,4 @@
+import { LANGUAGES, languageName, useFeatures, useMe, useUpdateMe } from "@samesay/core";
 import { Alert } from "../components/ui/alert.tsx";
 import { Button } from "../components/ui/button.tsx";
 import { Field } from "../components/ui/field.tsx";
@@ -6,14 +7,12 @@ import { IconButton } from "../components/ui/icon-button.tsx";
 import { SelectButton } from "../components/ui/select-button.tsx";
 import { Icon } from "../design/icon.tsx";
 import { useState } from "react";
-import { useFeatures, useMe, useUpdateMe } from "../api/hooks/me.ts";
 import { VoiceRecorder } from "./voice-recorder.tsx";
 import {
   appLanguageSchema as languageSchema,
   type AppLanguage as Language,
 } from "@samesay/contracts";
 import { Sheet } from "../components/ui/sheet.tsx";
-import { LANGUAGES, languageName } from "../lib/languages.ts";
 import { useNav } from "../lib/nav.tsx";
 import form from "./form-screen.module.css";
 import styles from "./setup-screen.module.css";

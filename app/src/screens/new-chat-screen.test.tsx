@@ -1,6 +1,6 @@
+import { ApiError } from "@samesay/core";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "../api/errors.ts";
 import { mockServices, renderWithServices } from "../test/services.tsx";
 import { NewChatScreen } from "./new-chat-screen.tsx";
 

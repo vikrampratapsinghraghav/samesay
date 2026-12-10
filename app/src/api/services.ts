@@ -1,21 +1,21 @@
+import {
+  type CoreServices,
+  createHttp,
+  createLiveApi,
+  createNoPush,
+  createSupabaseAuth,
+  createSupabaseLiveEvents,
+} from "@samesay/core";
+import { MockBackend, createMockAuth } from "@samesay/core/mock";
 import type { CallMedia } from "../calls/call-media.ts";
 import { createFakeMedia } from "../calls/fake-media.ts";
 import { createBrowserRecorder, createFakeRecorder, type Recorder } from "../lib/recorder.ts";
-import { createNoPush, type PushTokens } from "../lib/push.ts";
 import { createSupabaseClient } from "../lib/supabase.ts";
-import { createMockAuth, createSupabaseAuth, type Auth } from "./auth.ts";
-import { createLiveApi, type Api } from "./endpoints.ts";
+import { deviceId } from "../lib/device-id.ts";
 import { readApiEnv } from "./env.ts";
-import { createHttp } from "./http.ts";
-import type { LiveEvents } from "./live-events.ts";
-import { MockBackend } from "./mock-backend.ts";
-import { createSupabaseLiveEvents } from "./supabase-live-events.ts";
 
 /** Everything screens talk to. Built once at start-up. */
-export type Services = {
-  api: Api;
-  auth: Auth;
-  live: LiveEvents;
+export type Services = CoreServices & {
   /** The in-memory backend; only used in mock mode (e.g. the "ring me" test call in Settings). */
   mock: MockBackend;
   mode: "mock" | "live";
@@ -23,8 +23,6 @@ export type Services = {
   recorder: Recorder;
   /** Call rooms: real audio and video in live mode. */
   media: CallMedia;
-  /** This phone's push tokens (none on the web until the native app supplies them). */
-  push: PushTokens;
 };
 
 /** Mock mode needs no settings; live mode needs VITE_API_URL and the Supabase vars. */
@@ -34,6 +32,7 @@ export function createServices(env: Record<string, unknown> = import.meta.env): 
   if (mode === "mock" || baseUrl === undefined) {
     return {
       api: mock.api,
+      deviceId,
       auth: createMockAuth(),
       live: mock.events,
       media: createFakeMedia(),
@@ -52,6 +51,7 @@ export function createServices(env: Record<string, unknown> = import.meta.env): 
   return {
     api,
     auth,
+    deviceId,
     live: createSupabaseLiveEvents(supabase, auth.userId),
     // LiveKit is large: load it when the first call starts, not with the app.
     media: {
