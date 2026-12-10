@@ -44,10 +44,10 @@ describe("API rate limit", () => {
 });
 
 describe("phone lookup limit", () => {
-  it("is its own hourly count: 30 for people, 5 for guests", async () => {
+  it("is its own hourly count: 30 for people, none for guests", async () => {
     expect(PHONE_LOOKUP_LIMITS).toEqual({
       user: { max: 30, windowSeconds: 3600 },
-      guest: { max: 5, windowSeconds: 3600 },
+      guest: { max: 0, windowSeconds: 3600 },
     });
     const taken: [string, number, number][] = [];
     const limit = createPhoneLookupLimit({
@@ -62,5 +62,21 @@ describe("phone lookup limit", () => {
       allowed: false,
     });
     expect(taken).toEqual([["phone-lookup:u1", 30, 3600]]);
+  });
+
+  it("refuses guests without counting anything", async () => {
+    let counted = false;
+    const limit = createPhoneLookupLimit({
+      store: {
+        take: () => {
+          counted = true;
+          return Promise.resolve(10);
+        },
+      },
+    });
+    await expect(limit.consume({ userId: "g1", kind: "guest" }, 1)).resolves.toEqual({
+      allowed: false,
+    });
+    expect(counted).toBe(false);
   });
 });

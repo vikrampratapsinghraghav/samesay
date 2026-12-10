@@ -6,7 +6,7 @@
  * The `schema_version()` this code needs. A migration the code depends on bumps both, so
  * /api/ready fails (503) while the database is behind instead of passing with tables missing.
  */
-export const REQUIRED_SCHEMA_VERSION = 1;
+export const REQUIRED_SCHEMA_VERSION = 2;
 
 export interface DatabaseHealth {
   /** Resolves when the database answers a trivial query; rejects otherwise. */
