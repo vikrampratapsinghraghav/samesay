@@ -41,4 +41,22 @@ describe("IncomingCallScreen", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Answered on another phone");
   });
+
+  it("reacts at once while answering: Answering…, and neither button takes another tap", async () => {
+    const services = mockServices();
+    const call = services.mock.simulateIncomingCall();
+    vi.spyOn(services.api, "answerCall").mockReturnValue(new Promise(() => undefined));
+    const decline = vi.spyOn(services.api, "declineCall");
+    renderWithServices(<IncomingCallScreen />, {
+      services,
+      route: { screen: "incoming-call", params: { callId: call.id } },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    const answering = await screen.findByRole("button", { name: "Answering…" });
+    expect(answering.hasAttribute("disabled")).toBe(true);
+    const declineButton = screen.getByRole("button", { name: "Decline" });
+    expect(declineButton.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(declineButton);
+    expect(decline).not.toHaveBeenCalled();
+  });
 });

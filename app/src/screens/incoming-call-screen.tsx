@@ -26,11 +26,13 @@ function Ringing({
   caller = MOCK_CALLER,
   onAccept,
   onDecline,
+  answering = false,
 }: {
   kind: "video" | "voice";
   caller?: Caller;
   onAccept?: () => void;
   onDecline?: () => void;
+  answering?: boolean;
 }) {
   const { go, back } = useNav();
   const callType = kind === "video" ? "Video call" : "Voice call";
@@ -49,6 +51,7 @@ function Ringing({
       </div>
       <AnswerButtons
         kind={kind}
+        answering={answering}
         onDecline={onDecline ?? back}
         onAccept={
           onAccept ??
@@ -117,6 +120,7 @@ function LiveIncoming({ callId }: { callId: string }) {
       <Ringing
         kind={c.type === "video" ? "video" : "voice"}
         caller={caller}
+        answering={action.isPending && action.variables === "answer"}
         onDecline={() => {
           // The declined call comes back and the effect above leaves the screen.
           action.mutate("decline");

@@ -70,26 +70,42 @@ type AnswerButtonsProps = {
   kind: "voice" | "video";
   onDecline: () => void;
   onAccept: () => void;
+  /** Answering: both buttons stop taking taps and Accept says so, so a slow network can't look dead. */
+  answering?: boolean;
   className?: string | undefined;
 };
 
 /** Incoming call: red Decline and green Accept, each with its word under it. */
-export function AnswerButtons({ kind, onDecline, onAccept, className }: AnswerButtonsProps) {
+export function AnswerButtons({
+  kind,
+  onDecline,
+  onAccept,
+  answering = false,
+  className,
+}: AnswerButtonsProps) {
   return (
     <div className={cx(styles.answer, className)}>
       <div className={styles.choice}>
-        <CallButton icon="end" label="Decline" tone="end" size="lg" onClick={onDecline} />
+        <CallButton
+          icon="end"
+          label="Decline"
+          tone="end"
+          size="lg"
+          disabled={answering}
+          onClick={onDecline}
+        />
         <span aria-hidden="true">Decline</span>
       </div>
       <div className={styles.choice}>
         <CallButton
           icon={kind === "video" ? "video" : "phone"}
-          label="Accept"
+          label={answering ? "Answering…" : "Accept"}
           tone="accept"
           size="lg"
+          disabled={answering}
           onClick={onAccept}
         />
-        <span aria-hidden="true">Accept</span>
+        <span aria-hidden="true">{answering ? "Answering…" : "Accept"}</span>
       </div>
     </div>
   );

@@ -1,8 +1,8 @@
-import { lazy, Suspense, useCallback } from "react";
+import { lazy, Suspense, useCallback, useEffect } from "react";
 import { useIncomingCalls } from "./api/hooks/calls.ts";
 import { usePushRegistration } from "./api/hooks/devices.ts";
 import { useStayOnline } from "./api/hooks/presence.ts";
-import { ServicesProvider } from "./api/provider.tsx";
+import { ServicesProvider, useServices } from "./api/provider.tsx";
 import { createServices, type Services } from "./api/services.ts";
 import { ScreenError } from "./components/screen-error.tsx";
 import { NavProvider, useNav, type Route } from "./lib/nav.tsx";
@@ -39,6 +39,24 @@ function IncomingCalls() {
     [go],
   );
   useIncomingCalls(ring);
+  return null;
+}
+
+/** Opening the app while signed in goes straight to Chats instead of Welcome (live mode only). */
+function ResumeSession() {
+  const { route, go } = useNav();
+  const { auth, mode } = useServices();
+  const onWelcome = route.screen === "welcome";
+  useEffect(() => {
+    if (mode !== "live" || !onWelcome) return;
+    let cancelled = false;
+    void auth.getToken().then((token) => {
+      if (token && !cancelled) go({ screen: "chats" }, { replace: true });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [auth, go, mode, onWelcome]);
   return null;
 }
 
@@ -86,6 +104,7 @@ export function App({
   return (
     <ServicesProvider services={services}>
       <NavProvider initial={routeFromPath(path)}>
+        <ResumeSession />
         <IncomingCalls />
         <StayOnline />
         <PushRegistration />

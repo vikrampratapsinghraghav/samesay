@@ -81,4 +81,20 @@ describe("routeFromPath", () => {
     expect(routeFromPath("/screens")).toEqual({ screen: "gallery" });
     expect(routeFromPath("/screens/chat/offline")).toEqual({ screen: "chat", state: "offline" });
   });
+
+  it("opens on Chats when you're already signed in (live mode)", async () => {
+    const services = mockServices();
+    services.mode = "live";
+    render(<App path="/" services={services} />);
+    await heading("Chats");
+  });
+
+  it("stays on Welcome when you're signed out (live mode)", async () => {
+    const services = mockServices();
+    services.mode = "live";
+    await services.auth.signOut();
+    render(<App path="/" services={services} />);
+    expect(await screen.findByRole("button", { name: "Get started" })).toBeDefined();
+    expect(screen.queryByRole("heading", { name: "Chats" })).toBeNull();
+  });
 });
