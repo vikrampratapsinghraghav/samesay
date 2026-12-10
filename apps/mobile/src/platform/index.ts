@@ -9,3 +9,14 @@ export { pushTokensFrom } from "./notifications/push-tokens.ts";
 export { useOnline } from "./network/use-online.ts";
 export type { SharePort } from "./share/share.ts";
 export { isMicDenied, type RecordedAudio, type VoiceRecorder } from "./recorder/voice-recorder.ts";
+export type {
+  CallMedia,
+  CallRoom,
+  CallVideoProps,
+  RoomEvent,
+  RoomState,
+  VideoSource,
+} from "./calls/call-media.ts";
+export { mediaProblem } from "./calls/call-media.ts";
+export type { CallInfo, CallKitEvent, CallKitPort, EndReason } from "./calls/callkit.ts";
+export { createFakeCallKit, createFakeMedia, type FakeRoom } from "./calls/fake-calls.tsx";

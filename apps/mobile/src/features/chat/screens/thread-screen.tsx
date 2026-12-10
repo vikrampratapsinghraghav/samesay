@@ -2,6 +2,7 @@ import { useFeatures } from "@samesay/core";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { usePlaceCall } from "../../../app-shell/index.ts";
 import { useOnline } from "../../../platform/index.ts";
 import {
   Banner,
@@ -28,6 +29,7 @@ export function ThreadScreen() {
   const router = useRouter();
   const thread = useThread(id);
   const header = useChatHeader(id, thread.chat);
+  const calling = usePlaceCall();
   const safety = useSafety(thread.chat?.other, () => {
     router.back();
   });
@@ -45,8 +47,15 @@ export function ThreadScreen() {
           thread.setTranslate(!thread.translate);
         }}
         onMore={safety.open}
+        onCall={
+          thread.chat
+            ? (type) => {
+                calling.place(id, header.name, type);
+              }
+            : undefined
+        }
       />
-      <Notices retryError={thread.retryError} />
+      <Notices retryError={thread.retryError ?? calling.error} />
       <View style={styles.body}>
         <ThreadBody thread={thread} name={header.name} hint={helloHint(header)} />
       </View>

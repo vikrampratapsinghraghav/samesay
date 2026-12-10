@@ -20,3 +20,17 @@ jest.mock("expo-notifications", () => ({
   addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
   setNotificationHandler: jest.fn(),
 }));
+
+// CallKit and PushKit talk to native modules at import; tests pass fake engines instead.
+jest.mock("react-native-callkeep", () => ({
+  addEventListener: jest.fn(),
+  getInitialEvents: jest.fn(() => Promise.resolve([])),
+  clearInitialEvents: jest.fn(),
+}));
+jest.mock("react-native-voip-push-notification", () => ({ addEventListener: jest.fn() }));
+// LiveKit's globals and audio session are native; platform/calls tests pass their own room.
+jest.mock("@livekit/react-native", () => ({
+  registerGlobals: jest.fn(),
+  AudioSession: {},
+  VideoTrack: () => null,
+}));

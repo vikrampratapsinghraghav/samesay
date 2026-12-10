@@ -4,9 +4,10 @@ import { createTestServices, renderApp } from "../../../app-shell/testing.tsx";
 import { ThreadScreen, TRANSLATION_PAUSED } from "./thread-screen.tsx";
 
 const mockBack = jest.fn();
+const mockPush = jest.fn();
 const mockParams: { id: string } = { id: "" };
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ back: mockBack }),
+  useRouter: () => ({ back: mockBack, push: mockPush }),
   useLocalSearchParams: () => mockParams,
 }));
 
@@ -35,6 +36,14 @@ describe("ThreadScreen", () => {
       expect(mockBack).toHaveBeenCalled();
     });
     expect(block).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts a video call from the header", async () => {
+    await openChat("Dad");
+    await userEvent.press(await screen.findByRole("button", { name: "Video call" }));
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: "/call/[id]" }));
+    });
   });
 
   it("sends a message and sees the reply", async () => {

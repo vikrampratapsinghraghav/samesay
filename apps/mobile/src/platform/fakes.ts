@@ -1,3 +1,4 @@
+import { createFakeCallKit, createFakeMedia } from "./calls/fake-calls.tsx";
 import type { Ports } from "./ports.tsx";
 import { MicDeniedError, type VoiceRecorder } from "./recorder/voice-recorder.ts";
 
@@ -15,6 +16,7 @@ export function createFakePorts(overrides: Partial<Ports> = {}): Ports {
   const fakeRecorder = createFakeRecorder();
   let ids = 0;
   return {
+    calls: { media: createFakeMedia().media, callKit: createFakeCallKit().callKit },
     haptics: {
       tap: () => undefined,
       success: () => undefined,

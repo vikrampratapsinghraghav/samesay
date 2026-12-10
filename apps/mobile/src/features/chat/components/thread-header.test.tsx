@@ -22,10 +22,12 @@ describe("ThreadHeader", () => {
     expect(onBack).toHaveBeenCalled();
     expect(onToggleTranslate).toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Voice call" })).toBeNull();
   });
 
-  it("offers More when given", async () => {
+  it("offers More and calls when given", async () => {
     const onMore = jest.fn();
+    const onCall = jest.fn();
     await renderApp(
       <ThreadHeader
         name="Dad"
@@ -35,9 +37,13 @@ describe("ThreadHeader", () => {
         onBack={jest.fn()}
         onToggleTranslate={jest.fn()}
         onMore={onMore}
+        onCall={onCall}
       />,
     );
     await userEvent.press(screen.getByRole("button", { name: "More" }));
     expect(onMore).toHaveBeenCalled();
+    await userEvent.press(screen.getByRole("button", { name: "Voice call" }));
+    await userEvent.press(screen.getByRole("button", { name: "Video call" }));
+    expect(onCall.mock.calls).toEqual([["audio"], ["video"]]);
   });
 });

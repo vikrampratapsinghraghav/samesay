@@ -19,5 +19,7 @@ describe("createNativePorts notifications", () => {
     const ports = createNativePorts();
     expect(typeof ports.notifications.token).toBe("function");
     expect(ports.newId()).toBe("fixed-uuid");
+    expect(typeof ports.calls.callKit.showIncoming).toBe("function");
+    expect(typeof ports.calls.media.join).toBe("function");
   });
 });

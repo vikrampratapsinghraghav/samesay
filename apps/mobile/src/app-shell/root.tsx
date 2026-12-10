@@ -12,7 +12,9 @@ import { useGate } from "./session.tsx";
 export function AppRoot({ children }: { children: ReactNode }) {
   const [ports] = useState(createNativePorts);
   const [services] = useState(() =>
-    createAppServices(env, { push: pushTokensFrom([ports.notifications.token]) }),
+    createAppServices(env, {
+      push: pushTokensFrom([ports.notifications.token, ports.calls.callKit.voipToken]),
+    }),
   );
   return (
     <AppProviders services={services} ports={ports}>

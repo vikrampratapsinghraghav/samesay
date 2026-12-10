@@ -11,6 +11,7 @@ export default function TabsLayout() {
   return (
     <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: colors.accent }}>
       <Tabs.Screen name="index" options={{ title: "Chats", tabBarIcon: icon("chatbubbles") }} />
+      <Tabs.Screen name="calls" options={{ title: "Calls", tabBarIcon: icon("call") }} />
       <Tabs.Screen name="settings" options={{ title: "Settings", tabBarIcon: icon("settings") }} />
     </Tabs>
   );

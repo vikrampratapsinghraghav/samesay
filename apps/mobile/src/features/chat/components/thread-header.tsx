@@ -10,6 +10,7 @@ export function ThreadHeader({
   onBack,
   onToggleTranslate,
   onMore,
+  onCall,
 }: {
   name: string;
   status: string;
@@ -18,6 +19,8 @@ export function ThreadHeader({
   onBack: () => void;
   onToggleTranslate: () => void;
   onMore?: (() => void) | undefined;
+  /** Start a voice or video call; no buttons without it. */
+  onCall?: ((type: "audio" | "video") => void) | undefined;
 }) {
   const { colors } = useTheme();
   return (
@@ -32,6 +35,7 @@ export function ThreadHeader({
           {status}
         </Text>
       </View>
+      {onCall ? <CallButtons onCall={onCall} /> : null}
       <IconButton
         icon="language-outline"
         label="Translate messages"
@@ -44,6 +48,31 @@ export function ThreadHeader({
         <IconButton icon="ellipsis-horizontal" label="More" fill="none" onPress={onMore} />
       ) : null}
     </View>
+  );
+}
+
+function CallButtons({ onCall }: { onCall: (type: "audio" | "video") => void }) {
+  return (
+    <>
+      <IconButton
+        icon="call-outline"
+        label="Voice call"
+        fill="none"
+        tone="accent"
+        onPress={() => {
+          onCall("audio");
+        }}
+      />
+      <IconButton
+        icon="videocam-outline"
+        label="Video call"
+        fill="none"
+        tone="accent"
+        onPress={() => {
+          onCall("video");
+        }}
+      />
+    </>
   );
 }
 

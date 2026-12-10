@@ -1,4 +1,6 @@
 import { createContext, useContext, type ReactNode } from "react";
+import type { CallMedia } from "./calls/call-media.ts";
+import type { CallKitPort } from "./calls/callkit.ts";
 import type { HapticsPort } from "./haptics/haptics.ts";
 import type { NetworkPort } from "./network/network.ts";
 import type { NotificationsPort } from "./notifications/message-push.ts";
@@ -10,6 +12,8 @@ import type { SharePort } from "./share/share.ts";
  * ones; tests pass fakes (./fakes.ts). Features never import a native library directly.
  */
 export type Ports = {
+  /** Call rooms (LiveKit) and the phone's call screen (CallKit). */
+  calls: { media: CallMedia; callKit: CallKitPort };
   haptics: HapticsPort;
   network: NetworkPort;
   notifications: NotificationsPort;

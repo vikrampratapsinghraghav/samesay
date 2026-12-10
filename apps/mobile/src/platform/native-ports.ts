@@ -1,5 +1,7 @@
 import { randomUUID } from "expo-crypto";
 import * as Notifications from "expo-notifications";
+import { createCallKit } from "./calls/callkit.ts";
+import { createLiveKitMedia } from "./calls/livekit-media.tsx";
 import { createHaptics } from "./haptics/haptics.ts";
 import { createNetwork } from "./network/network.ts";
 import { createMessagePush, showWhileOpen } from "./notifications/message-push.ts";
@@ -11,6 +13,7 @@ import { createShare } from "./share/share.ts";
 export function createNativePorts(): Ports {
   showWhileOpen(Notifications);
   return {
+    calls: { media: createLiveKitMedia(), callKit: createCallKit() },
     haptics: createHaptics(),
     network: createNetwork(),
     notifications: createMessagePush(),
