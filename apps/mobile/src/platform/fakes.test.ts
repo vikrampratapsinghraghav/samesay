@@ -15,6 +15,13 @@ describe("createFakePorts", () => {
     }).not.toThrow();
   });
 
+  it("makes distinct UUIDs and has no push", async () => {
+    const ports = createFakePorts();
+    expect(ports.newId()).not.toBe(ports.newId());
+    await expect(ports.notifications.token()).resolves.toBeNull();
+    expect(typeof ports.notifications.onOpen(() => undefined)).toBe("function");
+  });
+
   it("takes overrides", () => {
     const network = { onChange: () => () => undefined };
     expect(createFakePorts({ network }).network).toBe(network);

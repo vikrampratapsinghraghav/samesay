@@ -1,4 +1,4 @@
-import { useCalls, useStartCall } from "@samesay/core";
+import { useCalls, useStartCall, callRowFrom } from "@samesay/core";
 import { Alert } from "../components/ui/alert.tsx";
 import { Button } from "../components/ui/button.tsx";
 import { CallRow, type CallDirection } from "../components/ui/call-row.tsx";
@@ -10,7 +10,6 @@ import { SkeletonList } from "../components/ui/skeleton.tsx";
 import { TabBar } from "../components/ui/tab-bar.tsx";
 import { useServices } from "../api/provider.tsx";
 import { useNav } from "../lib/nav.tsx";
-import { callRowFrom } from "./view-models.ts";
 import styles from "./calls-screen.module.css";
 
 export const CALLS_STATES = ["default", "loading", "empty", "error"] as const;

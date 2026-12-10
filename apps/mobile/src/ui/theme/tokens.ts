@@ -116,6 +116,7 @@ export const SIZE = {
   callButton: 64,
   tile: 64,
   iconLarge: 32,
+  iconSmall: 16,
   hairline: 1,
 } as const;
 

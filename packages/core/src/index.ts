@@ -15,6 +15,7 @@ export * from "./lib/languages.ts";
 export * from "./lib/phone.ts";
 export * from "./lib/profile.ts";
 export * from "./lib/push.ts";
+export * from "./lib/view-models.ts";
 export * from "./queries/calls.ts";
 export * from "./queries/chats.ts";
 export * from "./queries/devices.ts";

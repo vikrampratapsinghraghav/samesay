@@ -1,4 +1,4 @@
-import { useConversations, useOnlinePeople } from "@samesay/core";
+import { useConversations, useOnlinePeople, chatRowFrom } from "@samesay/core";
 import { Alert } from "../components/ui/alert.tsx";
 import { Button } from "../components/ui/button.tsx";
 import { ChatList, ChatRow, type LastMessage } from "../components/ui/chat-row.tsx";
@@ -11,7 +11,6 @@ import { TabBar } from "../components/ui/tab-bar.tsx";
 import { useServices } from "../api/provider.tsx";
 import { useNav } from "../lib/nav.tsx";
 import { useOnline } from "../lib/online.ts";
-import { chatRowFrom } from "./view-models.ts";
 import styles from "./chats-screen.module.css";
 
 export const CHATS_STATES = ["default", "loading", "empty", "offline", "error"] as const;

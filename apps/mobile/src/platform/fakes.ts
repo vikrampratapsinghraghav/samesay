@@ -13,6 +13,7 @@ export function createFakeRecorder({ denied = false } = {}): VoiceRecorder {
 /** Native capabilities that do nothing (or what a test tells them): for tests and mock mode. */
 export function createFakePorts(overrides: Partial<Ports> = {}): Ports {
   const fakeRecorder = createFakeRecorder();
+  let ids = 0;
   return {
     haptics: {
       tap: () => undefined,
@@ -24,6 +25,14 @@ export function createFakePorts(overrides: Partial<Ports> = {}): Ports {
         listener(true);
         return () => undefined;
       },
+    },
+    notifications: {
+      token: () => Promise.resolve(null),
+      onOpen: () => () => undefined,
+    },
+    newId: () => {
+      ids += 1;
+      return `00000000-0000-4000-8000-${String(ids).padStart(12, "0")}`;
     },
     useVoiceRecorder: () => fakeRecorder,
     ...overrides,

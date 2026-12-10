@@ -1,8 +1,19 @@
-import { type CallHistoryItem, type LocalMessage, languageName, listTime } from "@samesay/core";
 import type { PublicCall, PublicConversation, PublicMessage } from "@samesay/contracts";
-import type { BubbleStatus } from "../components/ui/bubble.tsx";
-import type { CallDirection } from "../components/ui/call-row.tsx";
-import type { LastMessage } from "../components/ui/chat-row.tsx";
+import type { CallHistoryItem } from "../api/endpoints.ts";
+import type { LocalMessage } from "../queries/chats.ts";
+import { listTime } from "./format-time.ts";
+import { languageName } from "./languages.ts";
+
+/** How far a message of mine got: drawn as ticks, a spinner or Try again. */
+export type BubbleStatus = "pending" | "sent" | "read" | "failed";
+/** How a call in the Calls tab went, from my side. */
+export type CallDirection = "incoming" | "outgoing" | "no-answer" | "missed";
+/** The preview under a chat's name in the chat list. */
+export type LastMessage =
+  | { kind: "text"; text: string; own?: boolean }
+  | { kind: "voice"; duration: string; own?: boolean }
+  | { kind: "photo"; own?: boolean }
+  | { kind: "failed" };
 
 const CALL_WORDS: Record<PublicCall["state"], string> = {
   ringing: "Calling…",

@@ -6,7 +6,10 @@ import { SkeletonBar } from "./skeleton.tsx";
 import styles from "./bubble.module.css";
 
 /** Your message's delivery: pending = one grey tick, sent = one tick, read = two ticks, failed = "Not sent". */
-export type BubbleStatus = "pending" | "sent" | "read" | "failed";
+import type { BubbleStatus } from "@samesay/core";
+
+// Defined in core so view models and screens agree on it.
+export type { BubbleStatus };
 
 export type VoiceNote = {
   /** "0:16" */

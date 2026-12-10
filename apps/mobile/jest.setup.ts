@@ -11,3 +11,12 @@ jest.mock("expo-audio", () => ({
   setAudioModeAsync: jest.fn(() => Promise.resolve()),
   useAudioRecorder: jest.fn(),
 }));
+
+// expo-notifications registers native listeners at import; tests pass a fake engine instead.
+jest.mock("expo-notifications", () => ({
+  requestPermissionsAsync: jest.fn(() => Promise.resolve({ granted: false })),
+  getDevicePushTokenAsync: jest.fn(),
+  getLastNotificationResponse: jest.fn(() => null),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  setNotificationHandler: jest.fn(),
+}));

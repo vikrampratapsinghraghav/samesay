@@ -14,6 +14,9 @@ import {
   useTicks,
   useTimeline,
   useTyping,
+  bubbleFrom,
+  callLine,
+  type Ticks,
 } from "@samesay/core";
 import type { TimelineItem } from "@samesay/contracts";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
@@ -32,7 +35,6 @@ import { ChatSafety } from "./safety-sheets.tsx";
 import { LoadingHistory } from "./chat-loading.tsx";
 import styles from "./chat-screen.module.css";
 import { LOAD_FAILED } from "./chat-copy.ts";
-import { bubbleFrom, callLine, type Ticks } from "./view-models.ts";
 
 const timeOf = (item: TimelineItem) =>
   item.kind === "message" ? item.message.createdAt : item.call.createdAt;

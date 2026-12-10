@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type { HapticsPort } from "./haptics/haptics.ts";
 import type { NetworkPort } from "./network/network.ts";
+import type { NotificationsPort } from "./notifications/message-push.ts";
 import type { VoiceRecorder } from "./recorder/voice-recorder.ts";
 
 /**
@@ -10,6 +11,9 @@ import type { VoiceRecorder } from "./recorder/voice-recorder.ts";
 export type Ports = {
   haptics: HapticsPort;
   network: NetworkPort;
+  notifications: NotificationsPort;
+  /** A new random UUID, e.g. a message's clientId so a resend never doubles it. */
+  newId: () => string;
   /** A hook: expo-audio ties the recorder to the component using it. Same function for the app's life. */
   useVoiceRecorder: () => VoiceRecorder;
 };

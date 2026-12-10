@@ -1,2 +1,3 @@
 /** The chat feature's public API: routes import only from here. */
-export { ChatScreen } from "./screens/chat-screen.tsx";
+export { ChatsScreen } from "./screens/chats-screen.tsx";
+export { ThreadScreen } from "./screens/thread-screen.tsx";

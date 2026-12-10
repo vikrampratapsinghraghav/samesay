@@ -5,6 +5,7 @@ import {
   createSupabaseAuth,
   createSupabaseLiveEvents,
   type CoreServices,
+  type PushTokens,
 } from "@samesay/core";
 import { createMockAuth, MockBackend } from "@samesay/core/mock";
 import type { AppEnv } from "../config/env.ts";
@@ -24,7 +25,8 @@ export function createAppServices(
   {
     deviceId = once(loadDeviceId),
     store = createSecureStore,
-  }: { deviceId?: () => string; store?: () => KeyValueStore } = {},
+    push = createNoPush(),
+  }: { deviceId?: () => string; store?: () => KeyValueStore; push?: PushTokens } = {},
 ): AppServices {
   if (env.mode === "mock") {
     const mock = new MockBackend();
@@ -53,7 +55,7 @@ export function createAppServices(
     api: createLiveApi(http),
     auth,
     live: createSupabaseLiveEvents(supabase, auth.userId),
-    push: createNoPush(),
+    push,
     deviceId,
     mode: "live",
     mock: null,

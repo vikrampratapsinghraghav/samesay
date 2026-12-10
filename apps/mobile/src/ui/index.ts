@@ -2,9 +2,13 @@
 export { ThemeProvider, useTheme, type Theme } from "./theme/theme.tsx";
 export { MOTION, RADIUS, SIZE, SPACE, TYPE, type Palette } from "./theme/tokens.ts";
 export { Avatar, initials } from "./primitives/avatar.tsx";
+export { Badge } from "./primitives/badge.tsx";
 export { Banner } from "./primitives/banner.tsx";
+export { Bubble, type BubbleProps } from "./primitives/bubble.tsx";
 export { Button, type ButtonProps } from "./primitives/button.tsx";
 export { ChoiceList, type Choice } from "./primitives/choice-list.tsx";
+export { Composer } from "./primitives/composer.tsx";
+export { DateChip } from "./primitives/date-chip.tsx";
 export { Icon, type IconName } from "./primitives/icon.tsx";
 export { IconButton } from "./primitives/icon-button.tsx";
 export { ListRow } from "./primitives/list-row.tsx";

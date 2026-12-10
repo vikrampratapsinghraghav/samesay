@@ -4,7 +4,10 @@ import { Avatar } from "./avatar.tsx";
 import { IconButton } from "./icon-button.tsx";
 import styles from "./call-row.module.css";
 
-export type CallDirection = "incoming" | "outgoing" | "no-answer" | "missed";
+import type { CallDirection } from "@samesay/core";
+
+// Defined in core so view models and screens agree on it.
+export type { CallDirection };
 
 type CallRowProps = {
   name: string;
