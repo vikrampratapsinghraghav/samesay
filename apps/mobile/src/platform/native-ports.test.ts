@@ -38,4 +38,14 @@ describe("createNativePorts in mock mode", () => {
     await room.setMic(false);
     expect(room.video("local")).toBeNull();
   });
+
+  // The simulator's CallKit ends an outgoing call as soon as it starts, so the mock build
+  // (simulator e2e) keeps calls in the app; CallKit is checked on real iPhones.
+  it("keeps calls off the phone's CallKit screen", () => {
+    const ports = createNativePorts({ mock: true });
+    const keep: Record<string, unknown> = jest.requireMock("react-native-callkeep");
+    ports.calls.callKit.startOutgoing({ id: "call-1", name: "Dad", video: false });
+    ports.calls.callKit.end("call-1");
+    expect(keep["startCall"]).toBeUndefined();
+  });
 });

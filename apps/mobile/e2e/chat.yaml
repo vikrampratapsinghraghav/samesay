@@ -4,7 +4,7 @@ appId: com.vikrampratap.voicebridge
 - launchApp:
     clearState: true
 - tapOn: "Dad.*"
-- tapOn: "Message"
+- tapOn: "Message.*"
 - inputText: "How are you?"
 - tapOn: "Send"
 - assertVisible: ".*How are you\\?.*"
