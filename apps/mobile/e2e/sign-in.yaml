@@ -3,7 +3,7 @@ appId: com.vikrampratap.voicebridge
 ---
 - launchApp:
     clearState: true
-- tapOn: "Settings"
+- tapOn: "Settings.*"
 - tapOn: "Sign out"
 - tapOn: "I have an account"
 - tapOn: "Phone number"

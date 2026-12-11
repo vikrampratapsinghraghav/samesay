@@ -7,5 +7,5 @@ appId: com.vikrampratap.voicebridge
 - tapOn: "Name, username or phone"
 - inputText: "zar"
 - extendedWaitUntil:
-    visible: "Zarina"
+    visible: "Zarina.*"
     timeout: 15000
