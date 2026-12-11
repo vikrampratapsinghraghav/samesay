@@ -22,7 +22,8 @@ const config: ExpoConfig = {
     bundleIdentifier: BUNDLE_ID,
     appleTeamId: APPLE_TEAM_ID,
     buildNumber: BUILD_NUMBER,
-    supportsTablet: false,
+    // The live App Store version runs on iPad too; an update may not drop it (QA1623).
+    supportsTablet: true,
     config: { usesNonExemptEncryption: false },
     infoPlist: {
       NSMicrophoneUsageDescription:
