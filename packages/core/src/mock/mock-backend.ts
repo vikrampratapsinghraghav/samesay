@@ -7,7 +7,7 @@ import type {
 import type { Api, DeviceRegistration, Voice } from "../api/endpoints.ts";
 import { ApiError } from "../api/errors.ts";
 import { Hub, type LiveEvents, type MemberUpdate } from "../api/live-events.ts";
-import { ME, PEOPLE, STRANGERS, mockCall, mockMessage, translate } from "./mock-data.ts";
+import { ME, PEOPLE, STRANGERS, mockCall, mockMessage, newMockId, translate } from "./mock-data.ts";
 import { seedConversations, type MockConversation } from "./mock-seed.ts";
 import type { Features, Me } from "@samesay/contracts";
 
@@ -237,7 +237,7 @@ export class MockBackend {
         let c = this.conversations.find((x) => x.other.id === other.id);
         if (!c) {
           c = {
-            id: crypto.randomUUID(),
+            id: newMockId(),
             other,
             items: [],
             unread: 0,
@@ -362,7 +362,7 @@ export class MockBackend {
       this.wait(() => {
         this.blocked.delete(userId);
       }),
-    report: () => this.wait(() => crypto.randomUUID()),
+    report: () => this.wait(() => newMockId()),
     getFeatures: () => this.wait(() => this.features),
     registerDevice: (device) =>
       this.wait(() => {

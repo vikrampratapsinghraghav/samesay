@@ -60,14 +60,16 @@ jobs:
           CI: "1"
         run: npx expo prebuild --platform ios --clean
 
-      # Release bundles the JavaScript into the app, so no Metro server is needed.
+      # Release bundles the JavaScript into the app, so no Metro server is needed. Ad-hoc signing
+      # ("-") keeps the entitlements, so the Keychain (sign-in token) works on the simulator.
       - name: Build for the simulator
         working-directory: apps/mobile/ios
         run: |
           set -o pipefail
           xcodebuild -workspace Samesay.xcworkspace -scheme Samesay -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO build -quiet
+            -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build -quiet
 
       - name: Start a simulator and install the app
         run: |

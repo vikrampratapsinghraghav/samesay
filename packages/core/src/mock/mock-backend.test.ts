@@ -75,6 +75,24 @@ describe("MockBackend", () => {
     });
   });
 
+  it("runs without a global crypto, as on a phone (Hermes has none)", async () => {
+    vi.stubGlobal("crypto", undefined);
+    try {
+      backend = new MockBackend({ latencyMs: 0, replyMs: 60_000 });
+      const [chat] = await backend.api.listConversations();
+      const sent = await backend.api.sendMessage(
+        chat?.id ?? "",
+        "Hello",
+        "33333333-3333-4333-8333-333333333333",
+      );
+      const call = backend.simulateIncomingCall();
+      expect(sent.id).toMatch(/^[0-9a-f-]{36}$/);
+      expect(call.id).not.toBe(sent.id);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("refuses to change an ended call with 410", async () => {
     backend = new MockBackend({ latencyMs: 0 });
     const call = backend.simulateIncomingCall();

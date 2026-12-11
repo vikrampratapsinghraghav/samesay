@@ -4,6 +4,13 @@ import type { Me } from "@samesay/contracts";
 /** Fixed ids so the mock is the same every run. */
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
+/**
+ * A new id for anything the mock makes at run time. Counts up from the fixed ids instead of
+ * `crypto.randomUUID()`, which React Native's JavaScript engine (Hermes) doesn't have.
+ */
+let idSeq = 10_000;
+export const newMockId = () => id(idSeq++);
+
 export const ME: Me = {
   id: id(1),
   name: "Vikram",
@@ -58,7 +65,7 @@ export function mockMessage(
 ): PublicMessage {
   const translation = sender.lang === readerLang ? null : translate(body, sender.lang);
   return {
-    id: crypto.randomUUID(),
+    id: newMockId(),
     conversationId,
     senderId: sender.id,
     clientId: nextClientId(),
@@ -90,8 +97,8 @@ export function mockCall(
 ): PublicCall {
   const ended = state !== "ringing" && state !== "accepted";
   return {
-    id: crypto.randomUUID(),
-    code: `c-${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`,
+    id: newMockId(),
+    code: `c-${newMockId().slice(-12)}`,
     conversationId,
     callerId,
     calleeId,
