@@ -3,6 +3,10 @@ appId: com.vikrampratap.voicebridge
 ---
 - launchApp:
     clearState: true
+# A cold simulator can take a while to draw the first screen.
+- extendedWaitUntil:
+    visible: "New chat"
+    timeout: 60000
 - tapOn: "Dad.*"
 - tapOn: "Voice call"
 - extendedWaitUntil:

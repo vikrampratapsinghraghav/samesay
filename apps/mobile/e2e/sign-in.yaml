@@ -3,6 +3,10 @@ appId: com.vikrampratap.voicebridge
 ---
 - launchApp:
     clearState: true
+# A cold simulator can take a while to draw the first screen.
+- extendedWaitUntil:
+    visible: "New chat"
+    timeout: 60000
 - tapOn: "Settings.*"
 - tapOn: "Sign out"
 - tapOn: "I have an account"
@@ -13,8 +17,8 @@ appId: com.vikrampratap.voicebridge
 - inputText: "900000001"
 - tapOn: "Send code"
 - tapOn: "6-digit code"
+# The sixth digit signs in by itself.
 - inputText: "123456"
-- tapOn: "Continue"
 - extendedWaitUntil:
     visible: "Chats"
     timeout: 15000
