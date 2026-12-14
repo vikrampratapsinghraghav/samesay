@@ -32,6 +32,7 @@ export function CodeField({
         maxLength={6}
         autoFocus
         caretHidden
+        selectionColor="transparent"
         style={styles.hidden}
       />
       <View style={styles.row} pointerEvents="none" importantForAccessibility="no-hide-descendants">
@@ -59,8 +60,15 @@ export function CodeField({
 }
 
 const styles = StyleSheet.create({
-  // The real field covers the boxes, invisible, so a tap anywhere focuses it.
-  hidden: { ...StyleSheet.absoluteFill, opacity: 0, zIndex: 1, ...TYPE.title },
+  // The real field covers the boxes so a tap anywhere focuses it. Its text is transparent, not the
+  // field: iOS leaves a view with opacity 0 out of VoiceOver.
+  hidden: {
+    ...StyleSheet.absoluteFill,
+    zIndex: 1,
+    color: "transparent",
+    backgroundColor: "transparent",
+    ...TYPE.title,
+  },
   row: { flexDirection: "row", gap: SPACE.s2, justifyContent: "space-between" },
   box: {
     flex: 1,
