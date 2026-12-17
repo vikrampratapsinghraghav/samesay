@@ -13,13 +13,16 @@ beforeAll(async () => {
 
 const NOW = new Date("2026-12-01T12:00:00Z");
 
-function sender(answer: { status: number; reason?: string }) {
+type Answer = { status: number; reason?: string };
+
+/** Apple answers each request in turn with the next answer; the last one repeats. */
+function sender(...answers: [Answer, ...Answer[]]) {
   const sent: ApnsRequest[] = [];
   const apns = createApnsSender({
     config: { keyPem, keyId: "KEY123", teamId: "6SS66MSQXJ", topic: "com.samesay.app.voip" },
     transport: (req) => {
       sent.push(req);
-      return Promise.resolve(answer);
+      return Promise.resolve(answers[Math.min(sent.length, answers.length) - 1] ?? answers[0]);
     },
     now: () => NOW,
   });
@@ -91,6 +94,19 @@ describe("Apple VoIP push", () => {
     await expect(
       sender({ status: 400, reason: "BadDeviceToken" }).apns.send(PUSH),
     ).resolves.toEqual({ outcome: "gone" });
+  });
+
+  // TestFlight and App Store builds can't tell which server their token is for, so a build may
+  // label it wrongly; Apple answers BadDeviceToken from the wrong server.
+  it("tries Apple's other server before calling a bad token gone", async () => {
+    const { apns, sent } = sender({ status: 400, reason: "BadDeviceToken" }, { status: 200 });
+    await expect(apns.send({ ...PUSH, environment: "sandbox" })).resolves.toEqual({
+      outcome: "sent",
+    });
+    expect(sent.map((r) => r.host)).toEqual([
+      "https://api.sandbox.push.apple.com",
+      "https://api.push.apple.com",
+    ]);
   });
 
   it("any other answer is a failure with Apple's reason, not a lost token", async () => {

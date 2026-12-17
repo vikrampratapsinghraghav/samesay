@@ -146,7 +146,7 @@ describe("createCallKit", () => {
   it("reads a token saved before JavaScript started, in the sandbox for dev builds", async () => {
     const keep = fakeKeep();
     const voip = fakeVoip();
-    const callKit = createCallKit(keep as never, voip, () => Promise.resolve(null), 20);
+    const callKit = createCallKit(keep as never, voip, () => Promise.resolve("development"), 20);
     voip.fire("didLoadWithEvents", [
       { name: "RNVoipPushRemoteNotificationReceivedEvent", data: {} },
       { name: "RNVoipPushRemoteNotificationsRegisteredEvent", data: "saved" },
@@ -155,6 +155,15 @@ describe("createCallKit", () => {
       token: "saved",
       environment: "sandbox",
     });
+  });
+
+  // TestFlight and App Store builds carry no provisioning profile, so iOS can't say; they use
+  // Apple's production server.
+  it("uses production when the build can't tell", async () => {
+    const voip = fakeVoip();
+    const callKit = createCallKit(fakeKeep() as never, voip, () => Promise.resolve(null), 20);
+    voip.fire("register", "abc123");
+    await expect(callKit.voipToken()).resolves.toMatchObject({ environment: "production" });
   });
 
   it("gives null when no token comes, or the environment can't be read", async () => {

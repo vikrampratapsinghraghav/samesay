@@ -55,6 +55,12 @@ describe("message push", () => {
     await expect(push.token()).resolves.toMatchObject({ environment: "sandbox" });
   });
 
+  it("uses production when the build can't tell (TestFlight, App Store)", async () => {
+    const { engine } = fakeEngine();
+    const push = createMessagePush(asEngine(engine), () => Promise.resolve(null), "ios");
+    await expect(push.token()).resolves.toMatchObject({ environment: "production" });
+  });
+
   it("has no token when refused, failing or not on iPhone", async () => {
     const env = () => Promise.resolve(null);
     const refused = createMessagePush(asEngine(fakeEngine({ granted: false }).engine), env, "ios");

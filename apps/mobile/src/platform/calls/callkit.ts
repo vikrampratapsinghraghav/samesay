@@ -147,7 +147,7 @@ function createVoipToken(voip: Voip, apnsEnvironment: Env, waitMs: number) {
     try {
       const value = await known();
       if (!value) return null;
-      const environment = (await apnsEnvironment()) === "production" ? "production" : "sandbox";
+      const environment = (await apnsEnvironment()) === "development" ? "sandbox" : "production";
       return { token: value, platform: "ios", environment, purpose: "calls" };
     } catch {
       return null;

@@ -65,20 +65,34 @@ export function createApnsSender({
     return jwt;
   }
 
+  /** One request to one of Apple's servers, with Apple's answer as-is. */
+  async function post(
+    environment: "sandbox" | "production",
+    { token, payload, expiresAt, kind = "voip" }: Parameters<ApnsSender["send"]>[0],
+  ) {
+    return transport({
+      host: HOSTS[environment],
+      path: `/3/device/${token}`,
+      headers: {
+        authorization: `bearer ${await authToken()}`,
+        "apns-topic": kind === "voip" ? config.topic : config.topic.replace(/\.voip$/, ""),
+        "apns-push-type": kind,
+        "apns-priority": "10",
+        "apns-expiration": String(Math.floor(expiresAt.getTime() / 1000)),
+      },
+      body: JSON.stringify(payload),
+    });
+  }
+
   return {
-    async send({ token, environment, payload, expiresAt, kind = "voip" }) {
-      const { status, reason } = await transport({
-        host: HOSTS[environment],
-        path: `/3/device/${token}`,
-        headers: {
-          authorization: `bearer ${await authToken()}`,
-          "apns-topic": kind === "voip" ? config.topic : config.topic.replace(/\.voip$/, ""),
-          "apns-push-type": kind,
-          "apns-priority": "10",
-          "apns-expiration": String(Math.floor(expiresAt.getTime() / 1000)),
-        },
-        body: JSON.stringify(payload),
-      });
+    async send(push) {
+      let answer = await post(push.environment, push);
+      // A build can label its token with the wrong server (TestFlight and App Store builds can't
+      // tell), and that server calls it a BadDeviceToken. Try the other one before dropping it.
+      if (answer.reason === "BadDeviceToken") {
+        answer = await post(push.environment === "sandbox" ? "production" : "sandbox", push);
+      }
+      const { status, reason } = answer;
       if (status === 200) return { outcome: "sent" };
       if (status === 410 || (reason !== undefined && GONE.has(reason))) return { outcome: "gone" };
       return { outcome: "failed", reason: reason ?? `HTTP ${String(status)}` };

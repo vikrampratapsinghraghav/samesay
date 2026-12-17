@@ -50,7 +50,7 @@ export function createMessagePush(
         if (!permission.granted) return null;
         const device = await engine.getDevicePushTokenAsync();
         if (typeof device.data !== "string") return null;
-        const environment = (await apnsEnvironment()) === "production" ? "production" : "sandbox";
+        const environment = (await apnsEnvironment()) === "development" ? "sandbox" : "production";
         return { token: device.data, platform: "ios", environment, purpose: "messages" };
       } catch {
         return null;
