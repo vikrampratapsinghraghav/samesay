@@ -1,0 +1,31 @@
+.page {
+  background: var(--wash);
+  min-height: 100dvh;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: calc(env(safe-area-inset-top) + var(--s6)) var(--s4) var(--s4);
+}
+
+.intro h1 {
+  font: var(--text-heading);
+}
+
+.intro p {
+  font: var(--text-secondary);
+  color: var(--ink-2);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+}
+
+.column {
+  background: var(--page);
+  color: var(--ink);
+  min-width: 0;
+}

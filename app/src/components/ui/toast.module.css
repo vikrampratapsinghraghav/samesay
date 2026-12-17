@@ -1,0 +1,22 @@
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 96px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  max-width: calc(100% - 2 * var(--s4));
+  padding: 10px var(--s4);
+  border-radius: var(--radius-round);
+  background: var(--ink);
+  color: var(--page);
+  font: var(--text-toast);
+  box-shadow: var(--shadow-float);
+}
+
+.inline {
+  position: static;
+  transform: none;
+  align-self: flex-start;
+}

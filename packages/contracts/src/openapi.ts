@@ -180,7 +180,12 @@ const PATHS: Record<
       ok: { status: 200, schema: callBody },
     }),
   },
-  "/api/calls/{id}/decline": { post: op("Decline", { ok: { status: 200, schema: callBody } }) },
+  "/api/calls/{id}/decline": {
+    post: op("Decline (device: this phone, so it gets no stop push)", {
+      body: z.strictObject({ device: z.string().optional() }),
+      ok: { status: 200, schema: callBody },
+    }),
+  },
   "/api/calls/{id}/cancel": {
     post: op("Cancel (caller)", { ok: { status: 200, schema: callBody } }),
   },

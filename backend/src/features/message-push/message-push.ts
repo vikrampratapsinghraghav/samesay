@@ -72,7 +72,14 @@ function createAlertSender({ devices, apns, fcm, logger, now }: SenderDeps) {
         notification: { title, body, tag: conversationId },
       });
     }
-    if (result?.outcome === "gone") await devices.drop(device.token);
+    if (result?.outcome === "gone") {
+      logger.info("push token dropped", {
+        ...alert.ids,
+        platform: device.platform,
+        kind: device.kind,
+      });
+      await devices.drop(device.token);
+    }
     if (result?.outcome === "failed") {
       logger.warn(`${data["event"] ?? "alert"} push failed`, {
         ...alert.ids,

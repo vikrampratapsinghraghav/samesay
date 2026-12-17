@@ -1,0 +1,61 @@
+.box {
+  display: flex;
+  align-items: stretch;
+  min-height: var(--input-height);
+  border-radius: var(--radius-control);
+  border: 1.5px solid var(--line);
+  background: var(--page);
+}
+
+.box:focus-within {
+  border: 2px solid var(--accent);
+}
+
+.box[data-invalid="true"] {
+  border: 2px solid var(--error-text);
+}
+
+.country {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--s3) 0 14px;
+  border-right: 1.5px solid var(--line);
+  font: var(--text-name);
+  white-space: nowrap;
+  min-width: var(--tap);
+}
+
+/* The real control: invisible, covering the visible code, so a tap opens the phone's list. */
+.picker {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px; /* under 16px iOS zooms the page on focus */
+}
+
+.country:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.number {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--s3);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: var(--text-message);
+  font-variant-numeric: tabular-nums;
+}
+
+.number::placeholder {
+  color: var(--ink-3);
+}
+
+.number:focus {
+  outline: none;
+}

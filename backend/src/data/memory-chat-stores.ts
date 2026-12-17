@@ -6,8 +6,13 @@ import { StoreRefusal } from "./store-refusal.js";
 
 export interface MemoryPerson extends Omit<Person, "lastSeenAt"> {
   isGuest?: boolean;
+  /** E.164, for finding by phone. */
+  phone?: string;
   lastSeenAt?: Date | null;
 }
+
+/** Still on the sign-up username: not findable by search yet. */
+const PLACEHOLDER_USERNAME = /^u[0-9a-f]{12,}$/;
 
 const toPerson = (p: MemoryPerson): Person => ({
   id: p.id,
@@ -69,6 +74,29 @@ export function createMemoryChatStores({
     findByUsername: (username) => {
       const p = people.find((x) => x.username === username.toLowerCase());
       return Promise.resolve(p ? toPerson(p) : null);
+    },
+    findByPhone: (e164) => {
+      const p = people.find((x) => x.phone === e164);
+      return Promise.resolve(p ? toPerson(p) : null);
+    },
+    search: (viewerId, query, limit) => {
+      const q = query.trim().toLowerCase();
+      const matches = (p: MemoryPerson) =>
+        p.username.startsWith(q) ||
+        p.name
+          .toLowerCase()
+          .split(/\s+/)
+          .some((word) => word.startsWith(q));
+      const found = people.filter(
+        (p) =>
+          q.length >= 3 &&
+          p.id !== viewerId &&
+          !p.isGuest &&
+          !PLACEHOLDER_USERNAME.test(p.username) &&
+          canContact(viewerId, p.id) &&
+          matches(p),
+      );
+      return Promise.resolve(found.slice(0, Math.min(limit, 10)).map(toPerson));
     },
   };
 

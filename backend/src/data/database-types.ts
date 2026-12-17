@@ -182,6 +182,17 @@ export type Database = {
       rls_on_all_tables: { Args: Record<PropertyKey, never>; Returns: boolean };
       schema_version: { Args: Record<PropertyKey, never>; Returns: number };
       translated_seconds_today: { Args: { p_user: string }; Returns: number };
+      find_profile_by_phone: { Args: { p_phone: string }; Returns: string | null };
+      search_people: {
+        Args: { p_viewer: string; p_query: string; p_limit: number };
+        Returns: {
+          id: string;
+          display_name: string;
+          username: string;
+          lang: string;
+          last_seen_at: string | null;
+        }[];
+      };
       register_device: {
         Args: {
           p_user: string;

@@ -142,7 +142,7 @@ Not Started.
 Ship the web client's core loop: sign in, open a chat, send a message, and receive it translated in real time. Phone-first and accessible.
 
 **Subtasks**
-- [ ] Scaffold the web app with the stack from the Milestone 1 ADR, its own `verify` gate, and a design system (`DESIGN.md`, tokens, primitives).
+- [x] Scaffold the web app with the stack from the Milestone 1 ADR, its own `verify` gate, and a design system (`DESIGN.md`, tokens, primitives). *Done in `app/` (React + Vite + TS): Warm chat v1.2 tokens, font, icons and UI components (`docs/design/warm-chat/`, `app/src/design/`, `app/src/components/ui/`); `pnpm verify` covers it.*
 - [ ] Sign-in: phone (Twilio Verify), email, and guest with guest quotas. A loading, empty and error state on every screen.
 - [ ] Chat list and conversation view with Supabase Realtime updates and read state.
 - [ ] Message send: translate through the backend route (`features/translate-text`), then insert. Show original and translation.
@@ -165,7 +165,7 @@ Milestone 3 (schema, RLS, repositories); Milestone 2 (auth, quota, translation a
 Web.
 
 **Status**
-Not Started.
+In Progress.
 
 **Risks and Mitigations**
 - *Translation latency hurts chat feel.* → A pending bubble right away; translation timeout with a visible retry state.
@@ -218,11 +218,11 @@ Not Started.
 Wrap the web client as iOS and Android apps with native sign-in, contacts and call ringing, matching web behaviour.
 
 **Subtasks**
-- [ ] Capacitor projects for iOS and Android consuming the web build output.
+- [x] Capacitor projects for iOS and Android consuming the web build output. *`app/ios`, `app/android`, `pnpm --filter @samesay/app cap:sync`; version 1.1.0, build 1000 (above the live 1.0.8). Not uploaded until M6.*
 - [ ] Native phone sign-in and contacts plugins behind one JavaScript interface.
 - [ ] iOS: PushKit VoIP push + CallKit ringing; push-token registration route.
 - [ ] Android: matching full-screen call notification and ringing behaviour.
-- [ ] Safe areas, dynamic viewport height, no tap flash, no input zoom.
+- [x] Safe areas, dynamic viewport height, no tap flash, no input zoom. *`app/src/design/base.css` (`env(safe-area-inset-*)`, `100dvh`, no tap highlight); inputs are 17px. Not yet checked on a real device.*
 - [ ] CI builds for iOS (TestFlight) and Android (internal track).
 - [ ] A parity checklist: every web flow verified on both platforms.
 
@@ -241,7 +241,7 @@ Milestone 5 (calls and ringing on the server); Milestone 4 (web flows).
 Mobile.
 
 **Status**
-Not Started.
+In Progress.
 
 **Risks and Mitigations**
 - *VoIP push rejected by Apple review.* → Every VoIP push reports a CallKit call; review notes describe ringing.

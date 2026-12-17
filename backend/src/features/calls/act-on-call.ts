@@ -12,7 +12,7 @@ export interface CallActionInput {
   actorId: string | null;
   callId: string;
   action: CallActionName;
-  /** The device answering, so its own ringing isn't stopped and it's recorded. */
+  /** The device answering or declining: it gets no stop push, and an answer records it. */
   device?: string;
 }
 
@@ -64,7 +64,8 @@ export function createActOnCall({
     if (call.state === "ringing" && saved.state !== "ringing") {
       await ringer.stop(
         ringTarget(saved),
-        action === "answer" && device ? { exceptDevice: device } : {},
+        // The phone that answered or declined already knows; a stop would flash a ghost call there.
+        (action === "answer" || action === "decline") && device ? { exceptDevice: device } : {},
       );
     }
     if (saved.state === "accepted" && call.state === "ringing") await onAccepted(saved);

@@ -219,6 +219,12 @@ describe("act on a call", () => {
     expect(declined.stops).toHaveLength(1);
     expect(declined.stops[0]).not.toHaveProperty("exceptDevice");
 
+    // The phone that declined already ended its call; a stop push would flash a ghost call there.
+    const fromPhone = setup();
+    const c3 = await fromPhone.ring();
+    await fromPhone.act({ actorId: "b", callId: c3.id, action: "decline", device: "iphone" });
+    expect(fromPhone.stops[0]?.exceptDevice).toBe("iphone");
+
     const cancelled = setup();
     const c2 = await cancelled.ring();
     expect(await cancelled.act({ actorId: "a", callId: c2.id, action: "cancel" })).toMatchObject({

@@ -32,7 +32,12 @@ import { createDevices } from "./features/devices/devices.js";
 import { createMessagePush, createMissedCallPush } from "./features/message-push/message-push.js";
 import { databaseProbe } from "./features/readiness/database-probe.js";
 import { createPresence } from "./features/presence/presence.js";
-import { createRateLimit } from "./features/rate-limit/rate-limit.js";
+import { createPeopleSearch } from "./features/people-search/people-search.js";
+import {
+  createPeopleSearchLimit,
+  createPhoneLookupLimit,
+  createRateLimit,
+} from "./features/rate-limit/rate-limit.js";
 import { createReports } from "./features/reports/reports.js";
 import { createPushRinger } from "./features/ringing/push-ringer.js";
 import { createSignInCheck } from "./features/sign-in-check/sign-in-check.js";
@@ -257,7 +262,21 @@ function apiOnSupabase(url: string, db: SupabaseAdmin, log: Logger) {
       },
     },
     devices: { ...createDevices({ store: devices }), auth, limit },
-    people: { findPerson: chats.findPerson, auth, limit },
+    people: {
+      findPerson: chats.findPerson,
+      findPersonByPhone: chats.findPersonByPhone,
+      searchPeople: createPeopleSearch({ profiles }),
+      auth,
+      limit,
+      lookupLimit: requireQuota(createPhoneLookupLimit({ store: rateLimits }), {
+        cost: 1,
+        timeoutMs: AUTH_TIMEOUT_MS,
+      }),
+      searchLimit: requireQuota(createPeopleSearchLimit({ store: rateLimits }), {
+        cost: 1,
+        timeoutMs: AUTH_TIMEOUT_MS,
+      }),
+    },
     conversations: {
       ...chats,
       auth,

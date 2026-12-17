@@ -2458,7 +2458,7 @@
     },
     "/api/calls/{id}/decline": {
       "post": {
-        "summary": "Decline",
+        "summary": "Decline (device: this phone, so it gets no stop push)",
         "parameters": [
           {
             "name": "id",
@@ -2469,6 +2469,22 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "device": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success",

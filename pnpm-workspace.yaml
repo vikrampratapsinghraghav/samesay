@@ -3,6 +3,7 @@ packages:
   - backend
   - translator
   - packages/*
+  - apps/*
 minimumReleaseAgeExclude:
   - hono@4.13.22
 allowBuilds:
@@ -10,10 +11,16 @@ allowBuilds:
   "@livekit/local-inference": false
   lefthook: true
   esbuild: true
+  # Metro's file watcher ships prebuilt binaries; its build script only compiles a fallback.
+  "@parcel/watcher": false
 overrides:
   # GHSA-qxr8-q827-836c (and minimatch under it). Only the transformer's CLI uses glob, which
   # the translator never runs; pinned past the fix until @livekit/agents updates it.
   "@livekit/throws-transformer>glob": "14.0.6"
+  # GHSA-3924-r96c-gp9w and two moderate minimatch advisories (under glob and Expo's fingerprint
+  # tool, neither run by the shipped app). Pinned past the fixes until they update.
+  "minimatch@>=11.0.6 <11.0.10": "11.0.12"
+  "@expo/fingerprint>minimatch": "11.0.12"
 publicHoistPattern:
   # Vercel's build type check doesn't follow pnpm's symlinks, so @types/node can't find
   # undici-types (its fetch/Response types) unless it also sits in the root node_modules.

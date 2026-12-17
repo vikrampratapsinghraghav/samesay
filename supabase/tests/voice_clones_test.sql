@@ -11,8 +11,9 @@ insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, c
   ('d8000000-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'd8@test.invalid', '{"name":"Dana","lang":"en"}', now(), now());
 update profiles set is_guest = true where id = 'b8000000-0000-4000-8000-000000000001';
 
+-- 'GUEST' alone has five letters, which pgTAP reads as a SQLSTATE: give both.
 select throws_ok($$ select start_voice_clone('b8000000-0000-4000-8000-000000000001', 'c8000000-0000-4000-8000-000000000001') $$,
-  'GUEST', 'guests cannot clone a voice');
+  'P0001', 'GUEST', 'guests cannot clone a voice');
 select throws_ok($$ select start_voice_clone('f8000000-0000-4000-8000-000000000001', 'c8000000-0000-4000-8000-000000000001') $$,
   'NO_PROFILE', 'unknown people cannot');
 

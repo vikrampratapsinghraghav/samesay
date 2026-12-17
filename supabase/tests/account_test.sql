@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(22);
+select plan(25);
 
 insert into auth.users (id, instance_id, aud, role, phone, raw_user_meta_data, created_at, updated_at) values
   ('a1000000-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '998901234567', '{"name":"Vikram","lang":"en"}', now(), now()),
@@ -26,9 +26,16 @@ select is((select username from profiles where id = 'a1000000-0000-4000-8000-000
   'the username is saved');
 select lives_ok($$ select set_username('a1000000-0000-4000-8000-000000000001', 'vikram') $$,
   'the same name again changes nothing');
+-- Picking a name at sign-up (away from the placeholder) doesn't start the 30-day clock.
+select is((select username_changed_at from profiles where id = 'a1000000-0000-4000-8000-000000000001'), null,
+  'leaving the placeholder does not start the clock');
+select lives_ok($$ select set_username('a1000000-0000-4000-8000-000000000001', 'vikram1') $$,
+  'the first real change is allowed');
+select isnt((select username_changed_at from profiles where id = 'a1000000-0000-4000-8000-000000000001'), null,
+  'the first real change starts the clock');
 select throws_ok($$ select set_username('a1000000-0000-4000-8000-000000000001', 'vikram2') $$,
   'TOO_SOON', 'a second change within 30 days is refused');
-select throws_ok($$ select set_username('b1000000-0000-4000-8000-000000000001', 'vikram') $$,
+select throws_ok($$ select set_username('b1000000-0000-4000-8000-000000000001', 'vikram1') $$,
   'USERNAME_TAKEN', 'a name someone else has is refused');
 select throws_ok($$ select set_username('b1000000-0000-4000-8000-000000000001', 'u0123456789ab') $$,
   'USERNAME_INVALID', 'placeholder-looking names are refused');

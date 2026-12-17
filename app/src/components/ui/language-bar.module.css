@@ -1,0 +1,52 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--s2) var(--s2) var(--s2) 14px;
+  border-radius: var(--radius-control);
+  background: var(--soft);
+}
+
+.pick {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1px;
+  text-align: left;
+}
+
+.label {
+  font: var(--text-meta);
+  color: var(--ink-2);
+}
+
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  font: var(--text-langs);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toggle {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px 5px var(--s2);
+  border-radius: var(--radius-round);
+  background: var(--page);
+  color: var(--accent);
+}
+
+.off .toggle {
+  color: var(--ink-3);
+}

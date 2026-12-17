@@ -1,0 +1,24 @@
+# Sign out, then sign in with the Uzbek test number and the test code.
+appId: com.vikrampratap.voicebridge
+---
+- launchApp:
+    clearState: true
+# A cold simulator can take a while to draw the first screen.
+- extendedWaitUntil:
+    visible: "New chat"
+    timeout: 60000
+- tapOn: "Settings.*"
+- tapOn: "Sign out"
+- tapOn: "I have an account"
+# The label and the field both read "Phone number": the field is the second.
+- tapOn:
+    text: "Phone number"
+    index: 1
+- inputText: "900000001"
+- tapOn: "Send code"
+- tapOn: "6-digit code"
+# The sixth digit signs in by itself.
+- inputText: "123456"
+- extendedWaitUntil:
+    visible: "Chats"
+    timeout: 15000

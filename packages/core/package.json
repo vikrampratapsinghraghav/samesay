@@ -1,0 +1,46 @@
+{
+  "name": "@samesay/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "What every Samesay app shares: API client, sign-in, live updates, query hooks, helpers.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./mock": "./src/mock/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage",
+    "verify": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test"
+  },
+  "dependencies": {
+    "@samesay/contracts": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "@supabase/supabase-js": "2.119.2",
+    "@tanstack/react-query": "^5.108.4",
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@supabase/supabase-js": "2.119.2",
+    "@tanstack/react-query": "5.108.4",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "19.3.3",
+    "@vitest/coverage-v8": "5.1.1",
+    "eslint": "10.15.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "jsdom": "31.0.1",
+    "prettier": "3.10.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.1"
+  }
+}

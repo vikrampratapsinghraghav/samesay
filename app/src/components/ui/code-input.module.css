@@ -1,0 +1,31 @@
+.code {
+  display: flex;
+  gap: var(--s2);
+}
+
+.box {
+  flex: 1;
+  min-width: 0;
+  height: 58px;
+  border-radius: var(--radius-control);
+  border: 1.5px solid var(--line);
+  background: var(--page);
+  color: var(--ink);
+  text-align: center;
+  font: var(--text-code);
+  font-variant-numeric: tabular-nums;
+  caret-color: var(--accent);
+}
+
+.box:focus {
+  outline: none;
+  border: 2px solid var(--accent);
+}
+
+.box[aria-invalid="true"] {
+  border-color: var(--error-text);
+}
+
+.box[aria-invalid="true"]:focus {
+  border: 2px solid var(--error-text);
+}

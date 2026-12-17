@@ -3,3 +3,5 @@ dist
 coverage
 ios
 android
+# Copied as-is from docs/design/warm-chat/tokens.css
+src/design/tokens.css

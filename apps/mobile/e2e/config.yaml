@@ -1,0 +1,7 @@
+# Maestro runs every flow in this folder against a simulator build made with
+# EXPO_PUBLIC_API_MODE=mock (docs/adr/0008-e2e-against-the-mock-backend.md).
+flows:
+  - "*.yaml"
+# Rows and tabs read as one VoiceOver label ("Dad. How are you?. 05:18, 1 unread",
+# "Settings, tab, 3 of 3"), and Maestro matches the whole label, so selectors for them
+# are regexes: "Dad.*", ".*Qalaysiz\\?.*".

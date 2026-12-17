@@ -1,0 +1,40 @@
+/* Shared layout for the sign-in, code and setup screens (form side padding --s5). */
+.screen {
+  /* Above the on-screen keyboard (lib/keyboard.ts), so Send code / Continue stay visible. */
+  min-height: calc(100dvh - var(--keyboard-inset, 0px));
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+}
+
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  padding: var(--s2) var(--s5) max(var(--s6), env(safe-area-inset-bottom));
+}
+
+.heading {
+  font: var(--text-heading);
+  margin-top: 6px;
+}
+
+.lead {
+  font: var(--text-secondary);
+  color: var(--ink-2);
+  margin-top: calc(-1 * var(--s2));
+}
+
+.lead b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding-top: var(--s4);
+}

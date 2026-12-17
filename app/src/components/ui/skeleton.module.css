@@ -1,0 +1,60 @@
+.list {
+  padding: 0 var(--s4);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 72px;
+  padding: 10px 0;
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+.circle {
+  width: var(--avatar-list);
+  height: var(--avatar-list);
+  flex: none;
+  border-radius: var(--radius-round);
+  background: var(--skeleton, var(--soft));
+}
+
+.lines {
+  flex: 1;
+  min-width: 0;
+}
+
+.bar {
+  display: block;
+  height: 12px;
+  margin: 5px 0;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--skeleton, var(--soft)) 30%,
+    var(--skeleton-shine, var(--line)) 50%,
+    var(--skeleton, var(--soft)) 70%
+  );
+  background-size: 300% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* SPEC 4.18: shimmer only without reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    animation: none;
+    background: var(--skeleton, var(--soft));
+  }
+}
