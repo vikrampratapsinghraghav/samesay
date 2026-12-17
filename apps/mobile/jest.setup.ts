@@ -34,3 +34,6 @@ jest.mock("@livekit/react-native", () => ({
   AudioSession: {},
   VideoTrack: () => null,
 }));
+jest.mock("@livekit/react-native-webrtc", () => ({
+  RTCAudioSession: { audioSessionDidActivate: jest.fn(), audioSessionDidDeactivate: jest.fn() },
+}));
