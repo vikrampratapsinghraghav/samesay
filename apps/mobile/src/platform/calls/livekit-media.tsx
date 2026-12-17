@@ -1,4 +1,5 @@
 import { AudioSession, registerGlobals, VideoTrack } from "@livekit/react-native";
+import { RTCAudioSession } from "@livekit/react-native-webrtc";
 import { CAPTIONS_TOPIC, captionSchema, TRANSLATION_STATUS_TOPIC } from "@samesay/contracts";
 import {
   ConnectionState,
@@ -11,6 +12,7 @@ import {
 import type { ComponentProps } from "react";
 import { View } from "react-native";
 import { audioToHear } from "./audio-plan.ts";
+import { pauseCameraInBackground } from "./background-camera.ts";
 import type {
   CallMedia,
   CallRoom,
@@ -179,11 +181,29 @@ async function join(options: JoinOptions): Promise<CallRoom> {
         options.onEvent({ type: "camera-failed", error });
       });
   }
-  return call;
+  const stopPausing = pauseCameraInBackground({
+    cameraOn: () => room.localParticipant.isCameraEnabled,
+    setCamera: call.setCamera,
+  });
+  return {
+    ...call,
+    leave: async () => {
+      stopPausing();
+      await call.leave();
+    },
+  };
 }
 
 /** Call rooms on LiveKit: the only file that imports livekit-client. */
 export function createLiveKitMedia(): CallMedia {
   registerGlobals();
-  return { Video: CallVideo, join };
+  return {
+    Video: CallVideo,
+    join,
+    // LiveKit's CallKit advice: WebRTC's audio follows the session CallKit activates.
+    systemAudio: (active) => {
+      if (active) RTCAudioSession.audioSessionDidActivate();
+      else RTCAudioSession.audioSessionDidDeactivate();
+    },
+  };
 }

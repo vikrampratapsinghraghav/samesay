@@ -15,7 +15,11 @@ export type FakeRoom = CallRoom & {
 /** Call media with no network: joins at once (or fails with `failJoin`) and shows grey video. */
 export function createFakeMedia({ failJoin }: { failJoin?: Error } = {}) {
   const rooms: FakeRoom[] = [];
+  const systemAudio: boolean[] = [];
   const media: CallMedia = {
+    systemAudio: (active) => {
+      systemAudio.push(active);
+    },
     join: (options) => {
       if (failJoin !== undefined) return Promise.reject(failJoin);
       const room: FakeRoom = {
@@ -55,7 +59,7 @@ export function createFakeMedia({ failJoin }: { failJoin?: Error } = {}) {
       <View style={style} accessible accessibilityRole="image" accessibilityLabel={label} />
     ),
   };
-  return { media, rooms };
+  return { media, rooms, systemAudio };
 }
 
 type Recorded =

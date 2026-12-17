@@ -19,6 +19,7 @@ export interface CallsRouteDeps extends Calls {
 
 const startSchema = z.strictObject({ conversationId: z.uuid(), type: z.enum(["audio", "video"]) });
 const deviceSchema = z.strictObject({ device: deviceId });
+const declineSchema = z.strictObject({ device: deviceId.optional() });
 const callId = z.uuid();
 const historySchema = z.strictObject({
   before: z.iso
@@ -68,8 +69,19 @@ export function callsRoute(deps: CallsRouteDeps) {
     .post("/:id/join", async (c) => {
       c.header("Cache-Control", "no-store");
       return c.json(await deps.join({ actorId: me(c), callId: idParam(c) }));
+    })
+    .post("/:id/decline", async (c) => {
+      // Older apps send no device; their phone then gets the stop push too.
+      const { device: d } = await body(c, declineSchema);
+      const call = await deps.act({
+        actorId: me(c),
+        callId: idParam(c),
+        action: "decline",
+        ...(d ? { device: d } : {}),
+      });
+      return c.json({ call: toPublicCall(call) });
     });
-  for (const action of ["decline", "cancel", "end"] as const) {
+  for (const action of ["cancel", "end"] as const) {
     people.post(`/:id/${action}`, async (c) => {
       const call = await deps.act({ actorId: me(c), callId: idParam(c), action });
       return c.json({ call: toPublicCall(call) });

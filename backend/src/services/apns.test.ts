@@ -109,6 +109,28 @@ describe("Apple VoIP push", () => {
     ]);
   });
 
+  // A Vercel function can wake with a dead connection, and Apple sometimes answers 5xx or 429.
+  it("tries once more when Apple can't be reached or is busy", async () => {
+    for (const first of [{ status: 0, reason: "ECONNRESET" }, { status: 503 }, { status: 429 }]) {
+      const { apns, sent } = sender(first, { status: 200 });
+      await expect(apns.send(PUSH)).resolves.toEqual({ outcome: "sent" });
+      expect(sent).toHaveLength(2);
+    }
+  });
+
+  it("doesn't resend after a timeout: Apple may already have it", async () => {
+    const { apns, sent } = sender({ status: 0, reason: "timeout" });
+    await expect(apns.send(PUSH)).resolves.toEqual({ outcome: "failed", reason: "timeout" });
+    expect(sent).toHaveLength(1);
+  });
+
+  // A wrong APNS_TOPIC is our setting, not a dead phone: dropping the token would lose every phone.
+  it("keeps the token when the topic is wrong", async () => {
+    await expect(
+      sender({ status: 400, reason: "DeviceTokenNotForTopic" }).apns.send(PUSH),
+    ).resolves.toEqual({ outcome: "failed", reason: "DeviceTokenNotForTopic" });
+  });
+
   it("any other answer is a failure with Apple's reason, not a lost token", async () => {
     await expect(sender({ status: 403, reason: "BadTopic" }).apns.send(PUSH)).resolves.toEqual({
       outcome: "failed",

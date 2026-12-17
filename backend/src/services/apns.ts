@@ -39,7 +39,14 @@ const HOSTS = {
 };
 // Apple accepts a token for an hour and rejects refreshing it more than every 20 minutes.
 const TOKEN_REUSE_MS = 40 * 60_000;
-const GONE = new Set(["BadDeviceToken", "Unregistered", "DeviceTokenNotForTopic"]);
+// DeviceTokenNotForTopic is left out: it means our APNS_TOPIC is wrong, not that the phone is gone.
+const GONE = new Set(["BadDeviceToken", "Unregistered"]);
+/**
+ * A dead connection (status 0), Apple busy (429) or failing (5xx): worth one more try. Not a
+ * timeout: the ring has given up by then, and Apple may already have the push.
+ */
+const retryable = ({ status, reason }: { status: number; reason?: string }) =>
+  (status === 0 && reason !== "timeout") || status === 429 || status >= 500;
 
 export function createApnsSender({
   config,
@@ -87,6 +94,7 @@ export function createApnsSender({
   return {
     async send(push) {
       let answer = await post(push.environment, push);
+      if (retryable(answer)) answer = await post(push.environment, push);
       // A build can label its token with the wrong server (TestFlight and App Store builds can't
       // tell), and that server calls it a BadDeviceToken. Try the other one before dropping it.
       if (answer.reason === "BadDeviceToken") {
@@ -120,13 +128,20 @@ function http2Transport(): ApnsTransport {
     new Promise((resolve) => {
       let status = 0;
       let data = "";
-      const stream = session(req.host).request({
+      const used = session(req.host);
+      const stream = used.request({
         ":method": "POST",
         ":path": req.path,
         ...req.headers,
       });
+      // A connection that fails or hangs may be dead (a frozen function): reconnect next time.
+      const forget = () => {
+        used.destroy();
+        if (sessions.get(req.host) === used) sessions.delete(req.host);
+      };
       stream.setTimeout(8000, () => {
         stream.close();
+        forget();
         resolve({ status: 0, reason: "timeout" });
       });
       stream.on("response", (headers) => {
@@ -140,6 +155,7 @@ function http2Transport(): ApnsTransport {
         resolve(reason === undefined ? { status } : { status, reason });
       });
       stream.on("error", (err: Error) => {
+        forget();
         resolve({ status: 0, reason: err.message });
       });
       stream.end(req.body);

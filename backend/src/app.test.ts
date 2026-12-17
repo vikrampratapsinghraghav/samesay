@@ -282,6 +282,16 @@ describe("call API (/api/calls)", () => {
     expect(errorEnvelopeSchema.safeParse(await res.json()).success).toBe(true);
   });
 
+  it("decline takes the declining phone, and still works without one (older apps)", async () => {
+    const api = callApi();
+    const first = await startCall(api);
+    const declined = await api(B, "POST", `/${first.id}/decline`, { device: "iphone" });
+    expect(await declined.json()).toMatchObject({ call: { state: "declined" } });
+    const second = await startCall(api);
+    const bare = await api(B, "POST", `/${second.id}/decline`);
+    expect(await bare.json()).toMatchObject({ call: { state: "declined" } });
+  });
+
   it("start → 201 ringing; answer → accepted; join → token; end → ended", async () => {
     const api = callApi();
     const { res, id } = await startCall(api);

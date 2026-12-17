@@ -80,13 +80,9 @@ static NSString *SamesayString(id value)
   // Let JS know too (it fetches the call and keeps CallKit in step with the backend).
   [RNVoipPushNotificationManager didReceiveIncomingPushWithPayload:payload forType:(NSString *)type];
 
-  if (!ring && [RNCallKeep isCallActive:uuid]) {
-    // Answered on another phone, or the caller hung up: stop this phone ringing.
-    [RNCallKeep endCallWithUUID:uuid reason:SamesayEndedRemotely];
-    completion();
-    return;
-  }
-
+  // Every VoIP push is reported, a stop too: iOS ends apps that skip one and then stops
+  // delivering. For a call already on screen the report fails harmlessly (the UUID exists) and the
+  // completion still runs, which ends it: answered on another phone, or the caller hung up.
   [RNCallKeep reportNewIncomingCall:uuid
                              handle:callerName
                          handleType:@"generic"
@@ -99,7 +95,6 @@ static NSString *SamesayString(id value)
                         fromPushKit:YES
                             payload:data
               withCompletionHandler:^{
-    // A stop for a call that isn't ringing here still had to be reported; end it at once.
     if (!ring) [RNCallKeep endCallWithUUID:uuid reason:SamesayEndedRemotely];
     completion();
   }];

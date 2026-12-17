@@ -1,6 +1,6 @@
 import { ApiError } from "@samesay/core";
 import { waitFor } from "@testing-library/react-native";
-import { createFakeCallKit, createFakePorts } from "../platform/index.ts";
+import { createFakeCallKit, createFakeMedia, createFakePorts } from "../platform/index.ts";
 import { createTestServices, renderAppHook } from "./testing.tsx";
 import { useCallBridge } from "./use-call-bridge.ts";
 
@@ -9,9 +9,10 @@ jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
 
 async function setup(services = createTestServices()) {
   const fake = createFakeCallKit();
-  const ports = createFakePorts({ calls: { ...createFakePorts().calls, callKit: fake.callKit } });
+  const fakeMedia = createFakeMedia();
+  const ports = createFakePorts({ calls: { media: fakeMedia.media, callKit: fake.callKit } });
   await renderAppHook(useCallBridge, { services, ports });
-  return { ...fake, services };
+  return { ...fake, systemAudio: fakeMedia.systemAudio, services };
 }
 
 describe("useCallBridge", () => {
@@ -37,10 +38,23 @@ describe("useCallBridge", () => {
     expect(log.some((r) => r.kind === "ended")).toBe(false);
   });
 
+  // CallKit owns the audio session; WebRTC must start and stop with it or the call is silent.
+  it("hands CallKit's audio session to the call media", async () => {
+    const { emit, systemAudio } = await setup();
+    emit({ type: "audio", active: true });
+    emit({ type: "audio", active: false });
+    expect(systemAudio).toEqual([true, false]);
+  });
+
   it("declines from CallKit and stops ringing", async () => {
     const { log, emit, services } = await setup();
+    const decline = jest.spyOn(services.api, "declineCall");
     const call = services.mock.simulateIncomingCall("audio");
     emit({ type: "end", callId: call.id });
+    // Naming this phone keeps the backend from sending it a stop push (a ghost call).
+    await waitFor(() => {
+      expect(decline).toHaveBeenCalledWith(call.id, services.deviceId());
+    });
     await waitFor(async () => {
       expect((await services.api.getCall(call.id)).state).toBe("declined");
     });

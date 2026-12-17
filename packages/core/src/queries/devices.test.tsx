@@ -51,6 +51,26 @@ describe("usePushRegistration", () => {
     });
   });
 
+  // iOS can issue a new token, and the backend forgets one Apple rejects; sending them again when
+  // the app comes back to the front keeps calls ringing without a relaunch.
+  it("registers again each time the phone reports a change", async () => {
+    const services = withPhone([VOIP]);
+    let changed = () => {};
+    services.push.onChange = (listener) => {
+      changed = listener;
+      return () => {};
+    };
+    const register = vi.spyOn(services.api, "registerDevice");
+    renderWithServices(<Registers />, { services });
+    await waitFor(() => {
+      expect(register).toHaveBeenCalledTimes(1);
+    });
+    changed();
+    await waitFor(() => {
+      expect(register).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it("does nothing on the web, where there are no push tokens", async () => {
     const services = withPhone([]);
     const register = vi.spyOn(services.api, "registerDevice");

@@ -14,16 +14,23 @@ type BridgeDeps = {
   callKit: CallKitPort;
   client: QueryClient;
   openCall: (callId: string) => void;
+  /** CallKit gave or took back the audio session (CallMedia.systemAudio). */
+  systemAudio: (active: boolean) => void;
 };
 
 const statusOf = (error: unknown) => (isApiError(error) ? error.status : null);
 
 /** Ends a call from your side by its state (decline, cancel or end); null when there's nothing to do. */
-async function hangUp(api: Api, me: string | null, callId: string): Promise<PublicCall | null> {
+async function hangUp(
+  api: Api,
+  me: string | null,
+  callId: string,
+  device: string,
+): Promise<PublicCall | null> {
   try {
     const call = await api.getCall(callId);
     const action = me ? endActionFor(call, me) : null;
-    if (action === "decline") return await api.declineCall(callId);
+    if (action === "decline") return await api.declineCall(callId, device);
     if (action === "cancel") return await api.cancelCall(callId);
     if (action === "end") return await api.endCall(callId);
   } catch (error) {
@@ -35,7 +42,8 @@ async function hangUp(api: Api, me: string | null, callId: string): Promise<Publ
 }
 
 /** What to do when a call changes on the backend, or someone taps CallKit's call screen. */
-export function createCallBridge({ api, me, deviceId, callKit, client, openCall }: BridgeDeps) {
+export function createCallBridge(deps: BridgeDeps) {
+  const { api, me, deviceId, callKit, client, openCall } = deps;
   const answeredHere = new Set<string>();
   const rung = new Set<string>();
   const store = (call: PublicCall) => {
@@ -73,9 +81,10 @@ export function createCallBridge({ api, me, deviceId, callKit, client, openCall 
       else if (update?.kind === "ended") callKit.ended(call.id, update.reason);
     },
     onCallKit: (event: CallKitEvent) => {
-      if (event.type === "answer") void answer(event.callId);
+      if (event.type === "audio") deps.systemAudio(event.active);
+      else if (event.type === "answer") void answer(event.callId);
       else if (event.type === "end")
-        void hangUp(api, me(), event.callId).then((call) => {
+        void hangUp(api, me(), event.callId, deviceId()).then((call) => {
           if (call) store(call);
         });
     },
@@ -89,7 +98,7 @@ export function createCallBridge({ api, me, deviceId, callKit, client, openCall 
  */
 export function useCallBridge() {
   const { api, live, auth, deviceId } = useServices();
-  const { callKit } = usePorts().calls;
+  const { callKit, media } = usePorts().calls;
   const client = useQueryClient();
   const router = useRouter();
   useEffect(() => {
@@ -102,6 +111,7 @@ export function useCallBridge() {
       openCall: (id) => {
         router.push({ pathname: "/call/[id]", params: { id } });
       },
+      systemAudio: media.systemAudio,
     });
     const stopLive = live.onCalls(bridge.onCall);
     const stopCallKit = callKit.onEvent(bridge.onCallKit);
@@ -109,5 +119,5 @@ export function useCallBridge() {
       stopLive();
       stopCallKit();
     };
-  }, [api, auth, callKit, client, deviceId, live, router]);
+  }, [api, auth, callKit, client, deviceId, live, media, router]);
 }

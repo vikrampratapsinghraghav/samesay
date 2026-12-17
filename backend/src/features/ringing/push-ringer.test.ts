@@ -27,7 +27,8 @@ const device = (deviceId: string, platform: "ios" | "android"): DeviceToken => (
 function setup({
   apnsResult = { outcome: "sent" },
   failDevices = false,
-}: { apnsResult?: PushResult; failDevices?: boolean } = {}) {
+  noApns = false,
+}: { apnsResult?: PushResult; failDevices?: boolean; noApns?: boolean } = {}) {
   const apnsSent: Parameters<ApnsSender["send"]>[0][] = [];
   const fcmSent: Parameters<FcmSender["send"]>[0][] = [];
   const dropped: string[] = [];
@@ -61,12 +62,16 @@ function setup({
       touchLastSeen: () => Promise.resolve(),
       people: () => Promise.resolve([]),
     },
-    apns: {
-      send: (push) => {
-        apnsSent.push(push);
-        return Promise.resolve(apnsResult);
-      },
-    },
+    ...(noApns
+      ? {}
+      : {
+          apns: {
+            send: (push: Parameters<ApnsSender["send"]>[0]) => {
+              apnsSent.push(push);
+              return Promise.resolve(apnsResult);
+            },
+          },
+        }),
     fcm: {
       send: (push) => {
         fcmSent.push(push);
@@ -127,10 +132,28 @@ describe("push ringer", () => {
     expect(fcmSent.map((p) => p.data["event"])).toEqual(["stop"]);
   });
 
-  it("forgets tokens Apple says are gone", async () => {
-    const { ringer, dropped } = setup({ apnsResult: { outcome: "gone" } });
+  it("forgets tokens Apple says are gone, and logs it", async () => {
+    const { ringer, dropped, logs } = setup({ apnsResult: { outcome: "gone" } });
     await ringer.ring(CALL);
     expect(dropped).toEqual(["iphone-token", "ipad-token"]);
+    expect(logs.filter((l) => l["msg"] === "push token dropped")).toHaveLength(2);
+    expect(JSON.stringify(logs)).not.toContain("iphone-token");
+  });
+
+  it("warns when an iPhone can't ring because Apple push isn't set up", async () => {
+    const { ringer, logs } = setup({ noApns: true });
+    await ringer.ring(CALL);
+    expect(logs).toContainEqual(
+      expect.objectContaining({ level: "warn", msg: "push not configured", platform: "ios" }),
+    );
+  });
+
+  it("logs how many phones each ring reached, so a silent phone shows in the logs", async () => {
+    const { ringer, logs } = setup();
+    await ringer.ring(CALL);
+    expect(logs).toContainEqual(
+      expect.objectContaining({ msg: "ringing", callId: "call-1", event: "ring", phones: 3 }),
+    );
   });
 
   it("never rejects: failures are logged and the call goes on", async () => {

@@ -55,6 +55,8 @@ export type CallVideoProps = {
 /** Joins call rooms (LiveKit on the phone, a fake in tests and mock mode) and shows their video. */
 export type CallMedia = {
   join: (options: JoinOptions) => Promise<CallRoom>;
+  /** CallKit gave (true) or took back (false) the audio session; the mic and speaker follow it. */
+  systemAudio: (active: boolean) => void;
   Video: ComponentType<CallVideoProps>;
 };
 

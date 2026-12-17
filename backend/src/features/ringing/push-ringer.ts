@@ -32,7 +32,7 @@ export function createPushRinger({
   now?: () => Date;
 }): Ringer {
   async function push(device: DeviceToken, data: Record<string, string>, expiresAt: Date) {
-    let result: PushResult | undefined;
+    let result: PushResult;
     if (device.kind === "voip" && apns) {
       result = await apns.send({
         token: device.token,
@@ -43,9 +43,19 @@ export function createPushRinger({
     } else if (device.kind === "fcm" && fcm) {
       const ttlSeconds = Math.max(1, Math.round((expiresAt.getTime() - now().getTime()) / 1000));
       result = await fcm.send({ token: device.token, data, ttlSeconds });
+    } else {
+      logger.warn("push not configured", { callId: data["callId"], platform: device.platform });
+      return;
     }
-    if (result?.outcome === "gone") await devices.drop(device.token);
-    if (result?.outcome === "failed") {
+    if (result.outcome === "gone") {
+      logger.info("push token dropped", {
+        callId: data["callId"],
+        platform: device.platform,
+        kind: device.kind,
+      });
+      await devices.drop(device.token);
+    }
+    if (result.outcome === "failed") {
       logger.warn("push failed", {
         callId: data["callId"],
         event: data["event"],
@@ -89,9 +99,9 @@ export function createPushRinger({
       type: call.type,
       callerName: callerName ?? "Samesay",
     };
-    await Promise.all(
-      targets.filter((d) => d.deviceId !== exceptDevice).map((d) => push(d, data, expiresAt)),
-    );
+    const phones = targets.filter((d) => d.deviceId !== exceptDevice && d.kind !== "apns");
+    logger.info("ringing", { callId: call.callId, event, phones: phones.length });
+    await Promise.all(phones.map((d) => push(d, data, expiresAt)));
   }
 
   return {

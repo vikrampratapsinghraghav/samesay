@@ -112,7 +112,7 @@ Shapes (`@samesay/contracts`): `publicMessageSchema`, `publicConversationSchema`
 | ✅ | `GET /api/calls` | `?before=<iso>&limit=1..100` (50) | `{ items: { call: PublicCall, other: PublicPerson }[] }`, your calls in every chat, newest first: the Calls tab. Incoming = `call.calleeId` is you. `other` is `PublicPerson` |
 | ✅ | `GET /api/calls/:id` | | `{ call }` (an overdue ring comes back `missed`) |
 | ✅ | `POST /api/calls/:id/answer` | `{ device }` | `{ call }`; 409 answered elsewhere, 410 ended |
-| ✅ | `POST /api/calls/:id/decline` | | `{ call }` |
+| ✅ | `POST /api/calls/:id/decline` | `{ device? }` | `{ call }`; the declining phone gets no stop push |
 | ✅ | `POST /api/calls/:id/cancel` | | `{ call }` (caller, while ringing) |
 | ✅ | `POST /api/calls/:id/end` | | `{ call }` |
 | ✅ | `POST /api/calls/:id/join` | | `{ token, url }`: LiveKit token (10 min, identity = your user id). Caller can join while ringing; callee after answering |

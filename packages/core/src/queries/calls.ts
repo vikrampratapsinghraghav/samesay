@@ -40,7 +40,7 @@ export function useCallAction(callId: string) {
   return useMutation({
     mutationFn: (action: "answer" | "decline" | "cancel" | "end") => {
       if (action === "answer") return api.answerCall(callId, deviceId());
-      if (action === "decline") return api.declineCall(callId);
+      if (action === "decline") return api.declineCall(callId, deviceId());
       if (action === "cancel") return api.cancelCall(callId);
       return api.endCall(callId);
     },

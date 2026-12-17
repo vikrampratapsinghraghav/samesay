@@ -14,3 +14,24 @@ describe("pushTokensFrom", () => {
     await expect(tokens.tokens()).resolves.toEqual([MESSAGES]);
   });
 });
+
+describe("pushTokensFrom changes", () => {
+  it("reports a change each time the app comes back to the front", () => {
+    let onState: ((state: string) => void) | undefined;
+    const remove = jest.fn();
+    const appState = {
+      addEventListener: (_: "change", handler: (state: string) => void) => {
+        onState = handler;
+        return { remove };
+      },
+    };
+    const tokens = pushTokensFrom([], appState);
+    const listener = jest.fn();
+    const stop = tokens.onChange?.(listener);
+    onState?.("background");
+    onState?.("active");
+    expect(listener).toHaveBeenCalledTimes(1);
+    stop?.();
+    expect(remove).toHaveBeenCalled();
+  });
+});

@@ -74,7 +74,8 @@ export type Api = {
   startCall: (conversationId: string, type: "audio" | "video") => Promise<PublicCall>;
   getCall: (callId: string) => Promise<PublicCall>;
   answerCall: (callId: string, device: string) => Promise<PublicCall>;
-  declineCall: (callId: string) => Promise<PublicCall>;
+  /** `device` is this phone, so the backend doesn't send it a stop push. */
+  declineCall: (callId: string, device?: string) => Promise<PublicCall>;
   cancelCall: (callId: string) => Promise<PublicCall>;
   endCall: (callId: string) => Promise<PublicCall>;
   joinCall: (callId: string) => Promise<{ token: string; url: string }>;
@@ -201,7 +202,8 @@ export function createLiveApi(http: Http): Api {
     getCall: async (id) =>
       (await http("GET", `/api/calls/${enc(id)}`, { schema: callResponse })).call,
     answerCall: (id, device) => call(`/api/calls/${enc(id)}/answer`, { device }),
-    declineCall: (id) => call(`/api/calls/${enc(id)}/decline`),
+    declineCall: (id, device) =>
+      call(`/api/calls/${enc(id)}/decline`, device === undefined ? undefined : { device }),
     cancelCall: (id) => call(`/api/calls/${enc(id)}/cancel`),
     endCall: (id) => call(`/api/calls/${enc(id)}/end`),
     joinCall: (id) =>
